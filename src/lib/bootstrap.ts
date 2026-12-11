@@ -40,6 +40,37 @@ const OFFRES = [
   { label: "Porte-clé NFC offert dès 99 €", kind: "cadeau", minTotalCents: 9900, giftLabel: "Porte-clé NFC personnalisé offert", sortOrder: 0 },
 ];
 
+/** Valeurs créées par défaut par la version précédente de la boutique : si elles sont restées telles quelles, elles
+ *  sont alignées sur la gamme (produits retirés désactivés, produits repris mis à jour). Rien de ce que l'admin a
+ *  créé ou modifié n'est touché : on ne compare qu'aux valeurs d'origine exactes. */
+async function alignerVersionPrecedente(businessId: string) {
+  const retires = [
+    { code: "carte-nfc", name: "Carte de visite NFC" }, { code: "porte-cle-qr", name: "Porte-clé QR code" },
+    { code: "porte-cartes-nfc", name: "Porte-cartes de bureau NFC" },
+  ];
+  for (const r of retires) await db.service.updateMany({ where: { businessId, ...r, isActive: true }, data: { isActive: false } });
+  const repris: { code: string; ancien: { name: string; priceCents: number } }[] = [
+    { code: "carte-qr", ancien: { name: "Carte de visite QR code", priceCents: 1500 } },
+    { code: "porte-cle-nfc", ancien: { name: "Porte-clé NFC", priceCents: 1900 } },
+  ];
+  for (const r of repris) {
+    const a = CATALOGUE.find((x) => x.code === r.code)!;
+    await db.service.updateMany({ where: { businessId, code: r.code, ...r.ancien }, data: {
+      name: a.name, priceCents: a.priceCents, compareAtCents: a.compareAtCents ?? null, description: a.description,
+      withNfc: a.withNfc, priceTiers: a.priceTiers ?? undefined, couleursMax: a.couleursMax ?? 2, surfaceImposee: a.surfaceImposee ?? null,
+      logoClient: Boolean(a.logoClient), nomsMultiples: Boolean(a.nomsMultiples),
+    } });
+  }
+  await db.offer.updateMany({
+    where: { businessId, isActive: true, label: { in: ["−10 % dès 3 exemplaires", "−20 % dès 10 exemplaires", "Porte-clé QR offert dès 49 €"] } },
+    data: { isActive: false },
+  });
+  await db.business.updateMany({
+    where: { id: businessId, description: { startsWith: "Boutique officielle SHW 3DLAB" } },
+    data: { description: "Cartes NFC et QR, porte-clés et présentoirs imprimés en 3D à la commande." },
+  });
+}
+
 /** Crée les produits manquants du catalogue de base (et les offres par défaut si la boutique n'en a aucune). */
 export async function ensureNfcPack(businessId: string) {
   let n = 0;
@@ -58,9 +89,12 @@ export async function ensureNfcPack(businessId: string) {
     }
     n++;
   }
-  if ((await db.offer.count({ where: { businessId } })) === 0) {
-    await db.offer.createMany({ data: OFFRES.map((o) => ({ businessId, ...o })) });
+  for (const o of OFFRES) {                              // offres par défaut : chacune créée une seule fois
+    if (!(await db.offer.findFirst({ where: { businessId, label: o.label }, select: { id: true } }))) {
+      await db.offer.create({ data: { businessId, ...o } });
+    }
   }
+  await alignerVersionPrecedente(businessId);
   return n > 0;
 }
 

@@ -1,9 +1,11 @@
+import { Infinity as Infini, MapPin, RotateCcw, Smartphone } from "lucide-react";
+
 /** Arguments d'achat : réassurance, fonctionnement, questions fréquentes (vitrine et boutique). */
 const ARGUMENTS = [
-  ["📱", "Un geste suffit", "Ton client approche son téléphone : ton site, ta fiche avis ou ton Instagram s'ouvre. Aucune appli."],
-  ["🇫🇷", "Fabriqué en France", "Imprimé à la commande dans nos ateliers, contrôlé et photographié avant l'envoi."],
-  ["🔁", "Satisfait ou refait", "Un défaut ? Envoie une photo : on refait ou on rembourse."],
-  ["♾️", "Sans abonnement", "Tu paies une fois, la carte est à toi. Ton lien se change à vie, gratuitement : le QR ne sera jamais faux."],
+  [Smartphone, "Un geste suffit", "Le client approche son téléphone : ton site, tes avis ou ton Instagram s'ouvre. Sans appli."],
+  [MapPin, "Fabriqué en France", "Imprimé à la commande dans nos ateliers, vérifié et photographié avant l'envoi."],
+  [RotateCcw, "Satisfait ou refait", "Un défaut ? Une photo suffit : on refait ou on rembourse."],
+  [Infini, "Sans abonnement", "Tu paies une fois. Ton lien se change quand tu veux, gratuitement."],
 ] as const;
 
 const ETAPES = [
@@ -23,9 +25,9 @@ export function Confiance({ compact = false }: { compact?: boolean }) {
   return (
     <section className="mt-10 space-y-10">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {ARGUMENTS.map(([i, t, d]) => (
+        {ARGUMENTS.map(([Icone, t, d]) => (
           <div key={t} className="rounded-lg border bg-background p-4">
-            <p className="text-2xl">{i}</p>
+            <Icone className="h-5 w-5 text-primary" strokeWidth={2} />
             <p className="mt-1 font-semibold">{t}</p>
             <p className="mt-1 text-sm text-muted-foreground">{d}</p>
           </div>

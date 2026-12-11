@@ -88,7 +88,7 @@ export default async function PortalPage() {
             <CardContent className="p-4 text-sm">
               {promos.map((p) => (
                 <p key={p.id}>
-                  🎁 <strong>{p.label || "Promo"}</strong> — code <strong>{p.code}</strong> :{" "}
+                  <strong>{p.label || "Promo"}</strong> — code <strong>{p.code}</strong> :{" "}
                   {p.discountType === "fixed" ? `${formatCents(p.discountValue)} de remise` : `-${p.discountValue}%`}
                   {p.endsAt ? ` (jusqu'au ${formatDateTime(p.endsAt.toISOString(), tz)})` : ""}
                 </p>

@@ -53,18 +53,19 @@ export default async function Home() {
       <section className="border-b">
         <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 lg:grid-cols-2 lg:py-16">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Boutique officielle</p>
-            <h1 className="mt-3 text-4xl font-black tracking-tight sm:text-5xl">
-              La carte de visite qu&apos;on n&apos;oublie pas.
+            <p className="inline-block rounded-full bg-primary px-4 py-1.5 text-xs font-bold uppercase tracking-[0.25em] text-primary-foreground">
+              Boutique officielle
+            </p>
+            <h1 className="mt-4 text-4xl font-black tracking-tight sm:text-5xl">
+              La carte de visite qu&apos;on garde.
             </h1>
             <p className="mt-4 text-lg text-muted-foreground">
-              Cartes, porte-clés et présentoirs imprimés en 3D à ton nom. Un simple contact du téléphone ouvre ton site,
-              tes avis ou ton Instagram. Tu choisis ton modèle, ta police, tes couleurs — et tu vois ton objet avant de commander.
-              <b className="text-foreground"> Sans abonnement : tu paies une fois, la carte est à toi.</b>
+              Imprimée en 3D à ton nom. Ton client pose son téléphone dessus et ton site s&apos;ouvre.
+              Tu vois ta carte avant de la commander, et tu ne paies qu&apos;une fois.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="/configurateur"><Button size="lg" className="text-base">Créer ma carte NFC</Button></Link>
-              <Link href="/configurateur?objet=porte_cle"><Button size="lg" variant="outline" className="text-base">Créer mon porte-clé</Button></Link>
+              <Link href="#produits"><Button size="lg" variant="outline" className="text-base">Voir la gamme et les packs</Button></Link>
             </div>
             <p className="mt-4 text-sm text-muted-foreground">
               {aPartirDe ? <>À partir de <b className="text-foreground">{formatCents(aPartirDe)}</b> · </> : null}
@@ -100,7 +101,7 @@ export default async function Home() {
                     {img ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={img} alt={p.name} className="aspect-[4/3] w-full bg-white object-cover transition group-hover:scale-[1.02]" loading="lazy" />
-                    ) : <div className="flex aspect-[4/3] w-full items-center justify-center bg-muted text-3xl">🛍️</div>}
+                    ) : <div className="aspect-[4/3] w-full bg-muted" />}
                     <div className="p-3">
                       <p className="font-medium leading-tight">{p.name}</p>
                       <p className="mt-1 flex items-baseline gap-2">
@@ -120,7 +121,7 @@ export default async function Home() {
       <section className="border-b">
         <div className="mx-auto max-w-6xl px-4 py-12">
           <h2 className="text-2xl font-bold tracking-tight">Un modèle pour chaque métier</h2>
-          <p className="mt-1 text-muted-foreground">Pars d&apos;un modèle, change tout : texte, police, pictogramme, couleurs.</p>
+          <p className="mt-1 text-muted-foreground">Pars d&apos;un modèle et change ce que tu veux : texte, police, pictogramme, couleurs.</p>
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {Object.entries(MODELES).slice(0, 10).map(([k, m]) => (
               <Link key={k} href="/configurateur" className="group overflow-hidden rounded-lg border bg-background">
@@ -136,8 +137,8 @@ export default async function Home() {
       <div className="mx-auto w-full max-w-6xl px-4 pb-12">
         <Confiance />
         <div className="mt-10 rounded-2xl bg-primary p-8 text-center text-primary-foreground">
-          <p className="text-2xl font-black">Prêt à faire forte impression ?</p>
-          <p className="mt-1 opacity-90">Crée ta carte en 2 minutes, vois-la sous tous les angles, reçois-la chez toi.</p>
+          <p className="text-2xl font-black">Ta carte en deux minutes</p>
+          <p className="mt-1 opacity-90">Choisis un modèle, mets ton nom, regarde le résultat sous tous les angles.</p>
           <Link href="/configurateur" className="mt-5 inline-block"><Button size="lg" variant="secondary" className="text-base">Commencer</Button></Link>
         </div>
       </div>

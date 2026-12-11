@@ -170,9 +170,9 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                     onChange={(e) => setQty(Math.max(1, Math.min(500, Number(e.target.value) || 1)))} />
                   <button type="button" className="px-3 py-1.5 text-lg" onClick={() => setQty((q) => Math.min(500, q + 1))}>+</button>
                 </div>
-                {incitationPalier && <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">💡 {incitationPalier}</span>}
+                {incitationPalier && <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">{incitationPalier}</span>}
                 {off?.next.map((n) => (
-                  <span key={n} className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">🎁 {n}</span>
+                  <span key={n} className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">{n}</span>
                 ))}
               </div>
 
@@ -218,7 +218,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                 {addonsUnit > 0 && <div className="flex justify-between text-muted-foreground"><span>Options</span><span>+{formatCents(addonsUnit * qty)}</span></div>}
                 {supp > 0 && <div className="flex justify-between text-muted-foreground"><span>Filament spécial</span><span>+{formatCents(supp * qty)}</span></div>}
                 {off && off.discountCents > 0 && <div className="flex justify-between font-medium text-emerald-600"><span>{off.offerLabel}</span><span>−{formatCents(off.discountCents)}</span></div>}
-                {off?.gifts.map((g) => <div key={g} className="flex justify-between font-medium text-emerald-600"><span>🎁 {g}</span><span>offert</span></div>)}
+                {off?.gifts.map((g) => <div key={g} className="flex justify-between font-medium text-emerald-600"><span>{g}</span><span>offert</span></div>)}
                 <div className="flex justify-between border-t pt-2 text-base font-bold"><span>Total</span><span>{formatCents(total)}</span></div>
                 <p className="pt-1 text-xs text-muted-foreground">
                   Fabriqué à la commande en ~{product.lead_days} jours · {stripeConnected ? "paiement sécurisé" : "paiement à la remise"} · satisfait ou refait

@@ -27,7 +27,7 @@ export function welcomeEmail(name: string) {
   return {
     subject: "Bienvenue sur SHW3D",
     html: layout(
-      "Bienvenue sur SHW3D 👋",
+      "Bienvenue sur SHW3D",
       `<p>Bonjour ${name || ""},</p>
        <p>Votre compte est prêt. Prochaines étapes :</p>
        <ol><li>Créez votre atelier</li><li>Ajoutez vos produits</li><li>Connectez Stripe pour encaisser</li><li>Partagez le lien de votre boutique</li></ol>
@@ -59,7 +59,7 @@ export function paymentConfirmationEmail(b: BookingInfo) {
   return {
     subject: `Paiement reçu — ${b.businessName}`,
     html: layout(
-      "Paiement confirmé ✅",
+      "Paiement confirmé",
       `<p>Bonjour ${b.customerName},</p>
        <p>Nous avons bien reçu votre paiement de <strong>${formatCents(b.depositCents)}</strong> pour :</p>
        <p><strong>${b.serviceName}</strong> — ${formatDateTime(b.startsAt, b.timezone)}</p>
@@ -80,7 +80,7 @@ export function reviewRequestEmail(args: {
        <p>Merci d'avoir fait confiance à ${args.businessName} pour ton <strong>${args.serviceName}</strong>.</p>
        <p>Si tu es satisfait de ta commande, un avis Google prend 30 secondes et aide énormément :</p>
        <p style="text-align:center;margin:20px 0;">
-         <a href="${args.reviewUrl}" style="display:inline-block;background:#1e293b;color:#fff;padding:10px 24px;border-radius:6px;text-decoration:none;">Laisser un avis ⭐</a>
+         <a href="${args.reviewUrl}" style="display:inline-block;background:#ff6410;color:#fff;padding:10px 24px;border-radius:6px;text-decoration:none;">Laisser un avis</a>
        </p>
        <p>Merci beaucoup !</p>`,
       `Message envoyé au nom de ${args.businessName}.`
@@ -94,12 +94,12 @@ export function rebookingEmail(args: {
   return {
     subject: `Une nouvelle commande chez ${args.businessName} ?`,
     html: layout(
-      "Envie d'en commander d'autres ? 🛍️",
+      "Envie d'en commander d'autres ?",
       `<p>Bonjour ${args.customerName},</p>
        <p>Ça fait environ ${args.days} jours depuis ta commande <strong>${args.serviceName}</strong> chez ${args.businessName}.</p>
        <p>Besoin de compléter ton stock ou d'offrir un autre exemplaire ? La boutique est ouverte :</p>
        <p style="text-align:center;margin:20px 0;">
-         <a href="${args.bookingUrl}" style="display:inline-block;background:#1e293b;color:#fff;padding:10px 24px;border-radius:6px;text-decoration:none;">Retourner à la boutique</a>
+         <a href="${args.bookingUrl}" style="display:inline-block;background:#ff6410;color:#fff;padding:10px 24px;border-radius:6px;text-decoration:none;">Retourner à la boutique</a>
        </p>`,
       `Message envoyé au nom de ${args.businessName}.`
     ),
@@ -114,17 +114,17 @@ export function newBookingProEmail(args: {
   return {
     subject: `Nouvelle commande — ${args.customerName}, ${formatCents(args.totalCents)}`,
     html: layout(
-      "Nouvelle commande 🛍️",
+      "Nouvelle commande",
       `<table style="width:100%;font-size:14px;">
          <tr><td style="padding:4px 0;color:#71717a;">Client</td><td><strong>${args.customerName}</strong>${args.customerPhone ? ` — ${args.customerPhone}` : ""}</td></tr>
          <tr><td style="padding:4px 0;color:#71717a;">Produit</td><td>${args.serviceName}</td></tr>
          ${args.vehicle ? `<tr><td style="padding:4px 0;color:#71717a;">Détails</td><td>${args.vehicle}</td></tr>` : ""}
          <tr><td style="padding:4px 0;color:#71717a;">Date</td><td><strong>${formatDateTime(args.startsAt, args.timezone)}</strong></td></tr>
          <tr><td style="padding:4px 0;color:#71717a;">Total</td><td>${formatCents(args.totalCents)}</td></tr>
-         ${args.depositCents > 0 ? `<tr><td style="padding:4px 0;color:#71717a;">Paiement en ligne</td><td>${formatCents(args.depositCents)} ${args.depositPaid ? "✅ payé" : "⏳ en attente"}</td></tr>` : ""}
+         ${args.depositCents > 0 ? `<tr><td style="padding:4px 0;color:#71717a;">Paiement en ligne</td><td>${formatCents(args.depositCents)} ${args.depositPaid ? "payé" : "en attente"}</td></tr>` : ""}
        </table>
        <p style="text-align:center;margin:20px 0;">
-         <a href="${args.dashboardUrl}" style="display:inline-block;background:#1e293b;color:#fff;padding:10px 24px;border-radius:6px;text-decoration:none;">Voir la commande</a>
+         <a href="${args.dashboardUrl}" style="display:inline-block;background:#ff6410;color:#fff;padding:10px 24px;border-radius:6px;text-decoration:none;">Voir la commande</a>
        </p>`,
       "Notification boutique SHW3D."
     ),
@@ -139,7 +139,7 @@ export function portalMagicLinkEmail(args: { businessName: string; loginUrl: str
       `<p>Bonjour,</p>
        <p>Clique sur le bouton ci-dessous pour accéder à ton espace client chez <strong>${args.businessName}</strong> (lien valable 15 minutes, utilisable une seule fois) :</p>
        <p style="text-align:center;margin:20px 0;">
-         <a href="${args.loginUrl}" style="display:inline-block;background:#1e293b;color:#fff;padding:10px 24px;border-radius:6px;text-decoration:none;">Accéder à mon espace</a>
+         <a href="${args.loginUrl}" style="display:inline-block;background:#ff6410;color:#fff;padding:10px 24px;border-radius:6px;text-decoration:none;">Accéder à mon espace</a>
        </p>
        <p>Si tu n'es pas à l'origine de cette demande, ignore simplement cet email.</p>`,
       `Espace client ${args.businessName}.`
@@ -185,8 +185,8 @@ export function orderStatusEmail(args: {
        <p>Votre commande <strong>${args.serviceName}</strong> vient de passer en <strong>fabrication</strong>. Nous vous prévenons dès qu'elle est prête.</p>`;
   return {
     subject,
-    html: layout(ready ? "Commande prête 📦" : "Commande en fabrication 🛠️",
-      `${body}<p style="text-align:center;margin:20px 0;"><a href="${args.trackUrl}" style="display:inline-block;background:#1e293b;color:#fff;padding:10px 24px;border-radius:6px;text-decoration:none;">Suivre ma commande</a></p>`,
+    html: layout(ready ? "Commande prête" : "Commande en fabrication",
+      `${body}<p style="text-align:center;margin:20px 0;"><a href="${args.trackUrl}" style="display:inline-block;background:#ff6410;color:#fff;padding:10px 24px;border-radius:6px;text-decoration:none;">Suivre ma commande</a></p>`,
       `Commande chez ${args.businessName}.`),
   };
 }

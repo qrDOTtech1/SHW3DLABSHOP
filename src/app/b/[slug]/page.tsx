@@ -101,11 +101,13 @@ export default async function PublicShopPage({ params, searchParams }: {
             <img src={business.logoUrl} alt={business.name}
               className="mx-auto mb-3 h-16 w-16 rounded-full border-4 border-background object-cover shadow-sm" />
           )}
-          <h1 className="text-2xl font-bold">{business.name}</h1>
-          <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-primary">Boutique officielle</p>
-          {business.description && (
-            <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">{business.description}</p>
-          )}
+          <p className="inline-block rounded-full bg-primary px-4 py-1.5 text-xs font-bold uppercase tracking-[0.25em] text-primary-foreground">
+            Boutique officielle
+          </p>
+          <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Cartes NFC et QR, imprimées en 3D</h1>
+          <p className="mx-auto mt-2 max-w-xl text-muted-foreground">
+            Fabriquées à la commande, à ton nom. Tu paies une fois, pas d&apos;abonnement.
+          </p>
         </header>
 
         {shopPhotos.length > 0 && (
@@ -123,7 +125,7 @@ export default async function PublicShopPage({ params, searchParams }: {
         {offers.length > 0 && (
           <div className="mb-5 flex flex-wrap justify-center gap-2">
             {offers.map((o) => (
-              <span key={o.id} className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">🎁 {o.label}</span>
+              <span key={o.id} className="rounded-full border border-primary/40 px-3 py-1 text-xs font-semibold text-primary">{o.label}</span>
             ))}
           </div>
         )}
