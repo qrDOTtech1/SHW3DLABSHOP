@@ -29,7 +29,7 @@ export function Bandeau() {
     <div className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
       {ARGUMENTS.map(([Icone], i) => (
         <span key={i} className="inline-flex items-center gap-1.5">
-          {Icone === "fr" ? <DrapeauFr /> : <Icone className="h-4 w-4 text-primary" strokeWidth={2} />}{court[i]}
+          {Icone !== "fr" && <Icone className="h-4 w-4 text-primary" strokeWidth={2} />}{court[i]}{Icone === "fr" && <DrapeauFr />}
         </span>
       ))}
     </div>
@@ -42,8 +42,8 @@ export function Confiance({ compact = false }: { compact?: boolean }) {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {ARGUMENTS.map(([Icone, t, d]) => (
           <div key={t} className="rounded-lg border bg-background p-4">
-            {Icone === "fr" ? <DrapeauFr className="text-xl" /> : <Icone className="h-5 w-5 text-primary" strokeWidth={2} />}
-            <p className="mt-1 font-semibold">{t}</p>
+            {Icone !== "fr" && <Icone className="h-5 w-5 text-primary" strokeWidth={2} />}
+            <p className={`font-semibold ${Icone === "fr" ? "" : "mt-1"}`}>{t}{Icone === "fr" && <DrapeauFr className="ml-1.5" />}</p>
             <p className="mt-1 text-sm text-muted-foreground">{d}</p>
           </div>
         ))}

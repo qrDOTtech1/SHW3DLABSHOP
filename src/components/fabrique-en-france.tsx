@@ -10,5 +10,5 @@ export function DrapeauFr({ className = "" }: { className?: string }) {
 }
 
 export function FabriqueEnFrance({ className = "" }: { className?: string }) {
-  return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap ${className}`}><DrapeauFr />Fabriqué en France</span>;
+  return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap ${className}`}>Fabriqué en France<DrapeauFr /></span>;
 }
