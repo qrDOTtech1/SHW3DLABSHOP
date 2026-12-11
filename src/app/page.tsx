@@ -6,6 +6,7 @@ import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { PageView } from "@/components/page-view";
 import { Confiance } from "@/components/confiance";
+import { FabriqueEnFrance } from "@/components/fabrique-en-france";
 import { MODELES, productImage, vignetteModele } from "@/lib/nfc-catalog";
 
 export const dynamic = "force-dynamic";
@@ -60,8 +61,8 @@ export default async function Home() {
               La carte de visite qu&apos;on garde.
             </h1>
             <p className="mt-4 text-lg text-muted-foreground">
-              Imprimée en 3D à ton nom. Ton client pose son téléphone dessus et ton site s&apos;ouvre.
-              Tu vois ta carte avant de la commander, et tu ne paies qu&apos;une fois.
+              Fabriquée à ton nom. Ton client pose son téléphone dessus et ton site s&apos;ouvre.
+              Tu vois ta carte sous tous les angles avant de la commander.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="/configurateur"><Button size="lg" className="text-base">Créer ma carte NFC</Button></Link>
@@ -69,7 +70,7 @@ export default async function Home() {
             </div>
             <p className="mt-4 text-sm text-muted-foreground">
               {aPartirDe ? <>À partir de <b className="text-foreground">{formatCents(aPartirDe)}</b> · </> : null}
-              Sans abonnement · Fabriqué en France · Satisfait ou refait
+              <FabriqueEnFrance /> · Satisfait ou refait
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -145,7 +146,7 @@ export default async function Home() {
 
       <footer className="border-t">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground">
-          <span>SHW3D — Boutique officielle · Fabriqué en France</span>
+          <span className="inline-flex items-center gap-1">SHW3D — Boutique officielle · <FabriqueEnFrance /></span>
           <span className="flex gap-3">
             <Link href="/legal/cgv" className="underline">CGV</Link>
             <Link href="/legal/mentions-legales" className="underline">Mentions légales</Link>

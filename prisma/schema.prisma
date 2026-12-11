@@ -250,6 +250,9 @@ model Service {
   logoClient       Boolean  @default(false) @map("logo_client")
   nomsMultiples    Boolean  @default(false) @map("noms_multiples")
   packContents     Json?    @map("pack_contents")
+  // « Sans abonnement » n'est affiché QUE sur les produits qui le sont vraiment (les formules NFC avec gestion du
+  // lien / suivi pourront avoir un abonnement)
+  sansAbonnement   Boolean  @default(false) @map("sans_abonnement")
   code             String?
   createdAt        DateTime @default(now()) @map("created_at")
 

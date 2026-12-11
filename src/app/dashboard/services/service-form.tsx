@@ -7,7 +7,7 @@ type Service = {
   id: string; name: string; description: string | null; category: string;
   price_cents: number; duration_minutes: number; deposit_required: boolean;
   deposit_type: string; deposit_value: number; is_active: boolean;
-  rebook_after_days: number | null; image_url?: string | null; with_nfc?: boolean; compare_at_cents?: number | null; paliers?: string;
+  rebook_after_days: number | null; image_url?: string | null; with_nfc?: boolean; compare_at_cents?: number | null; paliers?: string; sans_abonnement?: boolean;
 };
 
 export function ServiceForm({ service, onDone }: { service?: Service; onDone?: () => void }) {
@@ -78,6 +78,10 @@ export function ServiceForm({ service, onDone }: { service?: Service; onDone?: (
         <Label>Paliers de prix (optionnel)</Label>
         <Input name="paliers" defaultValue={service?.paliers ?? ""} placeholder="10=4,90 lot, 25=3,96 lot   ou   4=19" />
         <p className="text-xs text-muted-foreground">quantité=prix unitaire ; « lot » affiche « les 10 : 49 € ».</p>
+      </div>
+      <div className="flex items-center gap-2">
+        <input id={`abo-${service?.id ?? "new"}`} type="checkbox" name="sans_abonnement" defaultChecked={service?.sans_abonnement ?? false} />
+        <Label htmlFor={`abo-${service?.id ?? "new"}`}>Afficher « Sans abonnement » (seulement si ce produit n&apos;en a vraiment aucun)</Label>
       </div>
       <div className="flex items-center gap-2">
         <input id={`nfc-${service?.id ?? "new"}`} type="checkbox" name="with_nfc" defaultChecked={service?.with_nfc ?? true} />

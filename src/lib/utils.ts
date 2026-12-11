@@ -9,6 +9,11 @@ export function formatCents(cents: number, currency = "EUR") {
   return new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(cents / 100);
 }
 
+/** Montant court : « 20 € » (sans ,00), « 4,90 € » sinon. */
+export function formatEuros(cents: number) {
+  return cents % 100 === 0 ? `${(cents / 100).toLocaleString("fr-FR")} €` : formatCents(cents);
+}
+
 export function formatDateTime(iso: string, timeZone = "Europe/Paris") {
   return new Intl.DateTimeFormat("fr-FR", {
     dateStyle: "medium",

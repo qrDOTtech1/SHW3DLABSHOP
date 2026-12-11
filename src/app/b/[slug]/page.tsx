@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { OrderWizard, type Product } from "./order-wizard";
 import { Logo } from "@/components/logo";
+import { FabriqueEnFrance } from "@/components/fabrique-en-france";
 import { PageView } from "@/components/page-view";
 import { Confiance } from "@/components/confiance";
 
@@ -62,7 +63,7 @@ export default async function PublicShopPage({ params, searchParams }: {
     select: {
       id: true, name: true, description: true, category: true, priceCents: true,
       durationMinutes: true, imageUrl: true, withNfc: true, compareAtCents: true, priceTiers: true, couleursMax: true,
-      surfaceImposee: true, logoClient: true, nomsMultiples: true, packContents: true, code: true,
+      surfaceImposee: true, logoClient: true, nomsMultiples: true, packContents: true, code: true, sansAbonnement: true,
       addons: {
         where: { isActive: true }, orderBy: { createdAt: "asc" },
         select: { id: true, name: true, priceCents: true },
@@ -104,10 +105,10 @@ export default async function PublicShopPage({ params, searchParams }: {
           <p className="inline-block rounded-full bg-primary px-4 py-1.5 text-xs font-bold uppercase tracking-[0.25em] text-primary-foreground">
             Boutique officielle
           </p>
-          <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Cartes NFC et QR, imprimées en 3D</h1>
-          <p className="mx-auto mt-2 max-w-xl text-muted-foreground">
-            Fabriquées à la commande, à ton nom. Tu paies une fois, pas d&apos;abonnement.
-          </p>
+          <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">
+            Cartes NFC et QR <span className="whitespace-nowrap">·</span> <FabriqueEnFrance />
+          </h1>
+          <p className="mx-auto mt-2 max-w-xl text-muted-foreground">Fabriquées à la commande, à ton nom.</p>
         </header>
 
         {shopPhotos.length > 0 && (
@@ -138,7 +139,7 @@ export default async function PublicShopPage({ params, searchParams }: {
             id: s.id, name: s.name, description: s.description, category: s.category, with_nfc: s.withNfc,
             price_cents: s.priceCents, compare_at_cents: s.compareAtCents, lead_days: Math.max(1, Math.round(s.durationMinutes / 1440)),
             image_url: s.imageUrl, price_tiers: s.priceTiers, couleurs_max: s.couleursMax, surface_imposee: s.surfaceImposee,
-            logo_client: s.logoClient, noms_multiples: s.nomsMultiples,
+            logo_client: s.logoClient, noms_multiples: s.nomsMultiples, sans_abonnement: s.sansAbonnement,
             pack_contents: (s.packContents as Product["pack_contents"]) ?? null,
             addons: s.addons.map((a) => ({ id: a.id, name: a.name, price_cents: a.priceCents })),
           }))}

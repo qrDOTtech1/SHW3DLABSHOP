@@ -2,7 +2,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { createPublicOrder } from "./actions";
-import { formatCents } from "@/lib/utils";
+import { formatCents, formatEuros } from "@/lib/utils";
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Textarea } from "@/components/ui";
 import { NfcConfigurator } from "@/components/nfc-configurator";
 import { defaultConfig, legibilite, objetOf, productImage, supplement, type NfcConfig } from "@/lib/nfc-catalog";
@@ -16,6 +16,7 @@ export type Product = {
   id: string; name: string; description: string | null; category: string; with_nfc: boolean;
   price_cents: number; compare_at_cents: number | null; lead_days: number; image_url: string | null; addons: Addon[];
   price_tiers: unknown; couleurs_max: number; surface_imposee: string | null; logo_client: boolean; noms_multiples: boolean;
+  sans_abonnement?: boolean;
   pack_contents: { objet: NfcObjet; sansNfc?: boolean; quantite: number; libelle?: string }[] | null;
 };
 
@@ -111,6 +112,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                     <span className="text-lg font-bold">{formatCents(p.price_cents)}</span>
                     {remise > 0 && <span className="text-sm text-muted-foreground line-through">{formatCents(p.compare_at_cents!)}</span>}
                   </p>
+                  {p.sans_abonnement && <p className="mt-1 text-xs font-medium text-emerald-600">Sans abonnement</p>}
                   {paliers(p.price_tiers).length > 0 && (
                     <p className="mt-1 text-xs font-semibold text-primary">{paliers(p.price_tiers).map(libellePalier).join(" · ")}</p>
                   )}
@@ -170,12 +172,22 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                     onChange={(e) => setQty(Math.max(1, Math.min(500, Number(e.target.value) || 1)))} />
                   <button type="button" className="px-3 py-1.5 text-lg" onClick={() => setQty((q) => Math.min(500, q + 1))}>+</button>
                 </div>
-                {incitationPalier && <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">{incitationPalier}</span>}
-                {off?.next.map((n) => (
-                  <span key={n} className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">{n}</span>
+                {[incitationPalier, ...(off?.next ?? [])].filter(Boolean).map((n) => (
+                  <span key={n} className="text-xs text-muted-foreground">{n}</span>
                 ))}
               </div>
 
+              {off?.paliersCadeau.filter((p) => !p.atteint).slice(0, 1).map((p) => (
+                <div key={p.label} className="space-y-1">
+                  <div className="flex justify-between text-xs">
+                    <span>{p.label} dès {formatEuros(p.minTotalCents)}</span>
+                    <span className="text-muted-foreground">encore {formatEuros(p.minTotalCents - gross)}</span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.min(100, (gross * 100) / p.minTotalCents)}%` }} />
+                  </div>
+                </div>
+              ))}
               {product.noms_multiples && cfg && qty > 1 && (
                 <div className="space-y-1.5">
                   <Label>Un nom par carte (optionnel, un par ligne — sinon le même nom partout)</Label>
@@ -218,7 +230,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                 {addonsUnit > 0 && <div className="flex justify-between text-muted-foreground"><span>Options</span><span>+{formatCents(addonsUnit * qty)}</span></div>}
                 {supp > 0 && <div className="flex justify-between text-muted-foreground"><span>Filament spécial</span><span>+{formatCents(supp * qty)}</span></div>}
                 {off && off.discountCents > 0 && <div className="flex justify-between font-medium text-emerald-600"><span>{off.offerLabel}</span><span>−{formatCents(off.discountCents)}</span></div>}
-                {off?.gifts.map((g) => <div key={g} className="flex justify-between font-medium text-emerald-600"><span>{g}</span><span>offert</span></div>)}
+                {off?.gifts.map((g) => <div key={g} className="flex justify-between font-medium text-emerald-600"><span>✓ {g}</span><span>offert</span></div>)}
                 <div className="flex justify-between border-t pt-2 text-base font-bold"><span>Total</span><span>{formatCents(total)}</span></div>
                 <p className="pt-1 text-xs text-muted-foreground">
                   Fabriqué à la commande en ~{product.lead_days} jours · {stripeConnected ? "paiement sécurisé" : "paiement à la remise"} · satisfait ou refait

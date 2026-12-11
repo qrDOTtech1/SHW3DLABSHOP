@@ -27,6 +27,7 @@ export async function upsertService(_prev: ActionState, formData: FormData): Pro
     deposit_required: raw.deposit_required === "on" || raw.deposit_required === "true",
     is_active: raw.is_active === "on" || raw.is_active === "true",
     with_nfc: raw.with_nfc === "on" || raw.with_nfc === "true",
+    sans_abonnement: raw.sans_abonnement === "on" || raw.sans_abonnement === "true",
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
@@ -36,6 +37,7 @@ export async function upsertService(_prev: ActionState, formData: FormData): Pro
     category: parsed.data.category,
     imageUrl: parsed.data.image_url || null,
     withNfc: parsed.data.with_nfc,
+    sansAbonnement: parsed.data.sans_abonnement,
     // « 10=4,90 lot, 25=3,96 lot, 4=19 » -> [{min, unitCents, lot}]
     priceTiers: (parsed.data.paliers ?? "").split(",").map((x) => x.trim()).filter(Boolean).map((x) => {
       const m = x.match(/^(\d+)\s*=\s*([\d.,]+)\s*(lot)?$/i);

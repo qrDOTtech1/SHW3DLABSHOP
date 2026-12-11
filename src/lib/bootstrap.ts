@@ -8,15 +8,15 @@ const JOUR = 1440;
 type Article = {
   code: string; name: string; category: "nfc" | "keychain" | "card_holder" | "pack"; withNfc: boolean; priceCents: number;
   compareAtCents?: number; description: string; priceTiers?: { min: number; unitCents: number; lot?: boolean }[];
-  couleursMax?: number; surfaceImposee?: string; logoClient?: boolean; nomsMultiples?: boolean;
+  couleursMax?: number; surfaceImposee?: string; logoClient?: boolean; nomsMultiples?: boolean; sansAbonnement?: boolean;
   packContents?: { objet: string; sansNfc?: boolean; quantite: number; surface?: string; libelle: string }[];
   addons?: { name: string; priceCents: number }[];
 };
 const CATALOGUE: Article[] = [
-  { code: "carte-qr", name: "Carte QR", category: "nfc", withNfc: false, priceCents: 900, surfaceImposee: "lisse",
+  { code: "carte-qr", name: "Carte QR", category: "nfc", withNfc: false, priceCents: 900, surfaceImposee: "lisse", sansAbonnement: true,
     priceTiers: [{ min: 10, unitCents: 490, lot: true }, { min: 25, unitCents: 396, lot: true }],
     description: "Pour démarrer, sans NFC : un modèle métier, 1 ou 2 couleurs, ton nom, ton métier, ton téléphone et un QR vers ton site, Instagram ou Google. Carte plate qui glisse dans un portefeuille." },
-  { code: "carte-nfc-essentiel", name: "Carte NFC Essentiel", category: "nfc", withNfc: true, priceCents: 1500, couleursMax: 1,
+  { code: "carte-nfc-essentiel", name: "Carte NFC Essentiel", category: "nfc", withNfc: true, priceCents: 1500, couleursMax: 1, sansAbonnement: true,
     description: "Carte une couleur avec puce NFC intégrée et programmée : le téléphone ouvre ton lien d'un geste. QR de secours au dos." },
   { code: "carte-nfc-pro", name: "Carte NFC Pro", category: "nfc", withNfc: true, priceCents: 2500, logoClient: true, nomsMultiples: true,
     priceTiers: [{ min: 4, unitCents: 1900 }],
@@ -65,6 +65,11 @@ async function alignerVersionPrecedente(businessId: string) {
     where: { businessId, isActive: true, label: { in: ["−10 % dès 3 exemplaires", "−20 % dès 10 exemplaires", "Porte-clé QR offert dès 49 €"] } },
     data: { isActive: false },
   });
+  // « Sans abonnement » (colonne ajoutée après coup) : posée sur les produits de la gamme concernés, s'ils ont gardé
+  // leur description d'origine (donc jamais retouchés dans le back-office)
+  for (const a of CATALOGUE.filter((x) => x.sansAbonnement)) {
+    await db.service.updateMany({ where: { businessId, code: a.code, description: a.description, sansAbonnement: false }, data: { sansAbonnement: true } });
+  }
   await db.business.updateMany({
     where: { id: businessId, description: { startsWith: "Boutique officielle SHW 3DLAB" } },
     data: { description: "Cartes NFC et QR, porte-clés et présentoirs imprimés en 3D à la commande." },
@@ -83,6 +88,7 @@ export async function ensureNfcPack(businessId: string) {
       depositType: "fixed", depositValue: 0, rebookAfterDays: 90,
       priceTiers: p.priceTiers ?? undefined, couleursMax: p.couleursMax ?? 2, surfaceImposee: p.surfaceImposee ?? null,
       logoClient: Boolean(p.logoClient), nomsMultiples: Boolean(p.nomsMultiples), packContents: p.packContents ?? undefined,
+      sansAbonnement: Boolean(p.sansAbonnement),
     } });
     if (p.addons?.length) {
       await db.serviceAddon.createMany({ data: p.addons.map((a) => ({ businessId, serviceId: s.id, name: a.name, priceCents: a.priceCents })) });

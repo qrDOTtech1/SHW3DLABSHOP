@@ -1,11 +1,12 @@
-import { Infinity as Infini, MapPin, RotateCcw, Smartphone } from "lucide-react";
+import { Lock, RotateCcw, Smartphone } from "lucide-react";
+import { DrapeauFr } from "@/components/fabrique-en-france";
 
 /** Arguments d'achat : réassurance, fonctionnement, questions fréquentes (vitrine et boutique). */
 const ARGUMENTS = [
   [Smartphone, "Un geste suffit", "Le client approche son téléphone : ton site, tes avis ou ton Instagram s'ouvre. Sans appli."],
-  [MapPin, "Fabriqué en France", "Imprimé à la commande dans nos ateliers, vérifié et photographié avant l'envoi."],
+  ["fr", "Fabriqué en France", "Fabriqué à la commande dans nos ateliers, vérifié et photographié avant l'envoi."],
   [RotateCcw, "Satisfait ou refait", "Un défaut ? Une photo suffit : on refait ou on rembourse."],
-  [Infini, "Sans abonnement", "Tu paies une fois. Ton lien se change quand tu veux, gratuitement."],
+  [Lock, "Paiement sécurisé", "Paiement par carte via Stripe, suivi de commande par email à chaque étape."],
 ] as const;
 
 const ETAPES = [
@@ -16,7 +17,7 @@ const ETAPES = [
 
 const FAQ = [
   ["Ça marche avec tous les téléphones ?", "Oui : tous les iPhone récents (XS et après) et la quasi-totalité des Android lisent le NFC sans application. Le QR code fonctionne avec n'importe quel appareil photo."],
-  ["Je peux changer le lien plus tard ?", "Oui, à vie et gratuitement : ta carte pointe vers une adresse courte shw3d.pro que l'on redirige où tu veux. Même si tu changes de site, ta carte reste juste. Pas d'abonnement, contrairement aux cartes « vCard »."],
+  ["Je peux changer le lien plus tard ?", "Oui : ta carte pointe vers une adresse courte shw3d.pro que l'on redirige où tu veux. Même si tu changes de site, ta carte reste juste. Selon la formule, le changement est inclus ou fait partie d'une option de suivi."],
   ["Quelle différence entre NFC et QR ?", "Le NFC s'ouvre d'un simple contact, sans viser ; le QR code se scanne avec l'appareil photo. La version QR est moins chère."],
   ["Quels délais ?", "Chaque pièce est fabriquée à la commande : le délai est indiqué sur le produit, tu es prévenu dès l'expédition avec le numéro de suivi."],
 ] as const;
@@ -27,7 +28,7 @@ export function Confiance({ compact = false }: { compact?: boolean }) {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {ARGUMENTS.map(([Icone, t, d]) => (
           <div key={t} className="rounded-lg border bg-background p-4">
-            <Icone className="h-5 w-5 text-primary" strokeWidth={2} />
+            {Icone === "fr" ? <DrapeauFr className="text-xl" /> : <Icone className="h-5 w-5 text-primary" strokeWidth={2} />}
             <p className="mt-1 font-semibold">{t}</p>
             <p className="mt-1 text-sm text-muted-foreground">{d}</p>
           </div>

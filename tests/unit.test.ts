@@ -126,7 +126,7 @@ describe("offres", () => {
   it("aucune offre sous les seuils, mais l'incitation est donnée", () => {
     const r = applyOffers(O, "p", 1, 2900, 2900);
     expect(r.discountCents).toBe(0);
-    expect(r.next.some((n) => n.includes("Plus que"))).toBe(true);
+    expect(r.paliersCadeau).toEqual([{ label: "Porte-clé offert", minTotalCents: 4900, atteint: false }]);
   });
 });
 
