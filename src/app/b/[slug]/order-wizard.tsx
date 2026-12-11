@@ -10,6 +10,7 @@ import { applyOffers, type OfferLike } from "@/lib/offers";
 import { libellePalier, paliers, prixUnitaire, prochainPalier } from "@/lib/prix";
 import { OBJETS, type NfcObjet } from "@/lib/nfc-catalog";
 import { track } from "@/lib/track";
+import { X } from "lucide-react";
 
 type Addon = { id: string; name: string; price_cents: number };
 export type Product = {
@@ -51,14 +52,25 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
   const [delivery, setDelivery] = React.useState<"pickup" | "ship">("ship");
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [etape, setEtape] = React.useState<1 | 2>(1);
   const objet = product ? objetProduit(product) : null;
+  const fermer = () => { setProduct(null); setEtape(1); };
+
+  React.useEffect(() => {               // plein écran : on bloque le défilement de la page derrière, Échap ferme
+    if (!product) return;
+    const avant = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") fermer(); };
+    window.addEventListener("keydown", k);
+    return () => { document.body.style.overflow = avant; window.removeEventListener("keydown", k); };
+  }, [product?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { document.getElementById("config-corps")?.scrollTo({ top: 0 }); }, [etape]);
 
   React.useEffect(() => { if (product && objet) track("config_ouvert", { produit: product.id, objet }); }, [product?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function pick(p: Product) {
-    setProduct(p); setSelectedAddons([]); setQty(1); setCfg(configPour(p, cfg));
+    setProduct(p); setSelectedAddons([]); setQty(1); setCfg(configPour(p, cfg)); setEtape(1);
     track("produit", { produit: p.id });
-    setTimeout(() => document.getElementById("etape-2")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   }
 
   const addonsUnit = product ? product.addons.filter((a) => selectedAddons.includes(a.id)).reduce((s, a) => s + a.price_cents, 0) : 0;
@@ -93,7 +105,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
   return (
     <div className="space-y-5">
       <Card>
-        <CardHeader><CardTitle className="text-base">1. Choisis ton produit</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-base">Choisis ton produit</CardTitle></CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {products.length === 0 && <p className="text-sm text-muted-foreground">Aucun produit disponible pour le moment.</p>}
           {products.map((p) => {
@@ -127,6 +139,9 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                     </ul>
                   )}
                   {p.description && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{p.description}</p>}
+                  <span className="mt-3 block rounded-md bg-primary py-2 text-center text-sm font-semibold text-primary-foreground">
+                    {objetOf(p.category) || p.category === "pack" ? "Créer la mienne" : "Choisir"}
+                  </span>
                 </div>
               </button>
             );
@@ -135,9 +150,22 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
       </Card>
 
       {product && (
-        <Card id="etape-2">
-          <CardHeader><CardTitle className="text-base">2. {objet ? "Crée le tien" : "Personnalise"}</CardTitle></CardHeader>
-          <CardContent className="space-y-4">
+      <div className="fixed inset-0 z-50 flex flex-col bg-background" role="dialog" aria-modal="true">
+        <div className="flex items-center gap-3 border-b px-4 py-3">
+          <p className="min-w-0 flex-1 truncate font-semibold">{product.name}</p>
+          <div className="flex gap-1 text-sm">
+            {([[1, "Design"], [2, "Commande"]] as const).map(([n, l]) => (
+              <button key={n} type="button" onClick={() => setEtape(n)}
+                className={`rounded-full px-3 py-1 ${etape === n ? "bg-primary font-semibold text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>
+                {n}. {l}
+              </button>
+            ))}
+          </div>
+          <button type="button" onClick={fermer} aria-label="Fermer" className="rounded-md p-1.5 hover:bg-accent"><X className="h-5 w-5" /></button>
+        </div>
+        <div id="config-corps" className="flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-6xl space-y-5 p-4">
+        <div className={etape === 1 ? "space-y-4" : "hidden"}>
             {product.category === "pack" && (
               <p className="rounded-md bg-primary/10 p-3 text-sm">Crée ton design une fois : il est décliné sur tout le pack
                 {product.pack_contents ? ` (${product.pack_contents.map((x) => x.libelle ?? `${x.quantite} × ${OBJETS[x.objet]}`).join(", ")})` : ""}.</p>
@@ -160,15 +188,9 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                 ))}
               </div>
             )}
-          </CardContent>
-        </Card>
-      )}
-
-      {product && (
-        <Card>
-          <CardHeader><CardTitle className="text-base">3. Quantité et livraison</CardTitle></CardHeader>
-          <CardContent>
-            <form onSubmit={submit} className="space-y-4">
+        </div>
+        <div className={etape === 2 ? "mx-auto max-w-2xl" : "hidden"}>
+            <form id="form-commande" onSubmit={submit} className="space-y-4">
               <div className="flex flex-wrap items-center gap-3">
                 <Label>Quantité</Label>
                 <div className="flex items-center rounded-md border">
@@ -243,13 +265,31 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                 {policy && <p className="text-xs text-muted-foreground">{policy}</p>}
               </div>
 
-              {error && <p className="text-sm text-destructive">{error}</p>}
-              <Button type="submit" size="lg" className="w-full text-base" disabled={loading}>
-                {loading ? "…" : stripeConnected ? `Commander — ${formatCents(total)}` : "Valider ma commande"}
-              </Button>
             </form>
-          </CardContent>
-        </Card>
+        </div>
+        </div>
+        </div>
+        <div className="border-t bg-background px-4 py-3">
+          <div className="mx-auto flex max-w-6xl items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-lg font-bold leading-tight">{formatCents(total)}</p>
+              {error ? <p className="truncate text-xs text-destructive">{error}</p>
+                : <p className="truncate text-xs text-muted-foreground">{qty > 1 ? `${qty} × ` : ""}{product.name}{off?.gifts.length ? ` · ${off.gifts.join(", ")} offert` : ""}</p>}
+            </div>
+            {etape === 2 && <Button type="button" variant="outline" onClick={() => setEtape(1)}>Retour</Button>}
+            {etape === 1 ? (
+              <Button type="button" size="lg" onClick={() => {
+                if (cfg) { const pb = legibilite(cfg); if (pb.length > 0) { setError(pb[0]); return; } }
+                setError(null); setEtape(2); track("config_suivant", { produit: product.id });
+              }}>Continuer</Button>
+            ) : (
+              <Button type="submit" form="form-commande" size="lg" disabled={loading}>
+                {loading ? "…" : stripeConnected ? "Payer" : "Valider ma commande"}
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
       )}
     </div>
   );

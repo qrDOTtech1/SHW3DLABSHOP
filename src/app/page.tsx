@@ -5,7 +5,7 @@ import { Button } from "@/components/ui";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { PageView } from "@/components/page-view";
-import { Confiance } from "@/components/confiance";
+import { Bandeau, Confiance } from "@/components/confiance";
 import { FabriqueEnFrance } from "@/components/fabrique-en-france";
 import { MODELES, productImage, vignetteModele } from "@/lib/nfc-catalog";
 
@@ -61,9 +61,10 @@ export default async function Home() {
               La carte de visite qu&apos;on garde.
             </h1>
             <p className="mt-4 text-lg text-muted-foreground">
-              Fabriquée à ton nom. Ton client pose son téléphone dessus et ton site s&apos;ouvre.
+              Fabriquée à ton nom. Ton client pose son téléphone dessus et ta carte de contact s&apos;ouvre.
               Tu vois ta carte sous tous les angles avant de la commander.
             </p>
+            <div className="[&>div]:justify-start"><Bandeau /></div>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="/configurateur"><Button size="lg" className="text-base">Créer ma carte NFC</Button></Link>
               <Link href="#produits"><Button size="lg" variant="outline" className="text-base">Voir la gamme et les packs</Button></Link>

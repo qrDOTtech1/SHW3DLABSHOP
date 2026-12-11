@@ -5,7 +5,7 @@ import { OrderWizard, type Product } from "./order-wizard";
 import { Logo } from "@/components/logo";
 import { FabriqueEnFrance } from "@/components/fabrique-en-france";
 import { PageView } from "@/components/page-view";
-import { Confiance } from "@/components/confiance";
+import { Bandeau, Confiance } from "@/components/confiance";
 
 export default async function PublicShopPage({ params, searchParams }: {
   params: Promise<{ slug: string }>;
@@ -109,6 +109,7 @@ export default async function PublicShopPage({ params, searchParams }: {
             Cartes NFC et QR <span className="whitespace-nowrap">·</span> <FabriqueEnFrance />
           </h1>
           <p className="mx-auto mt-2 max-w-xl text-muted-foreground">Fabriquées à la commande, à ton nom.</p>
+          <Bandeau />
         </header>
 
         {shopPhotos.length > 0 && (
