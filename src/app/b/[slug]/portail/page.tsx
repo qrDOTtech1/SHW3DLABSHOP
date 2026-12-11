@@ -19,7 +19,7 @@ export default async function PortalRequestPage({ params }: { params: Promise<{ 
           )}
           <h1 className="text-xl font-bold">Espace client — {business.name}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Reçois un lien de connexion par email. Pas de mot de passe.
+            Recevez un lien de connexion par email. Pas de mot de passe.
           </p>
         </div>
         <PortalRequestForm slug={business.slug} />

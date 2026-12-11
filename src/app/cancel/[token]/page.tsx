@@ -41,7 +41,7 @@ export default async function CancelPage({ params }: { params: Promise<{ token: 
           )}
           {cancellable
             ? <CancelForm token={token} />
-            : <p className="text-muted-foreground">Cette commande ne peut plus être annulée en ligne (fabrication commencée ou terminée). Contacte l'atelier si besoin.</p>}
+            : <p className="text-muted-foreground">Cette commande ne peut plus être annulée en ligne (fabrication commencée ou terminée). Contactez l'atelier si besoin.</p>}
         </CardContent>
       </Card>
     </main>

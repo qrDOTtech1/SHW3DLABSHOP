@@ -13,7 +13,7 @@ export async function cancelBookingByToken(token: string) {
     include: { service: true, customer: true, business: true },
   });
   if (!booking) return { error: "Commande introuvable." };
-  if (booking.status !== "pending") return { error: "La fabrication a commencé : contacte l'atelier pour annuler." };
+  if (booking.status !== "pending") return { error: "La fabrication a commencé : contactez l'atelier pour annuler." };
 
   await db.$transaction([
     db.booking.update({ where: { id: booking.id }, data: { status: "cancelled" } }),

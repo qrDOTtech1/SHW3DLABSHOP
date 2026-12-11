@@ -38,7 +38,7 @@ export async function createPublicOrder(slug: string, input: unknown) {
   const h = await headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (!rateLimit(`order:${ip}`, 8, 3600_000) || !rateLimit(`order:${slug}`, 60, 3600_000)) {
-    return { error: "Trop de commandes en peu de temps. Réessaie plus tard." };
+    return { error: "Trop de commandes en peu de temps. Réessayez plus tard." };
   }
 
   const business = await getBusinessBySlug(slug);
@@ -56,7 +56,7 @@ export async function createPublicOrder(slug: string, input: unknown) {
   let personalization = d.personalization || null;
   let codeCourt: string | null = null;
   if (expectedObjet) {
-    if (!d.config) return { error: "Configure ta carte avant de commander." };
+    if (!d.config) return { error: "Configurez votre carte avant de commander." };
     if (d.config.objet !== expectedObjet) return { error: "Configuration incompatible avec ce produit." };
     // version NFC ou QR seul : c'est le produit qui décide (jamais le navigateur)
     // ... comme le nombre de couleurs, la surface imposée, le logo client et les noms d'équipe
@@ -68,7 +68,7 @@ export async function createPublicOrder(slug: string, input: unknown) {
       noms: service.nomsMultiples ? d.config.noms.slice(0, d.quantity) : [],
     };
     if (d.config.logoId && !(await db.upload.findUnique({ where: { id: d.config.logoId }, select: { id: true } }))) {
-      return { error: "Logo introuvable : envoie-le à nouveau." };
+      return { error: "Logo introuvable : envoyez-le à nouveau." };
     }
     const problems = legibilite(d.config);
     if (problems.length > 0) return { error: problems[0] };
@@ -76,7 +76,7 @@ export async function createPublicOrder(slug: string, input: unknown) {
     // la carte de contact numérique (ou le lien choisi) s'ouvre au scan ; modifiable N mois selon le produit
     {
       const carte = d.config.contact.mode === "carte";
-      if (!carte && !/^https?:\/\/\S+$/.test(d.config.lien)) return { error: "Indique le lien à ouvrir (https://…), ou choisis la carte de contact." };
+      if (!carte && !/^https?:\/\/\S+$/.test(d.config.lien)) return { error: "Indiquez le lien à ouvrir (https://…), ou choisissez la carte de contact." };
       const mois = service.contactMoisInclus;
       try {
         const court = await creerLienCourt(carte ? appUrl("/") : d.config.lien, null, {

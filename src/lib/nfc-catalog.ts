@@ -46,7 +46,7 @@ export function objetOf(category: string): NfcObjet | null {
 export const nfcConfigSchema = z.object({
   objet: z.enum(["carte", "porte_cle", "support"]),
   modele: z.string().refine((k) => k in MODELES, "Modèle inconnu"),
-  nom: z.string().trim().min(1, "Indique le nom à imprimer").max(40),
+  nom: z.string().trim().min(1, "Indiquez le nom à imprimer").max(40),
   ligne2: z.string().trim().max(48).default(""),
   ligne3: z.string().trim().max(48).default(""),
   lien: z.string().trim().max(300).default(""),
@@ -72,7 +72,7 @@ export const nfcConfigSchema = z.object({
 
 /** Méthodes de vectorisation du moteur 3DLAB (atelier/noyau/image2d.py), expliquées au client. */
 export const METHODES_LOGO = {
-  auto: { nom: "Automatique", aide: "Le moteur choisit la méthode adaptée à ton image." },
+  auto: { nom: "Automatique", aide: "Le moteur choisit la méthode adaptée à votre image." },
   transparence: { nom: "Détourage", aide: "Pour un PNG au fond transparent : on garde exactement la forme détourée." },
   couleurs: { nom: "Couleurs", aide: "Pour un logo en couleur sur un fond uni : on sépare le logo du fond." },
   seuil: { nom: "Noir et blanc", aide: "Pour un logo sombre sur fond clair (ou l'inverse) : le plus net sur un logo simple." },
@@ -164,13 +164,13 @@ export function layoutFor(cfg: NfcConfig) {
 /** Problèmes bloquants de lisibilité (le moteur refuserait ou imprimerait illisible). */
 export function legibilite(cfg: NfcConfig): string[] {
   const L = layoutFor(cfg), n = lignesImprimees(cfg), out: string[] = [];
-  if (!L.nom.ok) out.push(`Le nom est trop long pour rester net : raccourcis-le ou choisis une police plus étroite.`);
+  if (!L.nom.ok) out.push(`Le nom est trop long pour rester net : raccourcissez-le ou choisissez une police plus étroite.`);
   const tropLong = cfg.noms.filter((x) => !layoutFor({ ...cfg, nom: x }).nom.ok);
   if (tropLong.length) out.push(`Nom trop long pour rester net : ${tropLong.slice(0, 3).join(", ")}.`);
   if (n >= 2 && cfg.ligne2 && !L.l2.ok) out.push("La ligne 2 est trop longue.");
   if (n >= 3 && cfg.ligne3 && !L.l3.ok) out.push("La ligne 3 est trop longue.");
   const p = PASTILLES[cfg.pastille], { w, h } = dims(cfg);
-  if (!cfg.sansNfc && p.taille + 6 > Math.min(w, h)) out.push("Puce trop grande pour cette forme : choisis-en une plus petite.");
+  if (!cfg.sansNfc && p.taille + 6 > Math.min(w, h)) out.push("Puce trop grande pour cette forme : choisissez-en une plus petite.");
   return out;
 }
 

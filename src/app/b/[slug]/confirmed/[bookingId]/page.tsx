@@ -55,11 +55,11 @@ export default async function ConfirmedPage({ params, searchParams }: {
           </div>
           {paymentCancelled && (
             <p className="text-muted-foreground">
-              Le paiement a été interrompu. L&apos;atelier pourra te recontacter pour finaliser ta commande.
+              Le paiement a été interrompu. L&apos;atelier pourra vous recontacter pour finaliser votre commande.
             </p>
           )}
           {settings?.confirmationMessage && <p className="text-muted-foreground">{settings.confirmationMessage}</p>}
-          <p className="text-muted-foreground">Un email de confirmation t&apos;a été envoyé, avec un lien pour suivre ta commande.</p>
+          <p className="text-muted-foreground">Un email de confirmation vous a été envoyé, avec un lien pour suivre votre commande.</p>
           <Link href={`/b/${slug}`} className="text-sm underline">← Retour à la boutique</Link>
         </CardContent>
       </Card>

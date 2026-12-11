@@ -7,7 +7,7 @@ export default function GlobalError({ reset }: { error: Error; reset: () => void
       <p className="text-4xl">😕</p>
       <h1 className="text-xl font-bold">Une erreur est survenue</h1>
       <p className="max-w-sm text-sm text-muted-foreground">
-        Ce n&apos;est pas de ton côté. Réessaie — si le problème persiste, contacte le support.
+        Ce n&apos;est pas de votre côté. Réessayez — si le problème persiste, contactez le support.
       </p>
       <Button onClick={reset}>Réessayer</Button>
     </main>

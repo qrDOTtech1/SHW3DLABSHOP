@@ -32,7 +32,7 @@ export default async function PortalLoginPage({ params }: { params: Promise<{ to
           {usable ? (
             <>
               <p className="text-sm text-muted-foreground">
-                Bonjour {t.customer.fullName.split(" ")[0]}, clique pour ouvrir ton espace client.
+                Bonjour {t.customer.fullName.split(" ")[0]}, cliquez pour ouvrir votre espace client.
               </p>
               <form action={consumePortalToken.bind(null, token)}>
                 <Button type="submit" className="w-full" size="lg">Ouvrir mon espace</Button>

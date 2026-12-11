@@ -6,7 +6,7 @@ export default function ResetPasswordPage() {
   return (
     <AuthForm
       title="Mot de passe oublié"
-      description="On t'envoie un lien de réinitialisation."
+      description="Nous vous envoyons un lien de réinitialisation."
       action={resetPassword}
       fields={[{ name: "email", label: "Email", type: "email" }]}
       submitLabel="Envoyer le lien"

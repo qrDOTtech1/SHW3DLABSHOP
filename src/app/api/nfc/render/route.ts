@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   const h = await headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (!rateLimit(`nfc-render:${ip}`, 30, 3600_000)) {
-    return NextResponse.json({ error: "Trop de demandes, réessaie plus tard." }, { status: 429 });
+    return NextResponse.json({ error: "Trop de demandes, réessayez plus tard." }, { status: 429 });
   }
   const parsed = nfcConfigSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });

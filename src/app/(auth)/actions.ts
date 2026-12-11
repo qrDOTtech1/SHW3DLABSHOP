@@ -23,7 +23,7 @@ export async function signIn(_prev: unknown, formData: FormData) {
   const password = String(formData.get("password") ?? "");
 
   if (!rateLimit(`login:${await clientIp()}`, 10, 900_000) || !rateLimit(`login:${email}`, 5, 900_000)) {
-    return { error: "Trop de tentatives. Réessaie dans quelques minutes." };
+    return { error: "Trop de tentatives. Réessayez dans quelques minutes." };
   }
 
   const profile = await db.profile.findUnique({ where: { email } });
@@ -43,7 +43,7 @@ export async function resetPassword(_prev: unknown, formData: FormData) {
   const email = String(formData.get("email") ?? "").toLowerCase();
   if (!email.includes("@")) return { error: "Email invalide." };
   if (!rateLimit(`reset:${await clientIp()}`, 5, 3600_000)) {
-    return { error: "Trop de tentatives. Réessaie plus tard." };
+    return { error: "Trop de tentatives. Réessayez plus tard." };
   }
 
   const profile = await db.profile.findUnique({ where: { email } });

@@ -105,7 +105,7 @@ export default async function PublicShopPage({ params, searchParams }: {
           <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
             Cartes NFC et QR <span className="whitespace-nowrap">·</span> <FabriqueEnFrance />
           </h1>
-          <p className="mx-auto mt-2 max-w-xl text-muted-foreground">Fabriquées à la commande, à ton nom.</p>
+          <p className="mx-auto mt-2 max-w-xl text-muted-foreground">Fabriquées à la commande, à votre nom.</p>
           <Bandeau />
         </header>
 

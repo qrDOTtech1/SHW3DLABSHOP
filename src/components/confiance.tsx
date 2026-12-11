@@ -3,33 +3,33 @@ import { DrapeauFr } from "@/components/fabrique-en-france";
 
 /** Arguments d'achat : réassurance, fonctionnement, questions fréquentes (vitrine et boutique). */
 const ARGUMENTS = [
-  [Smartphone, "Un geste suffit", "Ton client approche son téléphone : ta carte de contact s'ouvre, il t'enregistre en un geste. Sans appli."],
+  [Smartphone, "Un geste suffit", "Votre client approche son téléphone : votre carte de contact s'ouvre, il vous enregistre en un geste. Sans appli."],
   ["fr", "Fabriqué en France", "Fabriqué à la commande dans nos ateliers, vérifié et photographié avant l'envoi."],
   [RotateCcw, "Satisfait ou refait", "Un défaut ? Une photo suffit : on refait ou on rembourse."],
   [Lock, "Paiement sécurisé", "Paiement par carte via Stripe, suivi de commande par email à chaque étape."],
 ] as const;
 
 const ETAPES = [
-  ["Choisis", "un modèle selon ton métier, ta police, tes couleurs."],
-  ["Visualise", "les photos de TON objet, sous tous les angles."],
-  ["Reçois", "ta pièce fabriquée à la commande, prête à l'emploi."],
+  ["Choisissez", "un modèle selon votre métier, votre police, vos couleurs."],
+  ["Visualisez", "les photos de VOTRE objet, sous tous les angles."],
+  ["Recevez", "votre pièce fabriquée à la commande, prête à l'emploi."],
 ] as const;
 
 const FAQ = [
   ["Ça marche avec tous les téléphones ?", "Oui : tous les iPhone récents (XS et après) et la quasi-totalité des Android lisent le NFC sans application. Le QR code fonctionne avec n'importe quel appareil photo."],
-  ["Je peux changer le lien plus tard ?", "Oui : ta carte pointe vers une adresse courte shw3d.pro que l'on redirige où tu veux. Même si tu changes de site, ta carte reste juste. Selon la formule, le changement est inclus ou fait partie d'une option de suivi."],
+  ["Je peux changer le lien plus tard ?", "Oui : votre carte pointe vers une adresse courte shw3d.pro que l'on redirige où vous voulez. Même si vous changez de site, votre carte reste juste. Selon la formule, le changement est inclus ou fait partie d'une option de suivi."],
   ["Quelle différence entre NFC et QR ?", "Le NFC s'ouvre d'un simple contact, sans viser ; le QR code se scanne avec l'appareil photo. La version QR est moins chère."],
-  ["Quels délais ?", "Chaque pièce est fabriquée à la commande : le délai est indiqué sur le produit, tu es prévenu dès l'expédition avec le numéro de suivi."],
+  ["Quels délais ?", "Chaque pièce est fabriquée à la commande : le délai est indiqué sur le produit, vous êtes prévenu dès l'expédition avec le numéro de suivi."],
 ] as const;
 
-/** Version courte, en haut de page : les 4 arguments sur une ligne. */
+/** Version courte, en haut de page : les arguments sur une ligne (sans « Fabriqué en France », déjà dans le titre). */
 export function Bandeau() {
   const court = ["Sans appli, d'un geste", "Fabriqué en France", "Satisfait ou refait", "Paiement sécurisé"];
   return (
     <div className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
-      {ARGUMENTS.map(([Icone], i) => (
+      {ARGUMENTS.map(([Icone], i) => Icone === "fr" ? null : (
         <span key={i} className="inline-flex items-center gap-1.5">
-          {Icone !== "fr" && <Icone className="h-4 w-4 text-primary" strokeWidth={2} />}{court[i]}{Icone === "fr" && <DrapeauFr />}
+          <Icone className="h-4 w-4 text-primary" strokeWidth={2} />{court[i]}
         </span>
       ))}
     </div>

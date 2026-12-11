@@ -184,7 +184,7 @@ const CONSEILS_LOGO = [
   "Évite les dégradés, ombres et photos : le relief ne garde que des formes pleines.",
   "Les traits très fins (moins de 0,5 mm une fois imprimé) disparaissent : grossis-les ou agrandis le logo.",
   "Image d'au moins 500 pixels de large. Un logo flou donne des bords irréguliers.",
-  "Pas sûr ? Envoie ton logo tel quel : on vérifie la photo avant l'impression et une retouche est offerte.",
+  "Pas sûr ? Envoyez votre logo tel quel : on vérifie la photo avant l'impression et une retouche est offerte.",
 ];
 
 function AideLogo({ methode, inverse, onChange, onClose }: {
@@ -195,10 +195,10 @@ function AideLogo({ methode, inverse, onChange, onClose }: {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border bg-background p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-4">
-          <p className="text-lg font-bold">Ton logo ne rend pas bien ?</p>
+          <p className="text-lg font-bold">Votre logo ne rend pas bien ?</p>
           <button type="button" onClick={onClose} className="text-muted-foreground" aria-label="Fermer">✕</button>
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">Essaie une autre façon de lire ton image : la photo de ta carte se met à jour.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Essayez une autre façon de lire votre image : la photo de votre carte se met à jour.</p>
         <div className="mt-4 grid gap-2">
           {(Object.keys(METHODES_LOGO) as (keyof typeof METHODES_LOGO)[]).map((k) => (
             <button key={k} type="button" onClick={() => onChange(k, inverse)}
@@ -210,7 +210,7 @@ function AideLogo({ methode, inverse, onChange, onClose }: {
         </div>
         <label className="mt-3 flex items-center gap-2 text-sm">
           <input type="checkbox" checked={inverse} onChange={(e) => onChange(methode, e.target.checked)} />
-          Inverser (le fond devient le motif) — utile si ton logo est clair sur fond foncé
+          Inverser (le fond devient le motif) — utile si votre logo est clair sur fond foncé
         </label>
         <p className="mt-5 text-sm font-semibold">Conseils</p>
         <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
@@ -240,7 +240,7 @@ function Logo({ value, onChange }: { value?: string; onChange: (id: string | und
       {value && apercu ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={apercu} alt="Ton logo" className="h-14 w-14 rounded border bg-white object-contain p-1" />
+          <img src={apercu} alt="Votre logo" className="h-14 w-14 rounded border bg-white object-contain p-1" />
           <button type="button" className="text-xs underline" onClick={() => { onChange(undefined); setApercu(null); }}>Retirer le logo</button>
         </>
       ) : (
@@ -250,7 +250,7 @@ function Logo({ value, onChange }: { value?: string; onChange: (id: string | und
             onChange={(e) => { const f = e.target.files?.[0]; if (f) envoyer(f); }} />
         </label>
       )}
-      <span className="text-xs text-muted-foreground">{etat ?? "Ton logo est gravé à la place du pictogramme. On t'envoie la photo avant l'impression."}</span>
+      <span className="text-xs text-muted-foreground">{etat ?? "Votre logo est gravé à la place du pictogramme. Nous vous envoyons la photo avant l'impression."}</span>
     </div>
   );
 }
@@ -266,7 +266,7 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_340px]" id="configurateur">
       <div className="space-y-6">
-        <Section titre="1. Choisis un modèle">
+        <Section titre="1. Choisissez un modèle">
           <Grille cols="grid-cols-2 sm:grid-cols-3">
             {Object.entries(MODELES).map(([k, m]) => (
               <button key={k} type="button"
@@ -280,7 +280,7 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
           </Grille>
         </Section>
 
-        <Section titre="2. Tes textes">
+        <Section titre="2. Vos textes">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5 sm:col-span-2">
               <Label>Nom</Label>
@@ -314,12 +314,12 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
         </Section>
 
         {options.logoClient && (
-          <Section titre="Ton logo">
+          <Section titre="Votre logo">
             <Logo value={value.logoId} onChange={(id) => onChange({ ...value, logoId: id, logoMethode: "auto", logoInverse: false })} />
             {value.logoId && (
               <p className="text-xs text-muted-foreground">
                 Lecture : <b className="text-foreground">{METHODES_LOGO[value.logoMethode].nom}</b>{value.logoInverse ? ", inversée" : ""} ·{" "}
-                <button type="button" className="font-medium text-primary underline" onClick={() => setAide(true)}>Ton logo ne rend pas bien ?</button>
+                <button type="button" className="font-medium text-primary underline" onClick={() => setAide(true)}>Votre logo ne rend pas bien ?</button>
               </p>
             )}
             {aide && (
@@ -401,8 +401,8 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
 
         <Section titre="Ce qui s'ouvre au scan">
           <div className="grid gap-2 sm:grid-cols-2">
-            {([["carte", "Ma carte de contact", "Une page à ton nom avec « Ajouter aux contacts », appel, site, avis… (recommandé)"],
-               ["lien", "Un lien de mon choix", "Ton site, ta page d'avis Google, ton Instagram…"]] as const).map(([m, t, d]) => (
+            {([["carte", "Ma carte de contact", "Une page à votre nom avec « Ajouter aux contacts », appel, site, avis… (recommandé)"],
+               ["lien", "Un lien de mon choix", "Votre site, votre page d'avis Google, votre Instagram…"]] as const).map(([m, t, d]) => (
               <button key={m} type="button" onClick={() => onChange({ ...value, contact: { ...value.contact, mode: m } })}
                 className={`rounded-md border p-3 text-left text-xs hover:bg-accent ${value.contact.mode === m ? "border-primary ring-2 ring-primary" : ""}`}>
                 <span className="block text-sm font-semibold">{t}</span><span className="text-muted-foreground">{d}</span>
@@ -422,7 +422,7 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
                 ))}
                 <Input className="sm:col-span-2" placeholder="Petit message (optionnel)" value={value.contact.profil.message} maxLength={240}
                   onChange={(e) => onChange({ ...value, contact: { ...value.contact, profil: { ...value.contact.profil, message: e.target.value } } })} />
-                <p className="text-xs text-muted-foreground sm:col-span-2">Le nom, le métier, le téléphone, la couleur et le logo reprennent ceux de ta carte : complète seulement le reste.</p>
+                <p className="text-xs text-muted-foreground sm:col-span-2">Le nom, le métier, le téléphone, la couleur et le logo reprennent ceux de votre carte : complétez seulement le reste.</p>
               </div>
               <div className="mx-auto h-[420px] w-[210px] overflow-hidden rounded-[28px] border-[6px] border-neutral-800 bg-neutral-800 shadow-xl">
                 <div className="h-full overflow-y-auto rounded-[22px] [&_*]:pointer-events-none">

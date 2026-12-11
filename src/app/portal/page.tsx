@@ -169,10 +169,10 @@ export default async function PortalPage() {
                       </>
                     ) : (
                       <p className="text-xs text-muted-foreground">
-                        Ta carte reste en ligne et fonctionne toujours.{" "}
+                        Votre carte reste en ligne et fonctionne toujours.{" "}
                         {c.modifiableJusquau
-                          ? <>Pour la modifier à nouveau et suivre les scans : {tarif(c.bookingId) ? `${formatEuros(tarif(c.bookingId)!)}/mois` : "option de suivi"}, sans engagement — réponds à l&apos;email de ta commande ou écris-nous.</>
-                          : <>Elle a été réglée à la commande ; pour un changement, réponds à l&apos;email de ta commande.</>}
+                          ? <>Pour la modifier à nouveau et suivre les scans : {tarif(c.bookingId) ? `${formatEuros(tarif(c.bookingId)!)}/mois` : "option de suivi"}, sans engagement — répondez à l&apos;email de votre commande ou écris-nous.</>
+                          : <>Elle a été réglée à la commande ; pour un changement, répondez à l&apos;email de votre commande.</>}
                       </p>
                     )}
                   </div>
@@ -202,8 +202,8 @@ export default async function PortalPage() {
           <CardHeader><CardTitle>Mes photos et la galerie publique</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm">
             <p className="text-muted-foreground">
-              {biz.name} peut présenter des photos de tes commandes réalisées dans sa galerie
-              publique, uniquement avec ton accord. Tu peux changer d&apos;avis à tout moment.
+              {biz.name} peut présenter des photos de vos commandes réalisées dans sa galerie
+              publique, uniquement avec votre accord. Vous pouvez changer d&apos;avis à tout moment.
             </p>
             <form action={setPortalConsent}>
               <input type="hidden" name="granted" value={consent?.granted ? "false" : "true"} />

@@ -73,12 +73,12 @@ export function reviewRequestEmail(args: {
   businessName: string; customerName: string; serviceName: string; reviewUrl: string;
 }) {
   return {
-    subject: `Ton avis compte — ${args.businessName}`,
+    subject: `Votre avis compte — ${args.businessName}`,
     html: layout(
-      `Merci pour ta commande chez ${args.businessName} !`,
+      `Merci pour votre commande chez ${args.businessName} !`,
       `<p>Bonjour ${args.customerName},</p>
-       <p>Merci d'avoir fait confiance à ${args.businessName} pour ton <strong>${args.serviceName}</strong>.</p>
-       <p>Si tu es satisfait de ta commande, un avis Google prend 30 secondes et aide énormément :</p>
+       <p>Merci d'avoir fait confiance à ${args.businessName} pour votre <strong>${args.serviceName}</strong>.</p>
+       <p>Si vous êtes satisfait de votre commande, un avis Google prend 30 secondes et aide énormément :</p>
        <p style="text-align:center;margin:20px 0;">
          <a href="${args.reviewUrl}" style="display:inline-block;background:#ff6410;color:#fff;padding:10px 24px;border-radius:6px;text-decoration:none;">Laisser un avis</a>
        </p>
@@ -96,8 +96,8 @@ export function rebookingEmail(args: {
     html: layout(
       "Envie d'en commander d'autres ?",
       `<p>Bonjour ${args.customerName},</p>
-       <p>Ça fait environ ${args.days} jours depuis ta commande <strong>${args.serviceName}</strong> chez ${args.businessName}.</p>
-       <p>Besoin de compléter ton stock ou d'offrir un autre exemplaire ? La boutique est ouverte :</p>
+       <p>Ça fait environ ${args.days} jours depuis votre commande <strong>${args.serviceName}</strong> chez ${args.businessName}.</p>
+       <p>Besoin de compléter votre stock ou d'offrir un autre exemplaire ? La boutique est ouverte :</p>
        <p style="text-align:center;margin:20px 0;">
          <a href="${args.bookingUrl}" style="display:inline-block;background:#ff6410;color:#fff;padding:10px 24px;border-radius:6px;text-decoration:none;">Retourner à la boutique</a>
        </p>`,
@@ -133,15 +133,15 @@ export function newBookingProEmail(args: {
 
 export function portalMagicLinkEmail(args: { businessName: string; loginUrl: string }) {
   return {
-    subject: `Ton espace client — ${args.businessName}`,
+    subject: `Votre espace client — ${args.businessName}`,
     html: layout(
-      `Connexion à ton espace client`,
+      `Connexion à votre espace client`,
       `<p>Bonjour,</p>
-       <p>Clique sur le bouton ci-dessous pour accéder à ton espace client chez <strong>${args.businessName}</strong> (lien valable 15 minutes, utilisable une seule fois) :</p>
+       <p>Cliquez sur le bouton ci-dessous pour accéder à votre espace client chez <strong>${args.businessName}</strong> (lien valable 15 minutes, utilisable une seule fois) :</p>
        <p style="text-align:center;margin:20px 0;">
          <a href="${args.loginUrl}" style="display:inline-block;background:#ff6410;color:#fff;padding:10px 24px;border-radius:6px;text-decoration:none;">Accéder à mon espace</a>
        </p>
-       <p>Si tu n'es pas à l'origine de cette demande, ignore simplement cet email.</p>`,
+       <p>Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet email.</p>`,
       `Espace client ${args.businessName}.`
     ),
   };
@@ -149,12 +149,12 @@ export function portalMagicLinkEmail(args: { businessName: string; loginUrl: str
 
 export function passwordResetEmail(resetUrl: string) {
   return {
-    subject: "Réinitialise ton mot de passe SHW3D",
+    subject: "Réinitialisez votre mot de passe SHW3D",
     html: layout(
       "Réinitialisation du mot de passe",
-      `<p>Tu as demandé à réinitialiser ton mot de passe.</p>
-       <p><a href="${resetUrl}">Clique ici pour choisir un nouveau mot de passe</a> (valable 1 heure).</p>
-       <p>Si tu n'es pas à l'origine de cette demande, ignore cet email.</p>`
+      `<p>Vous avez demandé à réinitialiser votre mot de passe.</p>
+       <p><a href="${resetUrl}">Cliquez ici pour choisir un nouveau mot de passe</a> (valable 1 heure).</p>
+       <p>Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.</p>`
     ),
   };
 }

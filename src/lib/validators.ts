@@ -71,7 +71,7 @@ export const publicOrderSchema = z.object({
   addon_ids: z.array(z.string().uuid()).max(10).optional(),
   promo_code: z.string().max(40).optional().or(z.literal("")),
 }).refine((o) => o.delivery_method !== "ship" || (o.shipping_address ?? "").trim().length >= 8, {
-  message: "Indique ton adresse de livraison", path: ["shipping_address"],
+  message: "Indiquez votre adresse de livraison", path: ["shipping_address"],
 });
 
 export const promotionSchema = z.object({

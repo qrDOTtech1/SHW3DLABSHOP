@@ -20,7 +20,7 @@ export function CarteContact({ p, vcfHref, logoSrc, apercu = false }: { p: Profi
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {logoSrc ? <img src={logoSrc} alt="" className="h-full w-full object-contain p-2" /> : initiales}
         </div>
-        <p className="mt-3 text-xl font-bold leading-tight">{p.nom || "Ton nom"}</p>
+        <p className="mt-3 text-xl font-bold leading-tight">{p.nom || "Votre nom"}</p>
         {(p.metier || p.entreprise) && <p className="text-sm text-neutral-600">{[p.metier, p.entreprise].filter(Boolean).join(" · ")}</p>}
         {p.message && <p className="mt-2 max-w-xs text-sm text-neutral-600">{p.message}</p>}
 

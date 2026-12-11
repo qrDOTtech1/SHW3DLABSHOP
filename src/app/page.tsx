@@ -58,8 +58,8 @@ export default async function Home() {
               La carte de visite qu&apos;on garde.
             </h1>
             <p className="mt-4 text-lg text-muted-foreground">
-              Fabriquée à ton nom. Ton client pose son téléphone dessus et ta carte de contact s&apos;ouvre.
-              Tu vois ta carte sous tous les angles avant de la commander.
+              Fabriquée à votre nom. Votre client pose son téléphone dessus et votre carte de contact s&apos;ouvre.
+              Vous voyez votre carte sous tous les angles avant de la commander.
             </p>
             <div className="[&>div]:justify-start"><Bandeau /></div>
             <div className="mt-7 flex flex-wrap gap-3">
@@ -67,8 +67,7 @@ export default async function Home() {
               <Link href="#produits"><Button size="lg" variant="outline" className="text-base">Voir la gamme et les packs</Button></Link>
             </div>
             <p className="mt-4 text-sm text-muted-foreground">
-              {aPartirDe ? <>À partir de <b className="text-foreground">{formatCents(aPartirDe)}</b> · </> : null}
-              <FabriqueEnFrance /> · Satisfait ou refait
+              {aPartirDe ? <>À partir de <b className="text-foreground">{formatCents(aPartirDe)}</b></> : null}
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -122,7 +121,7 @@ export default async function Home() {
       <section className="border-b">
         <div className="mx-auto max-w-6xl px-4 py-12">
           <h2 className="text-2xl font-bold tracking-tight">Un modèle pour chaque métier</h2>
-          <p className="mt-1 text-muted-foreground">Pars d&apos;un modèle et change ce que tu veux : texte, police, pictogramme, couleurs.</p>
+          <p className="mt-1 text-muted-foreground">Partez d&apos;un modèle et changez ce que vous voulez : texte, police, pictogramme, couleurs.</p>
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {Object.entries(MODELES).slice(0, 10).map(([k, m]) => (
               <Link key={k} href="/configurateur" className="group overflow-hidden rounded-lg border bg-background">
@@ -138,8 +137,8 @@ export default async function Home() {
       <div className="mx-auto w-full max-w-6xl px-4 pb-12">
         <Confiance />
         <div className="mt-10 rounded-2xl bg-primary p-8 text-center text-primary-foreground">
-          <p className="text-2xl font-black">Ta carte en deux minutes</p>
-          <p className="mt-1 opacity-90">Choisis un modèle, mets ton nom, regarde le résultat sous tous les angles.</p>
+          <p className="text-2xl font-black">Votre carte en deux minutes</p>
+          <p className="mt-1 opacity-90">Choisissez un modèle, mettez votre nom, regardez le résultat sous tous les angles.</p>
           <Link href="/configurateur" className="mt-5 inline-block"><Button size="lg" variant="secondary" className="text-base">Commencer</Button></Link>
         </div>
       </div>

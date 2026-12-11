@@ -19,7 +19,7 @@ export async function requestPortalLink(slug: string, emailRaw: string) {
   const h = await headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (!rateLimit(`portal:${ip}`, 5, 3600_000) || !rateLimit(`portal:${email}`, 3, 3600_000)) {
-    return { error: "Trop de demandes. Réessaie plus tard." };
+    return { error: "Trop de demandes. Réessayez plus tard." };
   }
 
   const business = await db.business.findFirst({

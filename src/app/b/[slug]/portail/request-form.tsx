@@ -16,8 +16,8 @@ export function PortalRequestForm({ slug }: { slug: string }) {
           <div className="space-y-2 text-center">
             <p className="text-2xl">📬</p>
             <p className="text-sm">
-              Si un compte client existe avec <strong>{email}</strong>, tu vas recevoir un lien de
-              connexion (valable 15 minutes). Pense à vérifier tes spams.
+              Si un compte client existe avec <strong>{email}</strong>, vous allez recevoir un lien de
+              connexion (valable 15 minutes). Pensez à vérifier vos spams.
             </p>
           </div>
         ) : (
@@ -32,10 +32,10 @@ export function PortalRequestForm({ slug }: { slug: string }) {
             }}
           >
             <div className="space-y-1.5">
-              <Label htmlFor="email">Ton email</Label>
+              <Label htmlFor="email">Votre email</Label>
               <Input id="email" type="email" required value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="celui utilisé pour ta commande" />
+                placeholder="celui utilisé pour votre commande" />
             </div>
             {state === "error" && <p className="text-sm text-destructive">{message}</p>}
             <Button type="submit" className="w-full" disabled={state === "loading"}>

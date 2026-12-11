@@ -106,7 +106,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
   return (
     <div className="space-y-5">
       <Card>
-        <CardHeader><CardTitle className="text-base">Choisis ton produit</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-base">Choisissez votre produit</CardTitle></CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {products.length === 0 && <p className="text-sm text-muted-foreground">Aucun produit disponible pour le moment.</p>}
           {products.map((p) => {
@@ -168,12 +168,12 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
         <div className="mx-auto max-w-6xl space-y-5 p-4">
         <div className={etape === 1 ? "space-y-4" : "hidden"}>
             {product.category === "pack" && (
-              <p className="rounded-md bg-primary/10 p-3 text-sm">Crée ton design une fois : il est décliné sur tout le pack
+              <p className="rounded-md bg-primary/10 p-3 text-sm">Créez votre design une fois : il est décliné sur tout le pack
                 {product.pack_contents ? ` (${product.pack_contents.map((x) => x.libelle ?? `${x.quantite} × ${OBJETS[x.objet]}`).join(", ")})` : ""}.</p>
             )}
             {objet && cfg ? <NfcConfigurator value={cfg} onChange={setCfg}
               options={{ surfaceImposee: product.surface_imposee, unicolore: product.couleurs_max <= 1, logoClient: product.logo_client }} />
-              : <p className="text-xs text-muted-foreground">Indique ta personnalisation (texte, couleur…) à l&apos;étape suivante.</p>}
+              : <p className="text-xs text-muted-foreground">Indiquez votre personnalisation (texte, couleur…) à l&apos;étape suivante.</p>}
             {product.addons.length > 0 && (
               <div className="space-y-2">
                 <Label className="text-sm font-semibold">Options</Label>
