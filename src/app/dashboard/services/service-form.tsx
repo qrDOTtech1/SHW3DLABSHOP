@@ -7,7 +7,7 @@ type Service = {
   id: string; name: string; description: string | null; category: string;
   price_cents: number; duration_minutes: number; deposit_required: boolean;
   deposit_type: string; deposit_value: number; is_active: boolean;
-  rebook_after_days: number | null; image_url?: string | null;
+  rebook_after_days: number | null; image_url?: string | null; with_nfc?: boolean; compare_at_cents?: number | null;
 };
 
 export function ServiceForm({ service, onDone }: { service?: Service; onDone?: () => void }) {
@@ -35,6 +35,7 @@ export function ServiceForm({ service, onDone }: { service?: Service; onDone?: (
           <Select name="category" defaultValue={service?.category ?? "nfc"}>
             <option value="nfc">Cartes NFC</option>
             <option value="keychain">Porte-clés</option>
+            <option value="card_holder">Porte-cartes</option>
             <option value="bookmark">Marque-pages</option>
             <option value="token_clip">Clips jetons</option>
             <option value="custom">Pièce sur mesure</option>
@@ -52,9 +53,11 @@ export function ServiceForm({ service, onDone }: { service?: Service; onDone?: (
         <Input name="image_url" type="url" defaultValue={service?.image_url ?? ""} placeholder="https://…/photo.jpg" />
       </div>
       <div className="space-y-1.5">
-        <Label>Prix unitaire (€)</Label>
+        <Label>Prix unitaire (€) — et prix barré (optionnel)</Label>
         <Input name="price_euros" type="number" min={0} step="0.01" required
           defaultValue={service ? service.price_cents / 100 : ""} placeholder="89" />
+        <Input name="compare_at_euros" type="number" min={0} step="0.01" placeholder="Prix barré"
+          defaultValue={service?.compare_at_cents ? service.compare_at_cents / 100 : ""} />
       </div>
       <input type="hidden" name="deposit_type" value="fixed" />
       <input type="hidden" name="deposit_value" value="0" />
@@ -70,6 +73,10 @@ export function ServiceForm({ service, onDone }: { service?: Service; onDone?: (
         <p className="text-xs text-muted-foreground">
           Le client reçoit un email « envie d'en recommander ? » avec le lien de ta boutique.
         </p>
+      </div>
+      <div className="flex items-center gap-2">
+        <input id={`nfc-${service?.id ?? "new"}`} type="checkbox" name="with_nfc" defaultChecked={service?.with_nfc ?? true} />
+        <Label htmlFor={`nfc-${service?.id ?? "new"}`}>Avec puce NFC (décoché = version QR code seul, cartes / porte-clés / porte-cartes)</Label>
       </div>
       <div className="flex items-center gap-2">
         <input id={`act-${service?.id ?? "new"}`} type="checkbox" name="is_active" defaultChecked={service?.is_active ?? true} />

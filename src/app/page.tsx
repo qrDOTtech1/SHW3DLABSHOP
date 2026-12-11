@@ -2,137 +2,143 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { formatCents } from "@/lib/utils";
 import { Button } from "@/components/ui";
-import { productImage } from "@/lib/nfc-catalog";
-import { Logo, BRAND_TAGLINE } from "@/components/logo";
+import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { PageView } from "@/components/page-view";
+import { Confiance } from "@/components/confiance";
+import { MODELES, productImage, vignetteModele } from "@/lib/nfc-catalog";
 
 export const dynamic = "force-dynamic";
 
-const catLabels: Record<string, string> = {
-  nfc: "Cartes NFC", keychain: "Porte-clés", bookmark: "Marque-pages",
-  token_clip: "Clips jetons", custom: "Sur mesure",
-};
+const ORDRE: Record<string, number> = { nfc: 0, keychain: 1, card_holder: 2 };
 
 export default async function Home() {
   const shopSlug = process.env.SHOP_SLUG?.trim() || "shw-3dlab";
-  const products = await db.service.findMany({
-    where: { isActive: true, business: { slug: shopSlug } },
-    orderBy: { createdAt: "desc" }, take: 24,
-    select: { id: true, name: true, description: true, category: true, priceCents: true, imageUrl: true },
-  });
+  const [products, offers] = await Promise.all([
+    db.service.findMany({
+      where: { isActive: true, business: { slug: shopSlug } }, take: 24,
+      select: { id: true, name: true, description: true, category: true, priceCents: true, compareAtCents: true,
+        imageUrl: true, withNfc: true },
+    }),
+    db.offer.findMany({ where: { isActive: true, business: { slug: shopSlug } }, orderBy: { sortOrder: "asc" }, select: { id: true, label: true } }),
+  ]);
+  const tries = [...products].sort((a, b) => (ORDRE[a.category] ?? 9) - (ORDRE[b.category] ?? 9) || Number(b.withNfc) - Number(a.withNfc));
+  const aPartirDe = products.length ? Math.min(...products.map((p) => p.priceCents)) : null;
 
   return (
-    <main className="min-h-screen flex flex-col">
-      <header className="border-b">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
+    <main className="flex min-h-screen flex-col">
+      <PageView />
+      <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
           <Link href="/"><Logo size={30} /></Link>
           <nav className="flex items-center gap-2">
-            <Link href="#catalogue"><Button variant="ghost" className="hidden sm:inline-flex">Catalogue</Button></Link>
-            <Link href="/login"><Button variant="ghost">Connexion</Button></Link>
+            <Link href="#produits" className="hidden text-sm text-muted-foreground hover:text-foreground sm:block">Produits</Link>
+            <Link href="/boutique/portail" className="hidden text-sm text-muted-foreground hover:text-foreground sm:block">Mes commandes</Link>
+            <Link href="/configurateur"><Button size="sm">Créer ma carte</Button></Link>
             <ThemeToggle />
           </nav>
         </div>
+        {offers.length > 0 && (
+          <div className="bg-primary py-1.5 text-center text-xs font-semibold text-primary-foreground">
+            {offers.map((o) => o.label).join("  ·  ")}
+          </div>
+        )}
       </header>
 
       <section className="border-b">
-        <div className="mx-auto max-w-3xl px-4 py-16 text-center">
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{BRAND_TAGLINE}</p>
-          <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">
-            Cartes NFC, porte-clés et pièces imprimées en 3D, personnalisés
-          </h1>
-          <p className="mt-4 text-lg text-muted-foreground">
-            Choisis ton produit, personnalise-le, reçois-le chez toi ou retire-le à l&apos;atelier.
-            Fabriqué sur commande par les ateliers SHW 3DLAB.
-          </p>
-          <div className="mt-8 flex justify-center gap-3">
-            <Link href="/configurateur"><Button size="lg">Configurer ma carte NFC</Button></Link>
-            <Link href="#catalogue"><Button size="lg" variant="outline">Voir le catalogue</Button></Link>
-                      </div>
+        <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 lg:grid-cols-2 lg:py-16">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Boutique officielle</p>
+            <h1 className="mt-3 text-4xl font-black tracking-tight sm:text-5xl">
+              La carte de visite qu&apos;on n&apos;oublie pas.
+            </h1>
+            <p className="mt-4 text-lg text-muted-foreground">
+              Cartes, porte-clés et porte-cartes imprimés en 3D à ton nom. Un simple contact du téléphone ouvre ton site,
+              tes avis ou ton Instagram. Tu choisis ton modèle, ta police, tes couleurs — et tu vois ton objet avant de commander.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link href="/configurateur"><Button size="lg" className="text-base">Créer ma carte NFC</Button></Link>
+              <Link href="/configurateur?objet=porte_cle"><Button size="lg" variant="outline" className="text-base">Créer mon porte-clé</Button></Link>
+            </div>
+            <p className="mt-4 text-sm text-muted-foreground">
+              {aPartirDe ? <>À partir de <b className="text-foreground">{formatCents(aPartirDe)}</b> · </> : null}
+              Fabriqué en France · Satisfait ou refait
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/nfc-photos/carte-avocat-face.jpg" alt="Carte de visite NFC" className="col-span-2 aspect-[4/3] w-full rounded-xl border bg-white object-cover shadow-lg" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/nfc-photos/porte_cle-mecanique-trois_quarts.jpg" alt="Porte-clé NFC" className="aspect-[4/3] w-full rounded-xl border bg-white object-cover" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/nfc-photos/support-tech-trois_quarts.jpg" alt="Porte-cartes" className="aspect-[4/3] w-full rounded-xl border bg-white object-cover" />
+          </div>
         </div>
       </section>
 
-      <section className="border-b bg-muted/30">
-        <div className="mx-auto max-w-5xl px-4 py-12">
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Nouveau · configurateur en direct</p>
-          <h2 className="mt-1 text-2xl font-bold tracking-tight">Ta carte et ton porte-clé NFC, conçus sous tes yeux</h2>
-          <p className="mt-2 max-w-2xl text-muted-foreground">
-            Choisis un modèle selon ton métier, saisis ton nom et ton lien : la photo de ton objet est calculée
-            par le moteur de rendu SHW 3DLAB, avec ses règles de lisibilité. Un contact du téléphone ouvre ton lien.
-          </p>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            {[
-              ["Carte de visite NFC", "Formats carte bancaire, Europe, US, Japon, mini — 13 modèles métiers.", "/configurateur", "/nfc-photos/carte-avocat-face.jpg"],
-              ["Porte-clé NFC", "9 formes : capsule, médaille, écusson, goutte, étiquette…", "/configurateur?objet=porte_cle", "/nfc-photos/porte_cle-mecanique-trois_quarts.jpg"],
-            ].map(([t, d, href, img]) => (
-              <Link key={t} href={href} className="overflow-hidden rounded-lg border bg-background transition-colors hover:bg-accent">
+      <section id="produits" className="border-b bg-muted/30">
+        <div className="mx-auto max-w-6xl px-4 py-12">
+          <h2 className="text-2xl font-bold tracking-tight">Nos produits</h2>
+          {tries.length === 0 ? (
+            <p className="mt-4 text-muted-foreground">La boutique ouvre très bientôt.</p>
+          ) : (
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {tries.map((p) => {
+                const img = productImage(p.category, p.imageUrl);
+                const remise = p.compareAtCents && p.compareAtCents > p.priceCents ? Math.round(100 - (p.priceCents * 100) / p.compareAtCents) : 0;
+                return (
+                  <Link key={p.id} href={`/boutique?p=${p.id}`}
+                    className="group relative overflow-hidden rounded-xl border bg-background transition hover:-translate-y-0.5 hover:shadow-lg">
+                    {remise > 0 && <span className="absolute left-2 top-2 z-10 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">−{remise} %</span>}
+                    {!p.withNfc && ORDRE[p.category] !== undefined && <span className="absolute right-2 top-2 z-10 rounded-full bg-black/75 px-2 py-0.5 text-[11px] font-semibold text-white">QR code</span>}
+                    {img ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={img} alt={p.name} className="aspect-[4/3] w-full bg-white object-cover transition group-hover:scale-[1.02]" loading="lazy" />
+                    ) : <div className="flex aspect-[4/3] w-full items-center justify-center bg-muted text-3xl">🛍️</div>}
+                    <div className="p-3">
+                      <p className="font-medium leading-tight">{p.name}</p>
+                      <p className="mt-1 flex items-baseline gap-2">
+                        <span className="text-lg font-bold">{formatCents(p.priceCents)}</span>
+                        {remise > 0 && <span className="text-sm text-muted-foreground line-through">{formatCents(p.compareAtCents!)}</span>}
+                      </p>
+                      <p className="mt-2 text-sm font-medium text-primary">Personnaliser →</p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="border-b">
+        <div className="mx-auto max-w-6xl px-4 py-12">
+          <h2 className="text-2xl font-bold tracking-tight">Un modèle pour chaque métier</h2>
+          <p className="mt-1 text-muted-foreground">Pars d&apos;un modèle, change tout : texte, police, pictogramme, couleurs.</p>
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {Object.entries(MODELES).slice(0, 10).map(([k, m]) => (
+              <Link key={k} href="/configurateur" className="group overflow-hidden rounded-lg border bg-background">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={img} alt={t} className="aspect-[4/3] w-full object-cover" loading="lazy" />
-                <div className="p-5">
-                <p className="font-semibold">{t}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{d}</p>
-                <p className="mt-3 text-sm font-medium underline">Ouvrir le configurateur →</p>
-                </div>
+                <img src={vignetteModele("carte", k)} alt={m.nom} className="aspect-[4/3] w-full bg-white object-cover transition group-hover:scale-[1.03]" loading="lazy" />
+                <p className="p-2 text-xs font-medium">{m.nom}</p>
               </Link>
             ))}
           </div>
         </div>
       </section>
 
-      <section id="catalogue" className="flex-1">
-        <div className="mx-auto max-w-5xl px-4 py-12">
-          <h2 className="text-2xl font-bold tracking-tight">Catalogue</h2>
-          {products.length === 0 ? (
-            <p className="mt-4 text-muted-foreground">La boutique ouvre bientôt — les premiers produits arrivent.</p>
-          ) : (
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {[...products].sort((a, b) => Number(["nfc", "keychain"].includes(b.category)) - Number(["nfc", "keychain"].includes(a.category))).slice(0, 12).map((p) => (
-                <Link key={p.id} href={`/boutique?p=${p.id}`}
-                  className="group overflow-hidden rounded-lg border transition-colors hover:bg-accent">
-                  {productImage(p.category, p.imageUrl) ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={productImage(p.category, p.imageUrl)!} alt={p.name} className="aspect-[4/3] w-full object-cover" loading="lazy" />
-                  ) : (
-                    <div className="flex aspect-[4/3] w-full items-center justify-center bg-muted text-3xl">🛍️</div>
-                  )}
-                  <div className="p-3">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                      {catLabels[p.category] ?? "Boutique"}
-                    </p>
-                    <p className="font-medium">{p.name}</p>
-                    <p className="text-sm font-semibold">{formatCents(p.priceCents)}</p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
+      <div className="mx-auto w-full max-w-6xl px-4 pb-12">
+        <Confiance />
+        <div className="mt-10 rounded-2xl bg-primary p-8 text-center text-primary-foreground">
+          <p className="text-2xl font-black">Prêt à faire forte impression ?</p>
+          <p className="mt-1 opacity-90">Crée ta carte en 2 minutes, vois-la sous tous les angles, reçois-la chez toi.</p>
+          <Link href="/configurateur" className="mt-5 inline-block"><Button size="lg" variant="secondary" className="text-base">Commencer</Button></Link>
         </div>
-      </section>
-
-      <section className="border-t bg-muted/30">
-        <div className="mx-auto max-w-5xl px-4 py-12">
-          <h2 className="text-2xl font-bold tracking-tight">Fabriqué dans nos ateliers</h2>
-          <p className="mt-2 max-w-2xl text-muted-foreground">
-            Chaque commande est générée par le moteur SHW 3DLAB puis imprimée à l&apos;unité dans l&apos;atelier le plus
-            adapté : puce NFC posée pendant l&apos;impression, contrôle et photo avant envoi.
-          </p>
-          <div className="mt-6 grid gap-4 sm:grid-cols-3">
-            {[
-              ["Atelier Île-de-France", "Impression 3D grand format, une couleur."],
-              ["Atelier Bretagne", "Impression 3D multicolore (AMS)."],
-              ["Atelier partenaire Nice", "Impression UV, laser, gravure, 3D pro."],
-            ].map(([t, d]) => (
-              <div key={t} className="rounded-lg border bg-background p-4">
-                <p className="font-semibold">{t}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{d}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      </div>
 
       <footer className="border-t">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground">
-          <span>SHW3D — {BRAND_TAGLINE} · fabriqué en France par les ateliers SHW 3DLAB</span>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground">
+          <span>SHW3D — Boutique officielle · Fabriqué en France</span>
           <span className="flex gap-3">
             <Link href="/legal/cgv" className="underline">CGV</Link>
             <Link href="/legal/mentions-legales" className="underline">Mentions légales</Link>

@@ -10,7 +10,7 @@ export default function ResetPasswordPage() {
       action={resetPassword}
       fields={[{ name: "email", label: "Email", type: "email" }]}
       submitLabel="Envoyer le lien"
-      footer={<Link href="/login" className="hover:underline">Retour à la connexion</Link>}
+      footer={<Link href="/" className="hover:underline">Retour à l&apos;accueil</Link>}
     />
   );
 }

@@ -1,0 +1,939 @@
+{
+ "polices": {
+  "arial_black": {
+   "nom": "Arial Black",
+   "largeur": 0.813
+  },
+  "impact": {
+   "nom": "Impact",
+   "largeur": 0.538
+  },
+  "comic_gras": {
+   "nom": "Comic Sans gras",
+   "largeur": 0.678
+  },
+  "script": {
+   "nom": "Segoe Script",
+   "largeur": 0.685
+  },
+  "gabriola": {
+   "nom": "Gabriola (calligraphie ancienne)",
+   "largeur": 0.547
+  },
+  "manuscrite": {
+   "nom": "Segoe Print",
+   "largeur": 0.685
+  },
+  "verdana_gras": {
+   "nom": "Verdana gras",
+   "largeur": 0.811
+  },
+  "georgia_gras": {
+   "nom": "Georgia gras (serif élégant)",
+   "largeur": 0.806
+  },
+  "georgia_italique": {
+   "nom": "Georgia gras italique",
+   "largeur": 0.828
+  },
+  "palatino_gras": {
+   "nom": "Palatino gras (noms en grand)",
+   "largeur": 0.719
+  },
+  "constantia_gras": {
+   "nom": "Constantia gras",
+   "largeur": 0.725
+  },
+  "cambria_gras": {
+   "nom": "Cambria gras",
+   "largeur": 0.723
+  },
+  "segoe_gras": {
+   "nom": "Segoe UI gras (moderne)",
+   "largeur": 0.715
+  },
+  "calibri_gras": {
+   "nom": "Calibri gras",
+   "largeur": 0.705
+  },
+  "candara_gras": {
+   "nom": "Candara gras (doux)",
+   "largeur": 0.717
+  },
+  "pacifico": {
+   "nom": "Pacifico",
+   "largeur": 0.542
+  },
+  "lobster": {
+   "nom": "Lobster",
+   "largeur": 0.532
+  },
+  "titan": {
+   "nom": "Titan One",
+   "largeur": 0.812
+  },
+  "luckiest": {
+   "nom": "Luckiest Guy",
+   "largeur": 0.757
+  },
+  "bangers": {
+   "nom": "Bangers",
+   "largeur": 0.521
+  },
+  "righteous": {
+   "nom": "Righteous",
+   "largeur": 0.71
+  },
+  "bebas": {
+   "nom": "Bebas Neue",
+   "largeur": 0.512
+  },
+  "marker": {
+   "nom": "Permanent Marker",
+   "largeur": 0.716
+  },
+  "chewy": {
+   "nom": "Chewy",
+   "largeur": 0.57
+  },
+  "bungee": {
+   "nom": "Bungee",
+   "largeur": 0.913
+  }
+ },
+ "pictos": {
+  "balance": "Balance de la justice",
+  "colonne": "Colonne (notaire)",
+  "maison": "Maison",
+  "cle": "Clé de maison",
+  "cle_plate": "Clé plate",
+  "engrenage": "Engrenage",
+  "garage": "Clé et engrenage",
+  "voiture": "Voiture",
+  "ciseaux": "Ciseaux",
+  "rasoir": "Rasoir de barbier",
+  "toque": "Toque de chef",
+  "couverts": "Couverts",
+  "tasse": "Tasse de café",
+  "casque": "Casque de chantier",
+  "marteau": "Marteau",
+  "eclair": "Éclair (électricien)",
+  "goutte": "Goutte (plombier)",
+  "coeur_pouls": "Cœur et pouls (santé)",
+  "feuille": "Feuille",
+  "fleur": "Fleur",
+  "appareil_photo": "Appareil photo",
+  "haltere": "Haltère",
+  "puce": "Puce électronique",
+  "equerre": "Équerre et compas",
+  "pinceau": "Pinceau",
+  "sac": "Sac boutique"
+ },
+ "modeles": {
+  "avocat": {
+   "nom": "Avocat · Notaire",
+   "idee": "Classique et sobre : balance, serif, double filet, guilloché au verso.",
+   "couleurs": [
+    [
+     "Noir",
+     "#1d1d1f"
+    ],
+    [
+     "Or soie",
+     "#c9a227"
+    ]
+   ],
+   "exemple": {
+    "nom": "Me Claire Duval",
+    "ligne2": "Avocate au Barreau de Lyon",
+    "ligne3": "04 78 00 00 00"
+   },
+   "carte": {
+    "police": "georgia_gras",
+    "logo": "picto",
+    "picto": "balance",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 3,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   },
+   "porte_cle": {
+    "police": "georgia_gras",
+    "logo": "picto",
+    "picto": "balance",
+    "forme": "ovale",
+    "texte_face": "verso",
+    "texte_lignes": 1,
+    "largeur": 80,
+    "hauteur": 44
+   },
+   "support": {
+    "police": "georgia_gras",
+    "logo": "picto",
+    "picto": "balance",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   }
+  },
+  "immobilier": {
+   "nom": "Agent immobilier",
+   "idee": "Moderne : bandeau couleur, maison en négatif, lignes de niveau au verso.",
+   "couleurs": [
+    [
+     "Blanc",
+     "#f4f2ee"
+    ],
+    [
+     "Bleu nuit",
+     "#1f2a44"
+    ]
+   ],
+   "exemple": {
+    "nom": "Julien Morel",
+    "ligne2": "Conseiller immobilier",
+    "ligne3": "06 00 00 00 00"
+   },
+   "carte": {
+    "police": "segoe_gras",
+    "logo": "picto",
+    "picto": "maison",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 3,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   },
+   "porte_cle": {
+    "police": "segoe_gras",
+    "logo": "picto",
+    "picto": "maison",
+    "forme": "rectangle",
+    "texte_face": "recto",
+    "texte_lignes": 1,
+    "largeur": 66.0,
+    "hauteur": 34.0
+   },
+   "support": {
+    "police": "segoe_gras",
+    "logo": "picto",
+    "picto": "maison",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   }
+  },
+  "mecanique": {
+   "nom": "Garage · Mécanicien",
+   "idee": "Industriel : bande en tôle larmée, clé et engrenage, police compacte.",
+   "couleurs": [
+    [
+     "Gris anthracite",
+     "#3a3d42"
+    ],
+    [
+     "Orange",
+     "#f26b1d"
+    ]
+   ],
+   "exemple": {
+    "nom": "Garage Lefèvre",
+    "ligne2": "Mécanique auto",
+    "ligne3": "05 00 00 00 00"
+   },
+   "carte": {
+    "police": "impact",
+    "logo": "picto",
+    "picto": "garage",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 3,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   },
+   "porte_cle": {
+    "police": "impact",
+    "logo": "picto",
+    "picto": "garage",
+    "forme": "hexagone",
+    "texte_face": "verso",
+    "texte_lignes": 1,
+    "largeur": 66.0,
+    "hauteur": 34.0
+   },
+   "support": {
+    "police": "impact",
+    "logo": "picto",
+    "picto": "garage",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   }
+  },
+  "coiffure": {
+   "nom": "Coiffeur · Barbier · Beauté",
+   "idee": "Élégant : ciseaux, coins Art déco, éventails au verso.",
+   "couleurs": [
+    [
+     "Noir",
+     "#1d1d1f"
+    ],
+    [
+     "Or soie",
+     "#c9a227"
+    ]
+   ],
+   "exemple": {
+    "nom": "Atelier Léa",
+    "ligne2": "Coiffure · Barbier",
+    "ligne3": "06 00 00 00 00"
+   },
+   "carte": {
+    "police": "georgia_italique",
+    "logo": "picto",
+    "picto": "ciseaux",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 3,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   },
+   "porte_cle": {
+    "police": "georgia_italique",
+    "logo": "picto",
+    "picto": "ciseaux",
+    "forme": "medaille",
+    "texte_face": "verso",
+    "texte_lignes": 1,
+    "largeur": 52,
+    "hauteur": 52
+   },
+   "support": {
+    "police": "georgia_italique",
+    "logo": "picto",
+    "picto": "ciseaux",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   }
+  },
+  "restaurant": {
+   "nom": "Restaurant · Chef · Traiteur",
+   "idee": "Chaleureux : toque, nom manuscrit, toile de lin en fond.",
+   "couleurs": [
+    [
+     "Crème",
+     "#efe6d2"
+    ],
+    [
+     "Bordeaux",
+     "#6d1f2c"
+    ]
+   ],
+   "exemple": {
+    "nom": "Chez Marius",
+    "ligne2": "Cuisine de saison",
+    "ligne3": "04 00 00 00 00"
+   },
+   "carte": {
+    "police": "lobster",
+    "logo": "picto",
+    "picto": "toque",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 3,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   },
+   "porte_cle": {
+    "police": "lobster",
+    "logo": "picto",
+    "picto": "couverts",
+    "forme": "ovale",
+    "texte_face": "recto",
+    "texte_lignes": 1,
+    "largeur": 66.0,
+    "hauteur": 34.0
+   },
+   "support": {
+    "police": "lobster",
+    "logo": "picto",
+    "picto": "toque",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   }
+  },
+  "btp": {
+   "nom": "Artisan du bâtiment",
+   "idee": "Robuste : écharpe diagonale jaune chantier, casque, police épaisse.",
+   "couleurs": [
+    [
+     "Noir",
+     "#1d1d1f"
+    ],
+    [
+     "Jaune chantier",
+     "#f5c400"
+    ]
+   ],
+   "exemple": {
+    "nom": "Durand Rénovation",
+    "ligne2": "Plomberie · Électricité",
+    "ligne3": "06 00 00 00 00"
+   },
+   "carte": {
+    "police": "impact",
+    "logo": "picto",
+    "picto": "casque",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 3,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   },
+   "porte_cle": {
+    "police": "impact",
+    "logo": "picto",
+    "picto": "marteau",
+    "forme": "etiquette",
+    "texte_face": "recto",
+    "texte_lignes": 1,
+    "largeur": 66.0,
+    "hauteur": 34.0
+   },
+   "support": {
+    "police": "impact",
+    "logo": "picto",
+    "picto": "casque",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   }
+  },
+  "sante": {
+   "nom": "Santé · Bien-être",
+   "idee": "Doux : cœur-pouls, ondes autour de la pastille, formes arrondies.",
+   "couleurs": [
+    [
+     "Blanc",
+     "#f4f2ee"
+    ],
+    [
+     "Vert d'eau",
+     "#4fa89a"
+    ]
+   ],
+   "exemple": {
+    "nom": "Sophie Martin",
+    "ligne2": "Kinésithérapeute",
+    "ligne3": "06 00 00 00 00"
+   },
+   "carte": {
+    "police": "candara_gras",
+    "logo": "picto",
+    "picto": "coeur_pouls",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 3,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   },
+   "porte_cle": {
+    "police": "candara_gras",
+    "logo": "picto",
+    "picto": "coeur_pouls",
+    "forme": "goutte",
+    "texte_face": "verso",
+    "texte_lignes": 1,
+    "largeur": 66.0,
+    "hauteur": 34.0
+   },
+   "support": {
+    "police": "candara_gras",
+    "logo": "picto",
+    "picto": "coeur_pouls",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   }
+  },
+  "photo": {
+   "nom": "Photographe · Créatif",
+   "idee": "Graphique : trame en dégradé sur toute la carte, appareil photo.",
+   "couleurs": [
+    [
+     "Noir",
+     "#1d1d1f"
+    ],
+    [
+     "Blanc",
+     "#f4f2ee"
+    ]
+   ],
+   "exemple": {
+    "nom": "Inès Garnier",
+    "ligne2": "Photographe",
+    "ligne3": "inesgarnier.fr"
+   },
+   "carte": {
+    "police": "bebas",
+    "logo": "picto",
+    "picto": "appareil_photo",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 3,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   },
+   "porte_cle": {
+    "police": "bebas",
+    "logo": "picto",
+    "picto": "appareil_photo",
+    "forme": "rectangle",
+    "texte_face": "recto",
+    "texte_lignes": 1,
+    "largeur": 66.0,
+    "hauteur": 34.0
+   },
+   "support": {
+    "police": "bebas",
+    "logo": "picto",
+    "picto": "appareil_photo",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   }
+  },
+  "coach": {
+   "nom": "Coach sportif · Salle",
+   "idee": "Dynamique : bande carbone à gauche, haltère en négatif, police condensée.",
+   "couleurs": [
+    [
+     "Noir",
+     "#1d1d1f"
+    ],
+    [
+     "Rouge",
+     "#d7263d"
+    ]
+   ],
+   "exemple": {
+    "nom": "Karim Benali",
+    "ligne2": "Coach sportif",
+    "ligne3": "06 00 00 00 00"
+   },
+   "carte": {
+    "police": "bebas",
+    "logo": "picto",
+    "picto": "haltere",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 3,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   },
+   "porte_cle": {
+    "police": "bebas",
+    "logo": "picto",
+    "picto": "haltere",
+    "forme": "capsule",
+    "texte_face": "verso",
+    "texte_lignes": 1,
+    "largeur": 66.0,
+    "hauteur": 34.0
+   },
+   "support": {
+    "police": "bebas",
+    "logo": "picto",
+    "picto": "haltere",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   }
+  },
+  "tech": {
+   "nom": "Tech · Conseil · Start-up",
+   "idee": "Épuré : circuit imprimé dans le coin, puce, texte aligné à gauche, QR.",
+   "couleurs": [
+    [
+     "Blanc",
+     "#f4f2ee"
+    ],
+    [
+     "Bleu",
+     "#1f6feb"
+    ]
+   ],
+   "exemple": {
+    "nom": "Thomas Roux",
+    "ligne2": "Développeur freelance",
+    "ligne3": "thomasroux.dev"
+   },
+   "carte": {
+    "police": "segoe_gras",
+    "logo": "picto",
+    "picto": "puce",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 3,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   },
+   "porte_cle": {
+    "police": "segoe_gras",
+    "logo": "picto",
+    "picto": "puce",
+    "forme": "rectangle",
+    "texte_face": "recto",
+    "texte_lignes": 1,
+    "largeur": 66.0,
+    "hauteur": 34.0
+   },
+   "support": {
+    "police": "segoe_gras",
+    "logo": "picto",
+    "picto": "puce",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   }
+  },
+  "fleuriste": {
+   "nom": "Fleuriste · Paysagiste",
+   "idee": "Naturel : fleur, nom en italique, cellules organiques en pourtour.",
+   "couleurs": [
+    [
+     "Blanc",
+     "#f4f2ee"
+    ],
+    [
+     "Vert sauge",
+     "#7d9a6f"
+    ]
+   ],
+   "exemple": {
+    "nom": "Rose & Sauge",
+    "ligne2": "Artisan fleuriste",
+    "ligne3": "06 00 00 00 00"
+   },
+   "carte": {
+    "police": "georgia_italique",
+    "logo": "picto",
+    "picto": "fleur",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 3,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   },
+   "porte_cle": {
+    "police": "georgia_italique",
+    "logo": "picto",
+    "picto": "feuille",
+    "forme": "goutte",
+    "texte_face": "verso",
+    "texte_lignes": 1,
+    "largeur": 66.0,
+    "hauteur": 34.0
+   },
+   "support": {
+    "police": "georgia_italique",
+    "logo": "picto",
+    "picto": "fleur",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   }
+  },
+  "architecte": {
+   "nom": "Architecte · Décoration",
+   "idee": "Minimal : équerre et compas, terrazzo dans le tiers droit, grande marge.",
+   "couleurs": [
+    [
+     "Gris béton",
+     "#b8b5ae"
+    ],
+    [
+     "Noir",
+     "#1d1d1f"
+    ]
+   ],
+   "exemple": {
+    "nom": "Atelier Vidal",
+    "ligne2": "Architecture intérieure",
+    "ligne3": "atelier-vidal.fr"
+   },
+   "carte": {
+    "police": "segoe_gras",
+    "logo": "picto",
+    "picto": "equerre",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 3,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   },
+   "porte_cle": {
+    "police": "segoe_gras",
+    "logo": "picto",
+    "picto": "equerre",
+    "forme": "rectangle",
+    "texte_face": "recto",
+    "texte_lignes": 1,
+    "largeur": 66.0,
+    "hauteur": 34.0
+   },
+   "support": {
+    "police": "segoe_gras",
+    "logo": "picto",
+    "picto": "equerre",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   }
+  },
+  "commerce": {
+   "nom": "Boutique · Commerce",
+   "idee": "Accueillant : sac, bandeau rayé en haut, nom centré.",
+   "couleurs": [
+    [
+     "Blanc",
+     "#f4f2ee"
+    ],
+    [
+     "Corail",
+     "#ff6f61"
+    ]
+   ],
+   "exemple": {
+    "nom": "La Petite Boutique",
+    "ligne2": "Mode · Cadeaux",
+    "ligne3": "06 00 00 00 00"
+   },
+   "carte": {
+    "police": "righteous",
+    "logo": "picto",
+    "picto": "sac",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 3,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   },
+   "porte_cle": {
+    "police": "righteous",
+    "logo": "picto",
+    "picto": "sac",
+    "forme": "rectangle",
+    "texte_face": "verso",
+    "texte_lignes": 1,
+    "largeur": 76,
+    "hauteur": 36
+   },
+   "support": {
+    "police": "righteous",
+    "logo": "picto",
+    "picto": "sac",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   }
+  }
+ },
+ "formats": {
+  "eu": {
+   "nom": "Europe 85 × 55",
+   "largeur": 85.0,
+   "hauteur": 55.0,
+   "coins": 3.0
+  },
+  "cb": {
+   "nom": "Carte bancaire 85,6 × 54",
+   "largeur": 85.6,
+   "hauteur": 53.98,
+   "coins": 3.18
+  },
+  "us": {
+   "nom": "US 89 × 51",
+   "largeur": 88.9,
+   "hauteur": 50.8,
+   "coins": 3.0
+  },
+  "jp": {
+   "nom": "Japon 91 × 55",
+   "largeur": 91.0,
+   "hauteur": 55.0,
+   "coins": 3.0
+  },
+  "carre": {
+   "nom": "Carrée 65 × 65",
+   "largeur": 65.0,
+   "hauteur": 65.0,
+   "coins": 4.0
+  },
+  "mini": {
+   "nom": "Mini 70 × 28",
+   "largeur": 70.0,
+   "hauteur": 28.0,
+   "coins": 3.0
+  }
+ },
+ "formes": {
+  "capsule": {
+   "nom": "Capsule",
+   "largeur": 66.0,
+   "hauteur": 34.0,
+   "anneau": "gauche",
+   "anneau_type": "patte"
+  },
+  "rectangle": {
+   "nom": "Rectangle arrondi",
+   "largeur": 62.0,
+   "hauteur": 36.0,
+   "anneau": "gauche",
+   "anneau_type": "patte"
+  },
+  "cercle": {
+   "nom": "Cercle",
+   "largeur": 40.0,
+   "hauteur": 40.0,
+   "anneau": "haut",
+   "anneau_type": "patte"
+  },
+  "ovale": {
+   "nom": "Ovale",
+   "largeur": 64.0,
+   "hauteur": 40.0,
+   "anneau": "gauche",
+   "anneau_type": "patte"
+  },
+  "hexagone": {
+   "nom": "Hexagone",
+   "largeur": 46.0,
+   "hauteur": 40.0,
+   "anneau": "haut",
+   "anneau_type": "patte"
+  },
+  "bouclier": {
+   "nom": "Écusson",
+   "largeur": 42.0,
+   "hauteur": 50.0,
+   "anneau": "haut",
+   "anneau_type": "patte"
+  },
+  "goutte": {
+   "nom": "Goutte",
+   "largeur": 38.0,
+   "hauteur": 56.0,
+   "anneau": "haut",
+   "anneau_type": "trou"
+  },
+  "etiquette": {
+   "nom": "Étiquette",
+   "largeur": 66.0,
+   "hauteur": 36.0,
+   "anneau": "gauche",
+   "anneau_type": "trou"
+  },
+  "medaille": {
+   "nom": "Médaille festonnée",
+   "largeur": 44.0,
+   "hauteur": 44.0,
+   "anneau": "haut",
+   "anneau_type": "patte"
+  }
+ },
+ "pastilles": {
+  "rond25": {
+   "nom": "Ronde Ø25 (NTAG213/215, la plus courante)",
+   "forme": "rond",
+   "taille": 25.0,
+   "epaisseur": 0.35
+  },
+  "rond30": {
+   "nom": "Ronde Ø30",
+   "forme": "rond",
+   "taille": 30.0,
+   "epaisseur": 0.3
+  },
+  "rond20": {
+   "nom": "Ronde Ø20",
+   "forme": "rond",
+   "taille": 20.0,
+   "epaisseur": 0.35
+  },
+  "rond18": {
+   "nom": "Ronde Ø18 (mini)",
+   "forme": "rond",
+   "taille": 18.0,
+   "epaisseur": 0.35
+  },
+  "rond12": {
+   "nom": "Ronde Ø12 (anti-métal)",
+   "forme": "rond",
+   "taille": 12.0,
+   "epaisseur": 0.6
+  },
+  "carre18": {
+   "nom": "Carrée 18 × 18",
+   "forme": "carre",
+   "taille": 18.0,
+   "epaisseur": 0.4
+  },
+  "carre25": {
+   "nom": "Carrée 25 × 25",
+   "forme": "carre",
+   "taille": 25.0,
+   "epaisseur": 0.35
+  },
+  "jeton25": {
+   "nom": "Jeton PVC Ø25 × 1",
+   "forme": "rond",
+   "taille": 25.0,
+   "epaisseur": 1.0
+  }
+ },
+ "regles": {
+  "CAP_NOM_MIN": 5.0,
+  "CAP_MIN": 3.6,
+  "POLICE_MIN": {
+   "georgia_gras": 6.0,
+   "georgia_italique": 6.0,
+   "palatino_gras": 6.5,
+   "constantia_gras": 6.0,
+   "cambria_gras": 5.0,
+   "lobster": 4.5,
+   "gabriola": 6.0,
+   "script": 5.0,
+   "manuscrite": 5.0
+  }
+ }
+}

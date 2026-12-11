@@ -5,68 +5,68 @@ import { createPublicOrder } from "./actions";
 import { formatCents } from "@/lib/utils";
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Textarea } from "@/components/ui";
 import { NfcConfigurator } from "@/components/nfc-configurator";
-import { defaultConfig, legibilite, productImage, type NfcConfig, type NfcObjet } from "@/lib/nfc-catalog";
-
-function objetOf(category: string): NfcObjet | null {
-  return category === "nfc" ? "carte" : category === "keychain" ? "porte_cle" : null;
-}
+import { defaultConfig, legibilite, objetOf, productImage, supplement, type NfcConfig } from "@/lib/nfc-catalog";
+import { applyOffers, type OfferLike } from "@/lib/offers";
+import { track } from "@/lib/track";
 
 type Addon = { id: string; name: string; price_cents: number };
-type Product = {
-  id: string; name: string; description: string | null; category: string;
-  price_cents: number; lead_days: number; image_url: string | null; addons: Addon[];
+export type Product = {
+  id: string; name: string; description: string | null; category: string; with_nfc: boolean;
+  price_cents: number; compare_at_cents: number | null; lead_days: number; image_url: string | null; addons: Addon[];
 };
 
-export function OrderWizard({ slug, products, stripeConnected, policy, prefill, initialProductId }: {
-  slug: string; products: Product[]; stripeConnected: boolean; policy: string | null; initialProductId?: string;
-  prefill?: { name?: string; email?: string; phone?: string };
+function configPour(p: Product, avant: NfcConfig | null): NfcConfig | null {
+  const o = objetOf(p.category);
+  if (!o) return null;
+  if (avant && avant.objet === o) return { ...avant, sansNfc: !p.with_nfc, qr: !p.with_nfc ? true : avant.qr };
+  return defaultConfig(o, avant?.modele ?? "mecanique", !p.with_nfc);
+}
+
+export function OrderWizard({ slug, products, offers, stripeConnected, policy, prefill, initialProductId }: {
+  slug: string; products: Product[]; offers: OfferLike[]; stripeConnected: boolean; policy: string | null;
+  initialProductId?: string; prefill?: { name?: string; email?: string; phone?: string };
 }) {
   const router = useRouter();
   const [product, setProduct] = React.useState<Product | null>(() => products.find((p) => p.id === initialProductId) ?? null);
-  const objet = product ? objetOf(product.category) : null;
   const [cfg, setCfg] = React.useState<NfcConfig | null>(() => {
     const p = products.find((x) => x.id === initialProductId);
-    const o = p ? objetOf(p.category) : null;
-    return o ? defaultConfig(o) : null;
+    return p ? configPour(p, null) : null;
   });
-  function pick(p: Product) {
-    setProduct(p); setSelectedAddons([]); setQty(1);
-    const o = objetOf(p.category);
-    setCfg(o ? (cfg && cfg.objet === o ? cfg : defaultConfig(o)) : null);
-  }
   const [qty, setQty] = React.useState(1);
   const [selectedAddons, setSelectedAddons] = React.useState<string[]>([]);
-  const [delivery, setDelivery] = React.useState<"pickup" | "ship">("pickup");
+  const [delivery, setDelivery] = React.useState<"pickup" | "ship">("ship");
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const objet = product ? objetOf(product.category) : null;
 
-  const addonsUnit = product
-    ? product.addons.filter((a) => selectedAddons.includes(a.id)).reduce((s, a) => s + a.price_cents, 0)
-    : 0;
-  const total = product ? (product.price_cents + addonsUnit) * qty : 0;
+  React.useEffect(() => { if (product && objet) track("config_ouvert", { produit: product.id, objet }); }, [product?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function pick(p: Product) {
+    setProduct(p); setSelectedAddons([]); setQty(1); setCfg(configPour(p, cfg));
+    track("produit", { produit: p.id });
+    setTimeout(() => document.getElementById("etape-2")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  }
+
+  const addonsUnit = product ? product.addons.filter((a) => selectedAddons.includes(a.id)).reduce((s, a) => s + a.price_cents, 0) : 0;
+  const supp = cfg ? supplement(cfg) : 0;
+  const unit = product ? product.price_cents + addonsUnit + supp : 0;
+  const gross = unit * qty;
+  const off = product ? applyOffers(offers, product.id, qty, gross, unit) : null;
+  const total = gross - (off?.discountCents ?? 0);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!product) return;
-    if (objet && cfg) {
-      const pb = legibilite(cfg);
-      if (pb.length > 0) { setError(pb[0]); return; }
-    }
+    if (cfg) { const pb = legibilite(cfg); if (pb.length > 0) { setError(pb[0]); return; } }
     setLoading(true); setError(null);
+    track("commande_debut", { produit: product.id, valeur: total });
     const fd = new FormData(e.currentTarget);
     const res = await createPublicOrder(slug, {
-      service_id: product.id,
-      quantity: qty,
-      addon_ids: selectedAddons,
-      customer_name: fd.get("customer_name"),
-      customer_email: fd.get("customer_email"),
-      customer_phone: fd.get("customer_phone") ?? "",
-      personalization: fd.get("personalization") ?? "",
-      config: objet && cfg ? cfg : undefined,
-      delivery_method: delivery,
-      shipping_address: fd.get("shipping_address") ?? "",
-      notes: fd.get("notes") ?? "",
-      promo_code: fd.get("promo_code") ?? "",
+      service_id: product.id, quantity: qty, addon_ids: selectedAddons,
+      customer_name: fd.get("customer_name"), customer_email: fd.get("customer_email"),
+      customer_phone: fd.get("customer_phone") ?? "", personalization: fd.get("personalization") ?? "",
+      config: cfg ?? undefined, delivery_method: delivery, shipping_address: fd.get("shipping_address") ?? "",
+      notes: fd.get("notes") ?? "", promo_code: fd.get("promo_code") ?? "",
     });
     setLoading(false);
     if (res.error) { setError(res.error); return; }
@@ -75,132 +75,125 @@ export function OrderWizard({ slug, products, stripeConnected, policy, prefill, 
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <Card>
         <CardHeader><CardTitle className="text-base">1. Choisis ton produit</CardTitle></CardHeader>
-        <CardContent className="grid gap-2 sm:grid-cols-2">
+        <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {products.length === 0 && <p className="text-sm text-muted-foreground">Aucun produit disponible pour le moment.</p>}
-          {products.map((p) => (
-            <button key={p.id} type="button"
-              onClick={() => pick(p)}
-              className={`overflow-hidden rounded-md border text-left transition-colors hover:bg-accent ${product?.id === p.id ? "border-primary ring-1 ring-primary" : ""}`}>
-              {productImage(p.category, p.image_url) && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={productImage(p.category, p.image_url)!} alt={p.name} className="aspect-[4/3] w-full object-cover" loading="lazy" />
-              )}
-              <div className="p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="font-medium">{p.name}</p>
-                  <p className="font-semibold">{formatCents(p.price_cents)}</p>
+          {products.map((p) => {
+            const img = productImage(p.category, p.image_url);
+            const remise = p.compare_at_cents && p.compare_at_cents > p.price_cents ? Math.round(100 - (p.price_cents * 100) / p.compare_at_cents) : 0;
+            return (
+              <button key={p.id} type="button" onClick={() => pick(p)}
+                className={`relative overflow-hidden rounded-lg border bg-background text-left transition hover:-translate-y-0.5 hover:shadow-md ${product?.id === p.id ? "border-primary ring-2 ring-primary" : ""}`}>
+                {remise > 0 && <span className="absolute left-2 top-2 z-10 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">−{remise} %</span>}
+                {!p.with_nfc && objetOf(p.category) && <span className="absolute right-2 top-2 z-10 rounded-full bg-black/75 px-2 py-0.5 text-[11px] font-semibold text-white">QR code</span>}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {img && <img src={img} alt={p.name} className="aspect-[4/3] w-full bg-white object-cover" loading="lazy" />}
+                <div className="p-3">
+                  <p className="font-medium leading-tight">{p.name}</p>
+                  <p className="mt-1 flex items-baseline gap-2">
+                    <span className="text-lg font-bold">{formatCents(p.price_cents)}</span>
+                    {remise > 0 && <span className="text-sm text-muted-foreground line-through">{formatCents(p.compare_at_cents!)}</span>}
+                  </p>
+                  {p.description && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{p.description}</p>}
                 </div>
-                <p className="text-xs text-muted-foreground">Fabriqué en ~{p.lead_days} j</p>
-                {p.description && <p className="mt-1 text-xs text-muted-foreground">{p.description}</p>}
-              </div>
-            </button>
-          ))}
+              </button>
+            );
+          })}
         </CardContent>
       </Card>
 
       {product && (
-        <>
-          <Card>
-            <CardHeader><CardTitle className="text-base">2. {objet ? "Configure et visualise" : "Personnalise"}</CardTitle></CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex items-center gap-3">
-                <Label>Quantité</Label>
-                <Input type="number" min={1} max={500} value={qty} className="w-24"
-                  onChange={(e) => setQty(Math.max(1, Math.min(500, Number(e.target.value) || 1)))} />
+        <Card id="etape-2">
+          <CardHeader><CardTitle className="text-base">2. {objet ? "Crée le tien" : "Personnalise"}</CardTitle></CardHeader>
+          <CardContent className="space-y-4">
+            {objet && cfg ? <NfcConfigurator value={cfg} onChange={setCfg} />
+              : <p className="text-xs text-muted-foreground">Indique ta personnalisation (texte, couleur…) à l&apos;étape suivante.</p>}
+            {product.addons.length > 0 && (
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold">Options</Label>
+                {product.addons.map((a) => (
+                  <label key={a.id} className="flex cursor-pointer items-center justify-between rounded-md border p-3 text-sm hover:bg-accent">
+                    <span className="flex items-center gap-2">
+                      <input type="checkbox" checked={selectedAddons.includes(a.id)}
+                        onChange={(e) => setSelectedAddons((prev) => e.target.checked ? [...prev, a.id] : prev.filter((id) => id !== a.id))} />
+                      {a.name}
+                    </span>
+                    <span className="font-medium">+{formatCents(a.price_cents)}</span>
+                  </label>
+                ))}
               </div>
-              {product.addons.length > 0 && (
-                <div className="space-y-2">
-                  <Label>Options</Label>
-                  {product.addons.map((a) => (
-                    <label key={a.id} className="flex cursor-pointer items-center justify-between rounded-md border p-3 text-sm hover:bg-accent">
-                      <span className="flex items-center gap-2">
-                        <input type="checkbox" checked={selectedAddons.includes(a.id)}
-                          onChange={(e) => setSelectedAddons((prev) =>
-                            e.target.checked ? [...prev, a.id] : prev.filter((id) => id !== a.id))} />
-                        {a.name}
-                      </span>
-                      <span className="font-medium">+{formatCents(a.price_cents)}</span>
-                    </label>
-                  ))}
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {product && (
+        <Card>
+          <CardHeader><CardTitle className="text-base">3. Quantité et livraison</CardTitle></CardHeader>
+          <CardContent>
+            <form onSubmit={submit} className="space-y-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <Label>Quantité</Label>
+                <div className="flex items-center rounded-md border">
+                  <button type="button" className="px-3 py-1.5 text-lg" onClick={() => setQty((q) => Math.max(1, q - 1))}>−</button>
+                  <input type="number" min={1} max={500} value={qty} className="w-14 border-x bg-transparent py-1.5 text-center"
+                    onChange={(e) => setQty(Math.max(1, Math.min(500, Number(e.target.value) || 1)))} />
+                  <button type="button" className="px-3 py-1.5 text-lg" onClick={() => setQty((q) => Math.min(500, q + 1))}>+</button>
                 </div>
+                {off?.next.map((n) => (
+                  <span key={n} className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">🎁 {n}</span>
+                ))}
+              </div>
+
+              {!objet && (
+                <div className="space-y-1.5"><Label>Personnalisation (nom, texte, couleur, lien…)</Label>
+                  <Textarea name="personalization" maxLength={500} placeholder="Ex. « Garage Martin » — fond noir" /></div>
               )}
-              {objet && cfg ? (
-                <div className="space-y-2 border-t pt-3">
-                  <Label className="text-sm font-semibold">Configure ton {objet === "carte" ? "carte NFC" : "porte-clé NFC"}</Label>
-                  <NfcConfigurator value={cfg} onChange={setCfg} />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5"><Label>Nom complet</Label><Input name="customer_name" required defaultValue={prefill?.name ?? ""} /></div>
+                <div className="space-y-1.5"><Label>Email</Label><Input name="customer_email" type="email" required defaultValue={prefill?.email ?? ""} /></div>
+              </div>
+              <div className="space-y-1.5"><Label>Téléphone</Label><Input name="customer_phone" defaultValue={prefill?.phone ?? ""} /></div>
+              <div className="flex gap-2 text-sm">
+                {([["ship", "Livraison"], ["pickup", "Retrait à l'atelier"]] as const).map(([v, l]) => (
+                  <button key={v} type="button" onClick={() => setDelivery(v)}
+                    className={`rounded-md border px-3 py-1.5 ${delivery === v ? "border-primary bg-accent font-medium" : ""}`}>{l}</button>
+                ))}
+              </div>
+              {delivery === "ship" && (
+                <div className="space-y-1.5"><Label>Adresse de livraison</Label>
+                  <Textarea name="shipping_address" required placeholder="Nom, rue, code postal, ville" /></div>
+              )}
+              <details className="text-sm">
+                <summary className="cursor-pointer text-muted-foreground">Code promo ou message pour l&apos;atelier</summary>
+                <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                  <Input name="promo_code" placeholder="CODE PROMO" className="uppercase" />
+                  <Input name="notes" placeholder="Message (optionnel)" />
                 </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  La personnalisation (texte, couleur…) se saisit dans le formulaire ci-dessous.
+              </details>
+
+              <div className="space-y-1 rounded-lg border bg-muted/40 p-4 text-sm">
+                <div className="flex justify-between"><span>{qty > 1 ? `${qty} × ` : ""}{product.name}</span><span>{formatCents(product.price_cents * qty)}</span></div>
+                {addonsUnit > 0 && <div className="flex justify-between text-muted-foreground"><span>Options</span><span>+{formatCents(addonsUnit * qty)}</span></div>}
+                {supp > 0 && <div className="flex justify-between text-muted-foreground"><span>Filament spécial</span><span>+{formatCents(supp * qty)}</span></div>}
+                {off && off.discountCents > 0 && <div className="flex justify-between font-medium text-emerald-600"><span>{off.offerLabel}</span><span>−{formatCents(off.discountCents)}</span></div>}
+                {off?.gifts.map((g) => <div key={g} className="flex justify-between font-medium text-emerald-600"><span>🎁 {g}</span><span>offert</span></div>)}
+                <div className="flex justify-between border-t pt-2 text-base font-bold"><span>Total</span><span>{formatCents(total)}</span></div>
+                <p className="pt-1 text-xs text-muted-foreground">
+                  Fabriqué à la commande en ~{product.lead_days} jours · {stripeConnected ? "paiement sécurisé" : "paiement à la remise"} · satisfait ou refait
                 </p>
-              )}
-            </CardContent>
-          </Card>
+                {policy && <p className="text-xs text-muted-foreground">{policy}</p>}
+              </div>
 
-          <Card>
-            <CardHeader><CardTitle className="text-base">3. Tes infos et livraison</CardTitle></CardHeader>
-            <CardContent>
-              <form onSubmit={submit} className="space-y-3">
-                {!objet && (
-                  <div className="space-y-1.5">
-                    <Label>Personnalisation (nom, texte, couleur, lien à encoder…)</Label>
-                    <Textarea name="personalization" maxLength={500}
-                      placeholder="Ex. « Garage Martin » — fond noir, lien avis Google" />
-                  </div>
-                )}
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5"><Label>Nom complet</Label>
-                    <Input name="customer_name" required defaultValue={prefill?.name ?? ""} /></div>
-                  <div className="space-y-1.5"><Label>Email</Label>
-                    <Input name="customer_email" type="email" required defaultValue={prefill?.email ?? ""} /></div>
-                </div>
-                <div className="space-y-1.5"><Label>Téléphone</Label>
-                  <Input name="customer_phone" defaultValue={prefill?.phone ?? ""} /></div>
-
-                <div className="space-y-1.5">
-                  <Label>Réception</Label>
-                  <div className="flex gap-2 text-sm">
-                    {([["pickup", "Retrait à l'atelier"], ["ship", "Expédition"]] as const).map(([v, l]) => (
-                      <button key={v} type="button" onClick={() => setDelivery(v)}
-                        className={`rounded-md border px-3 py-1.5 ${delivery === v ? "border-primary bg-accent font-medium" : ""}`}>
-                        {l}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                {delivery === "ship" && (
-                  <div className="space-y-1.5"><Label>Adresse de livraison</Label>
-                    <Textarea name="shipping_address" required placeholder="Nom, rue, code postal, ville" /></div>
-                )}
-
-                <div className="space-y-1.5">
-                  <Label>Code promo (optionnel)</Label>
-                  <Input name="promo_code" placeholder="BIENVENUE10" className="uppercase" />
-                </div>
-                <div className="space-y-1.5"><Label>Message (optionnel)</Label>
-                  <Textarea name="notes" placeholder="Demandes particulières…" /></div>
-
-                <div className="rounded-md bg-muted p-3 text-sm">
-                  <p><strong>{qty > 1 ? `${qty} × ` : ""}{product.name}</strong></p>
-                  {addonsUnit > 0 && <p>Options : +{formatCents(addonsUnit)} / unité</p>}
-                  <p>Total : <strong>{formatCents(total)}</strong></p>
-                  {stripeConnected
-                    ? <p>Paiement sécurisé en ligne à l&apos;étape suivante.</p>
-                    : <p>Paiement à la remise de la commande.</p>}
-                  {policy && <p className="mt-1 text-xs text-muted-foreground">{policy}</p>}
-                </div>
-
-                {error && <p className="text-sm text-destructive">{error}</p>}
-                <Button type="submit" className="w-full" disabled={loading}>
-                  {loading ? "…" : stripeConnected ? `Commander et payer (${formatCents(total)})` : "Confirmer la commande"}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-        </>
+              {error && <p className="text-sm text-destructive">{error}</p>}
+              <Button type="submit" size="lg" className="w-full text-base" disabled={loading}>
+                {loading ? "…" : stripeConnected ? `Commander — ${formatCents(total)}` : "Valider ma commande"}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
       )}
     </div>
   );

@@ -61,10 +61,10 @@ function isAllowlistedAdminEmail(email: string) {
 /** Requires a logged-in user; redirects to /login otherwise. */
 export async function requireUser(): Promise<SessionContext> {
   const profileId = await getSessionProfileId();
-  if (!profileId) redirect("/login");
+  if (!profileId) redirect("/");
 
   let profile = await db.profile.findUnique({ where: { id: profileId } });
-  if (!profile) redirect("/login");
+  if (!profile) redirect("/");
 
   // Auto-promote: covers accounts created before their email was added to
   // PLATFORM_ADMIN_EMAILS, so no manual SQL is ever needed.
@@ -89,7 +89,7 @@ export async function requireBusiness(): Promise<BusinessContext> {
     where: { userId: ctx.user.id },
     include: { business: true },
   });
-  if (!membership) redirect("/login");
+  if (!membership) redirect("/");
 
   const b = membership.business;
   return {

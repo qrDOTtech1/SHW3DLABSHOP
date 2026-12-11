@@ -1,0 +1,63 @@
+/** Arguments d'achat : réassurance, fonctionnement, questions fréquentes (vitrine et boutique). */
+const ARGUMENTS = [
+  ["📱", "Un geste suffit", "Ton client approche son téléphone : ton site, ta fiche avis ou ton Instagram s'ouvre. Aucune appli."],
+  ["🇫🇷", "Fabriqué en France", "Imprimé à la commande dans nos ateliers, contrôlé et photographié avant l'envoi."],
+  ["🔁", "Satisfait ou refait", "Un défaut ? Envoie une photo : on refait ou on rembourse."],
+  ["🔒", "Paiement sécurisé", "Paiement par carte via Stripe. Suivi de commande à chaque étape par email."],
+] as const;
+
+const ETAPES = [
+  ["Choisis", "un modèle selon ton métier, ta police, tes couleurs."],
+  ["Visualise", "les photos de TON objet, sous tous les angles."],
+  ["Reçois", "ta pièce fabriquée à la commande, prête à l'emploi."],
+] as const;
+
+const FAQ = [
+  ["Ça marche avec tous les téléphones ?", "Oui : tous les iPhone récents (XS et après) et la quasi-totalité des Android lisent le NFC sans application. Le QR code fonctionne avec n'importe quel appareil photo."],
+  ["Je peux changer le lien plus tard ?", "Le lien encodé ne change pas, mais tu peux faire pointer une page que tu modifies toi-même (Linktree, ta page Google…) : l'objet reste à jour."],
+  ["Quelle différence entre NFC et QR ?", "Le NFC s'ouvre d'un simple contact, sans viser ; le QR code se scanne avec l'appareil photo. La version QR est moins chère."],
+  ["Quels délais ?", "Chaque pièce est fabriquée à la commande : le délai est indiqué sur le produit, tu es prévenu dès l'expédition avec le numéro de suivi."],
+] as const;
+
+export function Confiance({ compact = false }: { compact?: boolean }) {
+  return (
+    <section className="mt-10 space-y-10">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {ARGUMENTS.map(([i, t, d]) => (
+          <div key={t} className="rounded-lg border bg-background p-4">
+            <p className="text-2xl">{i}</p>
+            <p className="mt-1 font-semibold">{t}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{d}</p>
+          </div>
+        ))}
+      </div>
+      {!compact && (
+        <>
+          <div>
+            <h2 className="text-center text-xl font-bold">Comment ça marche</h2>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              {ETAPES.map(([t, d], i) => (
+                <div key={t} className="rounded-lg border bg-background p-4 text-center">
+                  <p className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground">{i + 1}</p>
+                  <p className="mt-2 font-semibold">{t}</p>
+                  <p className="text-sm text-muted-foreground">{d}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="mx-auto max-w-3xl">
+            <h2 className="text-center text-xl font-bold">Questions fréquentes</h2>
+            <div className="mt-4 divide-y rounded-lg border bg-background">
+              {FAQ.map(([q, r]) => (
+                <details key={q} className="group p-4">
+                  <summary className="cursor-pointer list-none font-medium">{q}<span className="float-right text-muted-foreground group-open:rotate-45">+</span></summary>
+                  <p className="mt-2 text-sm text-muted-foreground">{r}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

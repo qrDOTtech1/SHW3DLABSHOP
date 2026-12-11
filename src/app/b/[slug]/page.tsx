@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { OrderWizard } from "./order-wizard";
-import { BRAND_TAGLINE, Logo } from "@/components/logo";
+import { Logo } from "@/components/logo";
+import { PageView } from "@/components/page-view";
+import { Confiance } from "@/components/confiance";
 
 export default async function PublicShopPage({ params, searchParams }: {
   params: Promise<{ slug: string }>;
@@ -59,7 +61,7 @@ export default async function PublicShopPage({ params, searchParams }: {
     orderBy: { priceCents: "asc" },
     select: {
       id: true, name: true, description: true, category: true, priceCents: true,
-      durationMinutes: true, imageUrl: true,
+      durationMinutes: true, imageUrl: true, withNfc: true, compareAtCents: true,
       addons: {
         where: { isActive: true }, orderBy: { createdAt: "asc" },
         select: { id: true, name: true, priceCents: true },
@@ -67,10 +69,17 @@ export default async function PublicShopPage({ params, searchParams }: {
     },
   });
 
+  const offers = await db.offer.findMany({
+    where: { businessId: business.id, isActive: true }, orderBy: { sortOrder: "asc" },
+    select: { id: true, label: true, kind: true, serviceId: true, minQuantity: true, minTotalCents: true, discountPercent: true, giftLabel: true },
+  });
+  const ordre = (c: string) => ({ nfc: 0, keychain: 1, card_holder: 2 } as Record<string, number>)[c] ?? 3;
+
   return (
     <main className="min-h-screen bg-muted/40">
+      <PageView />
       <header className="border-b bg-background">
-        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
           <Link href="/"><Logo size={28} /></Link>
           <Link href={`/b/${business.slug}/portail`} className="text-sm text-muted-foreground hover:underline">Mes commandes</Link>
         </div>
@@ -79,7 +88,7 @@ export default async function PublicShopPage({ params, searchParams }: {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={business.coverPhotoUrl} alt="" className="h-40 w-full object-cover sm:h-56" />
       )}
-      <div className="mx-auto max-w-3xl px-4 py-8">
+      <div className="mx-auto max-w-5xl px-4 py-8">
         <header className={`mb-6 text-center ${business.coverPhotoUrl ? "-mt-14" : ""}`}>
           {business.logoUrl && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -87,10 +96,7 @@ export default async function PublicShopPage({ params, searchParams }: {
               className="mx-auto mb-3 h-16 w-16 rounded-full border-4 border-background object-cover shadow-sm" />
           )}
           <h1 className="text-2xl font-bold">{business.name}</h1>
-          <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{BRAND_TAGLINE}</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {[business.address, business.phone, business.email].filter(Boolean).join(" · ")}
-          </p>
+          <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-primary">Boutique officielle</p>
           {business.description && (
             <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">{business.description}</p>
           )}
@@ -108,12 +114,21 @@ export default async function PublicShopPage({ params, searchParams }: {
           </section>
         )}
 
+        {offers.length > 0 && (
+          <div className="mb-5 flex flex-wrap justify-center gap-2">
+            {offers.map((o) => (
+              <span key={o.id} className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">🎁 {o.label}</span>
+            ))}
+          </div>
+        )}
+
         <OrderWizard
           slug={business.slug}
           initialProductId={prefill.p}
-          products={[...services].sort((a, b) => Number(["nfc", "keychain"].includes(b.category)) - Number(["nfc", "keychain"].includes(a.category))).map((s) => ({
-            id: s.id, name: s.name, description: s.description, category: s.category,
-            price_cents: s.priceCents, lead_days: Math.max(1, Math.round(s.durationMinutes / 1440)),
+          offers={offers}
+          products={[...services].sort((a, b) => ordre(a.category) - ordre(b.category) || Number(b.withNfc) - Number(a.withNfc)).map((s) => ({
+            id: s.id, name: s.name, description: s.description, category: s.category, with_nfc: s.withNfc,
+            price_cents: s.priceCents, compare_at_cents: s.compareAtCents, lead_days: Math.max(1, Math.round(s.durationMinutes / 1440)),
             image_url: s.imageUrl,
             addons: s.addons.map((a) => ({ id: a.id, name: a.name, price_cents: a.priceCents })),
           }))}
@@ -121,6 +136,8 @@ export default async function PublicShopPage({ params, searchParams }: {
           policy={business.cancellationPolicy}
           prefill={prefill}
         />
+
+        <Confiance />
 
         {galleryPhotos.length > 0 && (
           <section className="mt-10">
@@ -142,7 +159,8 @@ export default async function PublicShopPage({ params, searchParams }: {
 
         <p className="mt-8 text-center text-xs text-muted-foreground">
           <Link href={`/b/${business.slug}/portail`} className="underline">Espace client</Link>
-          {" · "}SHW3D — boutique officielle SHW 3DLAB
+          {" · "}SHW3D — boutique officielle
+          {" · "}<Link href="/legal/cgv" className="underline">CGV</Link>
           {" · "}<Link href="/legal/confidentialite" className="underline">Confidentialité</Link>
         </p>
       </div>

@@ -3,10 +3,10 @@ import { createHmac } from "node:crypto";
 import { db } from "@/lib/db";
 import { toEngineSettings, type NfcConfig } from "@/lib/nfc-catalog";
 
-export const VUES = ["trois_quarts", "face", "dessus"] as const;
+export const VUES = ["trois_quarts", "face", "dessus", "detail", "situation"] as const;
 export type Vue = (typeof VUES)[number];
 export const VUE_COLUMN = {
-  trois_quarts: "photoTroisQuarts", face: "photoFace", dessus: "photoDessus",
+  trois_quarts: "photoTroisQuarts", face: "photoFace", dessus: "photoDessus", detail: "photoDetail", situation: "photoSituation",
 } as const;
 
 /** Un rendu « working » depuis plus longtemps que ça est rendu à la file (worker arrêté en cours de route). */

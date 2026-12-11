@@ -13,8 +13,9 @@ export async function middleware(request: NextRequest) {
 
   if (!profileId) {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.searchParams.set("next", path);
+    // aucun lien vers la connexion : l'accès au back-office se fait par l'adresse secrète /acces/<ADMIN_LOGIN_SLUG>
+    url.pathname = "/";
+    url.search = "";
     return NextResponse.redirect(url);
   }
   return NextResponse.next();

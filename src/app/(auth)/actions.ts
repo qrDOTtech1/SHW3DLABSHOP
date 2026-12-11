@@ -36,7 +36,7 @@ export async function signIn(_prev: unknown, formData: FormData) {
 
 export async function signOut() {
   await destroySession();
-  redirect("/login");
+  redirect("/");
 }
 
 export async function resetPassword(_prev: unknown, formData: FormData) {
@@ -79,7 +79,7 @@ export async function updatePasswordWithToken(_prev: unknown, formData: FormData
 
 export async function updatePassword(_prev: unknown, formData: FormData) {
   const profileId = await getSessionProfileId();
-  if (!profileId) redirect("/login");
+  if (!profileId) redirect("/");
   const password = String(formData.get("password") ?? "");
   if (password.length < 8) return { error: "8 caractères minimum." };
 

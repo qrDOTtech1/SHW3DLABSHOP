@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { computeDeposit, slugify } from "@/lib/utils";
 import { serviceSchema, promotionSchema, publicOrderSchema } from "@/lib/validators";
-import { MODELES, applyModele, defaultConfig, legibilite, summarize, toEngineSettings, nfcConfigSchema } from "@/lib/nfc-catalog";
+import { MODELES, applyModele, defaultConfig, legibilite, libraryPhotos, summarize, supplement, toEngineSettings, nfcConfigSchema } from "@/lib/nfc-catalog";
+import { applyOffers } from "@/lib/offers";
 
 
 describe("computeDeposit", () => {
@@ -66,13 +67,15 @@ describe("validators", () => {
   });
 });
 
-describe("configurateur NFC (catalogue calqué sur le moteur 3DLAB)", () => {
-  it("chaque modèle donne une config valide et lisible par défaut, carte comme porte-clé", () => {
+describe("configurateur NFC (catalogue exporté du moteur 3DLAB)", () => {
+  it("chaque modèle donne une config valide et lisible par défaut, pour les 3 objets, NFC et QR", () => {
     for (const k of Object.keys(MODELES)) {
-      for (const objet of ["carte", "porte_cle"] as const) {
-        const cfg = defaultConfig(objet, k);
-        expect(nfcConfigSchema.safeParse(cfg).success, `${objet}/${k}`).toBe(true);
-        expect(legibilite(cfg), `${objet}/${k}`).toEqual([]);
+      for (const objet of ["carte", "porte_cle", "support"] as const) {
+        for (const sansNfc of [false, true]) {
+          const cfg = defaultConfig(objet, k, sansNfc);
+          expect(nfcConfigSchema.safeParse(cfg).success, `${objet}/${k}`).toBe(true);
+          expect(legibilite(cfg), `${objet}/${k}`).toEqual([]);
+        }
       }
     }
   });
@@ -80,19 +83,49 @@ describe("configurateur NFC (catalogue calqué sur le moteur 3DLAB)", () => {
     const cfg = { ...defaultConfig("porte_cle", "mecanique"), nom: "Garage Lefèvre Mécanique Automobile Nice" };
     expect(legibilite(cfg).length).toBeGreaterThan(0);
   });
-  it("applyModele garde l'identité et change le design", () => {
-    const base = { ...defaultConfig("carte", "avocat"), nom: "Moi" };
-    const c = applyModele(base, "btp");
+  it("applyModele garde l'identité saisie et prend le design du modèle", () => {
+    const c = applyModele({ ...defaultConfig("carte", "avocat"), nom: "Moi" }, "btp");
     expect(c.nom).toBe("Moi");
     expect(c.modele).toBe("btp");
-    expect(c.picto).toBe(MODELES.btp.picto);
+    expect(c.police).toBe(MODELES.btp.carte.police);
   });
-  it("les réglages exportés utilisent les clés du moteur", () => {
-    const e = toEngineSettings({ ...defaultConfig("porte_cle", "coiffure"), police: "script", inverse: true });
+  it("réglages moteur : police, couleurs de la palette, version QR seul", () => {
+    const base = defaultConfig("porte_cle", "coiffure");
+    const e = toEngineSettings({ ...base, police: "lobster", fond: "or-soie", accent: "noir" });
     expect(e.objet).toBe("porte_cle");
     expect(e.police).toBe("lobster");
-    expect(e.nfc_taille).toBe(25);
-    expect((e.couleurs_filament as { fond: { nom: string } }).fond.nom).toBe("Or soie"); // inversé : l'accent devient le fond
+    expect((e.couleurs_filament as { fond: { finition: string } }).fond.finition).toBe("soie");
+    const q = toEngineSettings(defaultConfig("carte", "tech", true));
+    expect(q.sans_nfc).toBe(true);
+    expect(q.qr).toBe(1);
     expect(summarize(defaultConfig("carte", "avocat"))).toContain("Avocat");
+  });
+  it("supplément des filaments spéciaux et photos de la bibliothèque", () => {
+    const cfg = defaultConfig("carte", "avocat");
+    expect(supplement({ ...cfg, fond: "noir", accent: "blanc" })).toBe(0);
+    expect(supplement({ ...cfg, fond: "arc-en-ciel" })).toBe(400);
+    expect(libraryPhotos(cfg)?.situation).toBe("/nfc-photos/carte-avocat-situation.jpg");
+    expect(libraryPhotos({ ...cfg, fond: cfg.accent, accent: cfg.fond })?.trois_quarts).toContain("-inv-");
+    expect(libraryPhotos({ ...cfg, nom: "Autre" })).toBeNull();
+  });
+});
+
+describe("offres", () => {
+  const O = [
+    { id: "1", label: "−10 % dès 3", kind: "quantite", serviceId: null, minQuantity: 3, minTotalCents: null, discountPercent: 10, giftLabel: null },
+    { id: "2", label: "−20 % dès 10", kind: "quantite", serviceId: null, minQuantity: 10, minTotalCents: null, discountPercent: 20, giftLabel: null },
+    { id: "3", label: "Cadeau", kind: "cadeau", serviceId: null, minQuantity: null, minTotalCents: 4900, discountPercent: null, giftLabel: "Porte-clé offert" },
+  ];
+  it("meilleure remise atteinte + incitation suivante", () => {
+    const r = applyOffers(O, "p", 3, 8700, 2900);
+    expect(r.discountPercent).toBe(10);
+    expect(r.discountCents).toBe(870);
+    expect(r.gifts).toEqual(["Porte-clé offert"]);
+    expect(r.next[0]).toContain("Encore 7");
+  });
+  it("aucune offre sous les seuils, mais l'incitation est donnée", () => {
+    const r = applyOffers(O, "p", 1, 2900, 2900);
+    expect(r.discountCents).toBe(0);
+    expect(r.next.some((n) => n.includes("Plus que"))).toBe(true);
   });
 });

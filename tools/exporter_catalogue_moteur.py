@@ -1,0 +1,89 @@
+#!/usr/bin/env python
+"""Exporte du moteur SHW 3DLAB ce dont le configurateur a besoin (source unique, rien de recopie a la main) :
+
+    src/lib/nfc-moteur.json          polices vendables (nom, largeur moyenne), pictogrammes, modeles (couleurs, police,
+                                     pictogramme, forme, face du texte... pour carte / porte-cle / porte-cartes)
+    public/nfc-apercus/police-*.png  echantillon de chaque police, rendu avec le VRAI fichier de police du moteur
+    public/nfc-apercus/picto-*.png   chaque pictogramme, dessine depuis la VRAIE geometrie du moteur
+
+    python tools/exporter_catalogue_moteur.py [--moteur ../ATELIER-3D]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+ICI = Path(__file__).resolve().parent
+RACINE = ICI.parent
+ECHANTILLON = "Studio Martin"
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--moteur", default=str((RACINE.parent / "ATELIER-3D").resolve()))
+    args = ap.parse_args()
+    sys.path.insert(0, args.moteur)
+    from PIL import Image, ImageDraw, ImageFont
+    from atelier.produits import cartes_nfc as cn, cartes_nfc_modeles as mo, pictos as P
+    from atelier.produits.porte_cles import POLICES
+
+    sortie = RACINE / "public" / "nfc-apercus"
+    sortie.mkdir(parents=True, exist_ok=True)
+
+    # ---------------------------------------------------------------- polices
+    polices = {}
+    for k, nom in cn.polices_permises().items():
+        f = ImageFont.truetype(POLICES[k], 64)
+        x0, y0, x1, y1 = f.getbbox(ECHANTILLON)
+        im = Image.new("RGBA", (x1 - x0 + 16, y1 - y0 + 16), (0, 0, 0, 0))
+        ImageDraw.Draw(im).text((8 - x0, 8 - y0), ECHANTILLON, font=f, fill=(20, 20, 20, 255))
+        im.save(sortie / f"police-{k}.png", optimize=True)
+        cap = f.getbbox("H")
+        hauteur_cap = cap[3] - cap[1]
+        texte = "Garage Lefevre Martin"
+        polices[k] = {"nom": nom, "largeur": round(f.getlength(texte) / len(texte) / hauteur_cap, 3)}   # largeur / capitale
+    # ---------------------------------------------------------------- pictogrammes
+    pictos = {}
+    for k, nom in P.PICTOS.items():
+        try:
+            g = P.picto(k)
+        except Exception:
+            continue
+        n, marge = 96, 6
+        im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        polys = list(getattr(g, "geoms", [g]))
+        tr = lambda x, y: (marge + (x + 0.5) * (n - 2 * marge), marge + (0.5 - y) * (n - 2 * marge))
+        for p in polys:
+            d.polygon([tr(*c) for c in p.exterior.coords], fill=(20, 20, 20, 255))
+            for h in p.interiors:
+                d.polygon([tr(*c) for c in h.coords], fill=(0, 0, 0, 0))
+        im.save(sortie / f"picto-{k}.png", optimize=True)
+        pictos[k] = nom
+    # ---------------------------------------------------------------- modeles
+    modeles = {}
+    for k, m in mo.MODELES.items():
+        par_objet = {}
+        for objet in ("carte", "porte_cle", "support"):
+            q = mo.appliquer({"objet": objet}, k, cn.defauts(objet))
+            par_objet[objet] = {
+                "police": q["police"], "logo": q.get("logo"), "picto": q.get("logo_picto") or "",
+                "forme": q.get("forme"), "texte_face": q.get("texte_face"), "texte_lignes": q.get("texte_lignes"),
+                "largeur": q.get("largeur"), "hauteur": q.get("hauteur"),
+            }
+        modeles[k] = {"nom": m["nom"], "idee": m["idee"], "couleurs": m["couleurs"],
+                      "exemple": {x: m["exemple"][x] for x in ("nom", "ligne2", "ligne3")}, **par_objet}
+    cat = {"polices": polices, "pictos": pictos, "modeles": modeles,
+           "formats": {k: {"nom": v[0], "largeur": v[1], "hauteur": v[2], "coins": v[3]} for k, v in cn.FORMATS.items() if v[1]},
+           "formes": {k: {"nom": v[0], "largeur": v[1], "hauteur": v[2], "anneau": v[3], "anneau_type": v[4]} for k, v in cn.FORMES.items()
+                      if k != "contour_logo"},
+           "pastilles": {k: {"nom": v[0], "forme": v[1], "taille": v[2], "epaisseur": v[3]} for k, v in cn.PASTILLES.items()},
+           "regles": {"CAP_NOM_MIN": cn.CAP_NOM_MIN, "CAP_MIN": cn.CAP_MIN, "POLICE_MIN": cn.POLICE_MIN}}
+    (RACINE / "src" / "lib" / "nfc-moteur.json").write_text(json.dumps(cat, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"{len(polices)} polices, {len(pictos)} pictogrammes, {len(modeles)} modeles exportes")
+
+
+if __name__ == "__main__":
+    main()

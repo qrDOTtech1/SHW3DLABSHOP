@@ -9,7 +9,7 @@ import { AddonManager } from "./addon-manager";
 
 const catLabels: Record<string, string> = {
   nfc: "Cartes NFC", keychain: "Porte-clés", bookmark: "Marque-pages",
-  token_clip: "Clips jetons", custom: "Sur mesure", other: "Autre",
+  token_clip: "Clips jetons", custom: "Sur mesure", card_holder: "Porte-cartes", other: "Autre",
 };
 
 export default async function ServicesPage() {
@@ -24,9 +24,9 @@ export default async function ServicesPage() {
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-xl font-bold">Produits</h1>
-          {!services.some((s) => ["nfc", "keychain"].includes(s.category)) && (
+          {services.filter((s) => s.code).length < 5 && (
             <form action={createNfcStarterPack}>
-              <Button type="submit" size="sm">+ Ajouter le pack NFC (carte + porte-clé configurables)</Button>
+              <Button type="submit" size="sm">+ Catalogue de base (cartes, porte-clés, porte-cartes NFC / QR)</Button>
             </form>
           )}
         </div>
@@ -47,7 +47,7 @@ export default async function ServicesPage() {
                   price_cents: s.priceCents, duration_minutes: s.durationMinutes,
                   deposit_required: s.depositRequired, deposit_type: s.depositType,
                   deposit_value: s.depositValue, is_active: s.isActive,
-                  rebook_after_days: s.rebookAfterDays, image_url: s.imageUrl,
+                  rebook_after_days: s.rebookAfterDays, image_url: s.imageUrl, with_nfc: s.withNfc, compare_at_cents: s.compareAtCents,
                 }} />
                 <AddonManager serviceId={s.id}
                   addons={s.addons.map((a) => ({ id: a.id, name: a.name, price_cents: a.priceCents }))} />

@@ -7,7 +7,6 @@ import { formatCents, formatDateTime } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, StatusBadge } from "@/components/ui";
 import { PhotoPanel } from "./photo-panel";
 import { RefundButton } from "./refund-button";
-import { NfcPreview } from "@/components/nfc-preview";
 import { nfcConfigSchema } from "@/lib/nfc-catalog";
 
 /** La commande stocke le réglage moteur + la config d'origine (_config) pour ré-afficher l'aperçu. */
@@ -84,6 +83,8 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
             {booking.personalization && (
               <p className="rounded-md bg-primary/10 p-2"><span className="text-muted-foreground">Personnalisation :</span> <strong>{booking.personalization}</strong></p>
             )}
+            {booking.offerLabel && <p className="text-emerald-600">Offre : {booking.offerLabel} (−{formatCents(booking.offerDiscountCents)})</p>}
+            {booking.giftLabel && <p className="rounded-md bg-emerald-500/10 p-2 font-medium text-emerald-700">🎁 À joindre : {booking.giftLabel}</p>}
             <p><span className="text-muted-foreground">Total :</span> {formatCents(booking.totalPriceCents)}</p>
             {booking.bookingAddons.length > 0 && (
               <p>
@@ -156,24 +157,23 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
               <Button variant="outline" size="sm">Télécharger les réglages .json</Button>
             </a>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-3">
             {render?.status === "done" && renderHash ? (
-              <div className="grid gap-2 sm:grid-cols-3">
-                {(["trois_quarts", "face", "dessus"] as const).map((v) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={v} src={`/api/nfc/render/${renderHash}/${v}`} alt={`Rendu ${v}`}
-                    className="aspect-[4/3] w-full rounded-md border object-cover" loading="lazy" />
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                {(["trois_quarts", "face", "dessus", "detail", "situation"] as const).map((v) => (
+                  <a key={v} href={`/api/nfc/render/${renderHash}/${v}`} target="_blank" rel="noreferrer">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/api/nfc/render/${renderHash}/${v}`} alt={`Rendu ${v}`}
+                      className="aspect-[4/3] w-full rounded-md border bg-white object-cover" loading="lazy" />
+                  </a>
                 ))}
               </div>
             ) : (
               <p className="text-xs text-muted-foreground">
-                Rendu photo exact {render ? "en attente du worker 3DLAB de l'atelier (statut : " + render.status + ")" : "non demandé"}.
+                Photo exacte {render ? `en cours de calcul par un poste 3DLAB (statut : ${render.status})` : "non demandée"}.
               </p>
             )}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div><p className="mb-1 text-xs text-muted-foreground">Aperçu rapide — recto</p><NfcPreview cfg={nfc.data} face="recto" /></div>
-              <div><p className="mb-1 text-xs text-muted-foreground">Aperçu rapide — verso</p><NfcPreview cfg={nfc.data} face="verso" /></div>
-            </div>
+            <p className="text-xs text-muted-foreground">{booking.personalization}</p>
           </CardContent>
         </Card>
       )}

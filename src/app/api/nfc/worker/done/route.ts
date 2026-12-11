@@ -11,6 +11,7 @@ const schema = z.object({
   hash: z.string().regex(/^[0-9a-f]{40}$/),
   images: z.object({
     trois_quarts: z.string().max(MAX_B64), face: z.string().max(MAX_B64), dessus: z.string().max(MAX_B64),
+    detail: z.string().max(MAX_B64).optional(), situation: z.string().max(MAX_B64).optional(),
   }),
 });
 
@@ -25,13 +26,14 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
   const { hash, images } = parsed.data;
   const tq = jpeg(images.trois_quarts), fa = jpeg(images.face), de = jpeg(images.dessus);
+  const dt = images.detail ? jpeg(images.detail) : null, si = images.situation ? jpeg(images.situation) : null;
   if (!tq || !fa || !de) return NextResponse.json({ error: "not jpeg" }, { status: 400 });
 
   const r = await db.nfcRender.updateMany({
     where: { hash },
     data: {
       status: "done", error: null,
-      photoTroisQuarts: tq, photoFace: fa, photoDessus: de,
+      photoTroisQuarts: tq, photoFace: fa, photoDessus: de, photoDetail: dt, photoSituation: si,
     },
   });
   return NextResponse.json({ ok: r.count === 1 });

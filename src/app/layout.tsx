@@ -6,9 +6,9 @@ import { ThemeProvider } from "@/components/theme-provider";
 const inter = Inter({ subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: "SHW3D — Boutique officielle SHW 3DLAB",
+  title: "SHW3D — Boutique officielle",
   description:
-    "Boutique en ligne : cartes NFC, porte-clés, marque-pages et pièces imprimées en 3D sur mesure. Boutique officielle SHW 3DLAB.",
+    "Boutique en ligne : cartes NFC, porte-clés, marque-pages et pièces imprimées en 3D sur mesure. Fabriqué en France.",
   icons: { icon: "/brand/shw-icone.png", apple: "/brand/shw-icone.png" },
 };
 

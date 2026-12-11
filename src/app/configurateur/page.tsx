@@ -7,10 +7,10 @@ export const dynamic = "force-dynamic";
 /** Raccourci public : ouvre le configurateur NFC du premier atelier qui vend des cartes / porte-clés NFC. */
 export default async function ConfigurateurPage({ searchParams }: { searchParams: Promise<{ objet?: string }> }) {
   const { objet } = await searchParams;
-  const category = objet === "porte_cle" ? "keychain" : "nfc";
+  const category = objet === "porte_cle" ? "keychain" : objet === "support" ? "card_holder" : "nfc";
   const product = await db.service.findFirst({
     where: { isActive: true, category, business: { slug: process.env.SHOP_SLUG?.trim() || "shw-3dlab" } },
-    orderBy: { createdAt: "asc" },
+    orderBy: [{ withNfc: "desc" }, { createdAt: "asc" }],
     select: { id: true, business: { select: { slug: true } } },
   });
   if (product) redirect(`/b/${product.business.slug}?p=${product.id}#configurateur`);

@@ -26,6 +26,7 @@ export async function upsertService(_prev: ActionState, formData: FormData): Pro
     ...raw,
     deposit_required: raw.deposit_required === "on" || raw.deposit_required === "true",
     is_active: raw.is_active === "on" || raw.is_active === "true",
+    with_nfc: raw.with_nfc === "on" || raw.with_nfc === "true",
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
@@ -34,6 +35,8 @@ export async function upsertService(_prev: ActionState, formData: FormData): Pro
     name: parsed.data.name, description: parsed.data.description || null,
     category: parsed.data.category,
     imageUrl: parsed.data.image_url || null,
+    withNfc: parsed.data.with_nfc,
+    compareAtCents: parsed.data.compare_at_euros ? Math.round(Number(parsed.data.compare_at_euros) * 100) : null,
     priceCents: Math.round(parsed.data.price_euros * 100),
     durationMinutes: Math.max(1, parsed.data.lead_days) * 1440, depositRequired: parsed.data.deposit_required,
     depositType: parsed.data.deposit_type,

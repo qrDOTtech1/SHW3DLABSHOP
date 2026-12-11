@@ -26,6 +26,7 @@ enum ServiceCategory {
   bookmark
   token_clip
   custom
+  card_holder
 }
 
 enum DepositType {
@@ -145,6 +146,7 @@ model Business {
   emailLogs          EmailLog[]
   businessPhotos     BusinessPhoto[]
   invoices           Invoice[]
+  offers             Offer[]
 
   @@map("businesses")
 }
@@ -236,11 +238,16 @@ model Service {
   // send an automatic "time to rebook" email N days after completion
   rebookAfterDays  Int?     @map("rebook_after_days")
   imageUrl         String?  @map("image_url")
+  // boutique : version avec puce NFC (sinon QR seul, moins chère), prix barré, code stable du catalogue
+  withNfc          Boolean  @default(true) @map("with_nfc")
+  compareAtCents   Int?     @map("compare_at_cents")
+  code             String?
   createdAt        DateTime @default(now()) @map("created_at")
 
   bookings Booking[]
   addons   ServiceAddon[]
 
+  @@unique([businessId, code])
   @@index([businessId])
   @@map("services")
 }
@@ -298,6 +305,10 @@ model Booking {
   atelier             String?
   atelierProjet       String?  @map("atelier_projet")
   atelierSyncedAt     DateTime? @map("atelier_synced_at")
+  // offres automatiques (remise quantité, cadeau)
+  offerLabel          String?  @map("offer_label")
+  offerDiscountCents  Int      @default(0) @map("offer_discount_cents")
+  giftLabel           String?  @map("gift_label")
   // configurateur NFC : réglages au format du moteur SHW 3DLAB
   configJson          Json?    @map("config_json")
   createdAt           DateTime @default(now()) @map("created_at")
@@ -530,6 +541,8 @@ model NfcRender {
   photoTroisQuarts Bytes?    @map("photo_trois_quarts")
   photoFace        Bytes?    @map("photo_face")
   photoDessus      Bytes?    @map("photo_dessus")
+  photoDetail      Bytes?    @map("photo_detail")
+  photoSituation   Bytes?    @map("photo_situation")
   error            String?
   attempts         Int       @default(0)
   claimedAt        DateTime? @map("claimed_at")
@@ -538,4 +551,43 @@ model NfcRender {
 
   @@index([status, createdAt])
   @@map("nfc_renders")
+}
+
+/// Offres automatiques de la boutique : remise selon la quantité, cadeau selon le montant ou la quantité.
+model Offer {
+  id              String   @id @default(uuid())
+  businessId      String   @map("business_id")
+  business        Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  label           String
+  kind            String   // "quantite" (remise %) | "cadeau"
+  serviceId       String?  @map("service_id") // produit visé ; vide = tous les produits
+  minQuantity     Int?     @map("min_quantity")
+  minTotalCents   Int?     @map("min_total_cents")
+  discountPercent Int?     @map("discount_percent")
+  giftLabel       String?  @map("gift_label")
+  isActive        Boolean  @default(true) @map("is_active")
+  sortOrder       Int      @default(0) @map("sort_order")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@index([businessId])
+  @@map("offers")
+}
+
+/// Mesure d'audience sans cookie ni identifiant : des événements anonymes (aucune IP stockée).
+model Event {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now()) @map("created_at")
+  type      String
+  path      String?
+  produit   String?
+  modele    String?
+  objet     String?
+  valeur    Int?
+  source    String?
+  appareil  String?
+  nouvelle  Boolean  @default(false)
+
+  @@index([type, createdAt])
+  @@index([createdAt])
+  @@map("events")
 }

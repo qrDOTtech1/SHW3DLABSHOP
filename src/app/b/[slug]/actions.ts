@@ -7,7 +7,8 @@ import { sendEmail } from "@/lib/mailer";
 import { bookingConfirmationEmail, newBookingProEmail } from "@/lib/emails";
 import { headers } from "next/headers";
 import { rateLimit } from "@/lib/rate-limit";
-import { legibilite, summarize, toEngineSettings } from "@/lib/nfc-catalog";
+import { legibilite, objetOf, summarize, supplement, toEngineSettings } from "@/lib/nfc-catalog";
+import { applyOffers } from "@/lib/offers";
 import { enqueueRender, renderHash } from "@/lib/nfc-render";
 
 /**
@@ -47,12 +48,14 @@ export async function createPublicOrder(slug: string, input: unknown) {
   if (!service) return { error: "Produit introuvable." };
 
   // produits configurables (cartes / porte-clés NFC) : config obligatoire, cohérente avec le produit
-  const expectedObjet = service.category === "nfc" ? "carte" : service.category === "keychain" ? "porte_cle" : null;
+  const expectedObjet = objetOf(service.category);
   let configJson: (ReturnType<typeof toEngineSettings> & { _config: unknown; _renderHash: string }) | undefined;
   let personalization = d.personalization || null;
   if (expectedObjet) {
     if (!d.config) return { error: "Configure ta carte avant de commander." };
     if (d.config.objet !== expectedObjet) return { error: "Configuration incompatible avec ce produit." };
+    // version NFC ou QR seul : c'est le produit qui décide (jamais le navigateur)
+    d.config = { ...d.config, sansNfc: !service.withNfc, qr: !service.withNfc ? true : d.config.qr };
     const problems = legibilite(d.config);
     if (problems.length > 0) return { error: problems[0] };
     const engine = toEngineSettings(d.config);
@@ -74,8 +77,12 @@ export async function createPublicOrder(slug: string, input: unknown) {
   if (addons.length !== (d.addon_ids?.length ?? 0)) {
     return { error: "Option invalide, recharge la page." };
   }
-  const unit = service.priceCents + addons.reduce((s, a) => s + a.priceCents, 0);
+  const unit = service.priceCents + addons.reduce((s, a) => s + a.priceCents, 0) + (d.config ? supplement(d.config) : 0);
   const gross = unit * d.quantity;
+  // offres automatiques (remise quantité, cadeau) : même calcul que l'affichage du tunnel
+  const offers = await db.offer.findMany({ where: { businessId: business.id, isActive: true }, orderBy: { sortOrder: "asc" } });
+  const off = applyOffers(offers, service.id, d.quantity, gross, unit);
+  const apresOffre = gross - off.discountCents;
 
   // promo code: active, in window, under usage limit — scoped to this business
   let promotion: { id: string; discountType: string; discountValue: number } | null = null;
@@ -94,11 +101,11 @@ export async function createPublicOrder(slug: string, input: unknown) {
     promotion = promo;
   }
   const discount = promotion
-    ? Math.min(gross, promotion.discountType === "fixed"
+    ? Math.min(apresOffre, promotion.discountType === "fixed"
         ? promotion.discountValue
-        : Math.round((gross * promotion.discountValue) / 100))
+        : Math.round((apresOffre * promotion.discountValue) / 100))
     : 0;
-  const total = gross - discount;
+  const total = apresOffre - discount;
 
   const now = new Date();
   const ready = new Date(now.getTime() + service.durationMinutes * 60_000);
@@ -133,6 +140,8 @@ export async function createPublicOrder(slug: string, input: unknown) {
         depositAmountCents: payOnline ? total : 0,
         depositPaid: false,
         promotionId: promotion?.id ?? null, discountCents: discount,
+        offerLabel: off.offerLabel, offerDiscountCents: off.discountCents,
+        giftLabel: off.gifts.length ? off.gifts.join(" + ") : null,
         notes: d.notes || null,
       },
     });
@@ -156,6 +165,8 @@ export async function createPublicOrder(slug: string, input: unknown) {
   });
 
   const trackUrl = appUrl(`/cancel/${order.publicCancelToken}`);
+  await db.event.create({ data: { type: "commande", produit: service.id, modele: d.config?.modele ?? null,
+    objet: d.config?.objet ?? null, valeur: total } }).catch(() => null);
   const label = `${d.quantity > 1 ? `${d.quantity} × ` : ""}${service.name}`;
 
   // notify the maker — they must not have to poll their dashboard

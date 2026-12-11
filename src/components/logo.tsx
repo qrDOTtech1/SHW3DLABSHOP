@@ -2,7 +2,7 @@ import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 export const BRAND = "SHW3D";
-export const BRAND_TAGLINE = "Boutique officielle SHW 3DLAB";
+export const BRAND_TAGLINE = "Boutique officielle";
 
 /** Identité SHW3D : icône SHW officielle (orange sur noir) + mot SHW3D + « Boutique officielle ». */
 export function Logo({ size = 28, withText = true, tagline = true, className }: {

@@ -15,7 +15,7 @@ export const businessSchema = z.object({
 export const serviceSchema = z.object({
   name: z.string().min(2, "Nom trop court").max(100),
   description: z.string().max(1000).optional().or(z.literal("")),
-  category: z.enum(["nfc", "keychain", "bookmark", "token_clip", "custom", "other"]),
+  category: z.enum(["nfc", "keychain", "card_holder", "bookmark", "token_clip", "custom", "other"]),
   // prices are entered in EUROS in the UI, converted to cents server-side
   price_euros: z.coerce.number().min(0, "Prix invalide").max(100_000),
   // délai de fabrication, saisi en JOURS (stocké en minutes dans duration_minutes)
@@ -25,6 +25,8 @@ export const serviceSchema = z.object({
   deposit_value: z.coerce.number().min(0).max(100_000), // euros (fixed) or % (percent)
   rebook_after_days: z.coerce.number().int().min(0).max(365), // 0 = disabled
   image_url: z.string().url("URL d'image invalide").optional().or(z.literal("")),
+  with_nfc: z.coerce.boolean(),
+  compare_at_euros: z.coerce.number().min(0).max(100_000).optional().or(z.literal("")),
   is_active: z.coerce.boolean(),
 }).refine((s) => s.deposit_type !== "percent" || s.deposit_value <= 100, {
   message: "Un acompte en % ne peut pas dépasser 100",
