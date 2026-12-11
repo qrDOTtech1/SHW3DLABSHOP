@@ -5,7 +5,7 @@ import { createPublicOrder } from "./actions";
 import { formatCents, formatEuros } from "@/lib/utils";
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Textarea } from "@/components/ui";
 import { NfcConfigurator, resumeConfig } from "@/components/nfc-configurator";
-import { defaultConfig, legibilite, objetOf, productImage, supplement, type NfcConfig } from "@/lib/nfc-catalog";
+import { defaultConfig, legibilite, MODELES, objetOf, productImage, supplement, type NfcConfig } from "@/lib/nfc-catalog";
 import { applyOffers, type OfferLike } from "@/lib/offers";
 import { libellePalier, paliers, prixUnitaire, prochainPalier } from "@/lib/prix";
 import { OBJETS, type NfcObjet } from "@/lib/nfc-catalog";
@@ -25,11 +25,11 @@ function objetProduit(p: Product): NfcObjet | null {
   return p.category === "pack" ? "carte" : objetOf(p.category);
 }
 
-function configPour(p: Product, avant: NfcConfig | null): NfcConfig | null {
+function configPour(p: Product, avant: NfcConfig | null, modeleDefaut = "mecanique"): NfcConfig | null {
   const o = objetProduit(p);
   if (!o) return null;
   const base = avant && avant.objet === o ? { ...avant, qr: !p.with_nfc ? true : avant.qr }
-    : { ...defaultConfig(o, avant?.modele ?? "mecanique", !p.with_nfc), qr: o === "carte" };   // cartes NFC : QR de secours au dos
+    : { ...defaultConfig(o, avant?.modele ?? modeleDefaut, !p.with_nfc), qr: o === "carte" };   // cartes NFC : QR de secours au dos
   return {
     ...base, sansNfc: !p.with_nfc, unicolore: p.couleurs_max <= 1,
     surface: (p.surface_imposee as NfcConfig["surface"]) ?? (base.surface === "carbone" && o !== "carte" ? "originale" : base.surface),
@@ -37,9 +37,9 @@ function configPour(p: Product, avant: NfcConfig | null): NfcConfig | null {
   };
 }
 
-export function OrderWizard({ slug, products, offers, stripeConnected, policy, prefill, initialProductId }: {
+export function OrderWizard({ slug, products, offers, stripeConnected, policy, prefill, initialModele }: {
   slug: string; products: Product[]; offers: OfferLike[]; stripeConnected: boolean; policy: string | null;
-  initialProductId?: string; prefill?: { name?: string; email?: string; phone?: string };
+  initialProductId?: string; initialModele?: string; prefill?: { name?: string; email?: string; phone?: string };
 }) {
   const router = useRouter();
   // rien ne s'ouvre ni ne défile tout seul : le visiteur parcourt, le plein écran s'ouvre au clic
@@ -68,7 +68,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
   React.useEffect(() => { if (product && objet) track("config_ouvert", { produit: product.id, objet }); }, [product?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function pick(p: Product) {
-    setProduct(p); setSelectedAddons([]); setQty(1); setCfg(configPour(p, cfg)); setEtape(1);
+    setProduct(p); setSelectedAddons([]); setQty(1); setCfg(configPour(p, cfg, initialModele && initialModele in MODELES ? initialModele : undefined)); setEtape(1);
     track("produit", { produit: p.id });
   }
 

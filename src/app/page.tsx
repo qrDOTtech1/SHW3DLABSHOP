@@ -5,7 +5,9 @@ import { Button } from "@/components/ui";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { PageView } from "@/components/page-view";
-import { Bandeau, CommentCaMarche, Confiance } from "@/components/confiance";
+import { Bandeau, CommentCaMarche, Confiance, FAQ } from "@/components/confiance";
+import { jsonLd, ORGANISATION } from "@/lib/seo";
+import { METIERS } from "@/lib/metiers";
 import { FabriqueEnFrance } from "@/components/fabrique-en-france";
 import { MODELES, productImage, vignetteModele } from "@/lib/nfc-catalog";
 
@@ -34,6 +36,9 @@ export default async function Home() {
   return (
     <main className="flex min-h-screen flex-col">
       <PageView />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ORGANISATION)} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd({ "@context": "https://schema.org", "@type": "FAQPage",
+        mainEntity: FAQ.map(([q, r]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: r } })) })} />
       <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
           <Link href="/"><Logo size={30} tagline /></Link>
@@ -136,6 +141,14 @@ export default async function Home() {
 
       <div className="mx-auto w-full max-w-6xl px-4 pb-12">
         <Confiance />
+        <section className="mt-10">
+          <h2 className="text-center text-xl font-bold">Un modèle pour chaque métier</h2>
+          <div className="mt-4 flex flex-wrap justify-center gap-2 text-sm">
+            {METIERS.map((m) => (
+              <Link key={m.slug} href={`/cartes-nfc/${m.slug}`} className="rounded-full border px-3 py-1 hover:bg-accent">{m.nom}</Link>
+            ))}
+          </div>
+        </section>
         <div className="mt-10 rounded-2xl bg-primary p-8 text-center text-primary-foreground">
           <p className="text-2xl font-black">Votre carte en deux minutes</p>
           <p className="mt-1 opacity-90">Choisissez un modèle, mettez votre nom, regardez le résultat sous tous les angles.</p>

@@ -15,7 +15,7 @@ const ETAPES = [
   ["Recevez", "votre pièce fabriquée à la commande, prête à l'emploi."],
 ] as const;
 
-const FAQ = [
+export const FAQ = [
   ["Ça marche avec tous les téléphones ?", "Oui : tous les iPhone récents (XS et après) et la quasi-totalité des Android lisent le NFC sans application. Le QR code fonctionne avec n'importe quel appareil photo."],
   ["Je peux changer le lien plus tard ?", "Oui : votre carte pointe vers une adresse courte shw3d.pro que l'on redirige où vous voulez. Même si vous changez de site, votre carte reste juste. Selon la formule, le changement est inclus ou fait partie d'une option de suivi."],
   ["Quelle différence entre NFC et QR ?", "Le NFC s'ouvre d'un simple contact, sans viser ; le QR code se scanne avec l'appareil photo. La version QR est moins chère."],

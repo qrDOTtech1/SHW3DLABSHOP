@@ -7,9 +7,15 @@ import { FabriqueEnFrance } from "@/components/fabrique-en-france";
 import { PageView } from "@/components/page-view";
 import { Bandeau, CommentCaMarche, Confiance } from "@/components/confiance";
 
+export const metadata = {
+  title: "Boutique : cartes NFC, QR, porte-clés et présentoirs",
+  description: "Créez votre carte de visite NFC ou QR, votre porte-clé ou votre présentoir avis Google : voyez les photos de votre objet avant de commander. Fabriqué en France.",
+  alternates: { canonical: `/b/${process.env.SHOP_SLUG?.trim() || "shw-3dlab"}` },
+};
+
 export default async function PublicShopPage({ params, searchParams }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ name?: string; email?: string; phone?: string; p?: string }>;
+  searchParams: Promise<{ name?: string; email?: string; phone?: string; p?: string; m?: string }>;
 }) {
   const { slug } = await params;
   const prefill = await searchParams;
@@ -133,7 +139,7 @@ export default async function PublicShopPage({ params, searchParams }: {
 
         <OrderWizard
           slug={business.slug}
-          initialProductId={prefill.p}
+          initialModele={prefill.m}
           offers={offers}
           products={[...services].sort((a, b) => ordre(a) - ordre(b)).map((s) => ({
             id: s.id, name: s.name, description: s.description, category: s.category, with_nfc: s.withNfc,
