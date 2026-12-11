@@ -87,7 +87,7 @@ export default async function PublicShopPage({ params, searchParams }: {
       <PageView />
       <header className="border-b bg-background">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-          <Link href="/"><Logo size={28} /></Link>
+          <Link href="/"><Logo size={28} tagline /></Link>
           <Link href={`/b/${business.slug}/portail`} className="text-sm text-muted-foreground hover:underline">Mes commandes</Link>
         </div>
       </header>
@@ -102,10 +102,7 @@ export default async function PublicShopPage({ params, searchParams }: {
             <img src={business.logoUrl} alt={business.name}
               className="mx-auto mb-3 h-16 w-16 rounded-full border-4 border-background object-cover shadow-sm" />
           )}
-          <p className="inline-block rounded-full bg-primary px-4 py-1.5 text-xs font-bold uppercase tracking-[0.25em] text-primary-foreground">
-            Boutique officielle
-          </p>
-          <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">
+          <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
             Cartes NFC et QR <span className="whitespace-nowrap">·</span> <FabriqueEnFrance />
           </h1>
           <p className="mx-auto mt-2 max-w-xl text-muted-foreground">Fabriquées à la commande, à ton nom.</p>

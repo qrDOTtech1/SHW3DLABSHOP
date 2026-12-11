@@ -36,7 +36,7 @@ export default async function Home() {
       <PageView />
       <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-          <Link href="/"><Logo size={30} /></Link>
+          <Link href="/"><Logo size={30} tagline /></Link>
           <nav className="flex items-center gap-2">
             <Link href="#produits" className="hidden text-sm text-muted-foreground hover:text-foreground sm:block">Produits</Link>
             <Link href="/boutique/portail" className="hidden text-sm text-muted-foreground hover:text-foreground sm:block">Mes commandes</Link>
@@ -54,10 +54,7 @@ export default async function Home() {
       <section className="border-b">
         <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 lg:grid-cols-2 lg:py-16">
           <div>
-            <p className="inline-block rounded-full bg-primary px-4 py-1.5 text-xs font-bold uppercase tracking-[0.25em] text-primary-foreground">
-              Boutique officielle
-            </p>
-            <h1 className="mt-4 text-4xl font-black tracking-tight sm:text-5xl">
+            <h1 className="text-4xl font-black tracking-tight sm:text-5xl">
               La carte de visite qu&apos;on garde.
             </h1>
             <p className="mt-4 text-lg text-muted-foreground">
