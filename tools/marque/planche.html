@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Planche de marque — SHW / SHW3D</title>
+<style>
+  :root { --orange: #ff6410; --noir: #1d1d1f; --gris: #2b2b2b; --blanc: #f4f2ee; --sombre: #121214; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #e9e7e2; color: var(--noir); }
+  header { background: var(--sombre); color: var(--blanc); padding: 40px 56px; display: flex; align-items: center; gap: 32px; }
+  header img { height: 64px; }
+  header h1 { margin: 0; font-size: 15px; letter-spacing: .25em; text-transform: uppercase; color: #9a9a9a; font-weight: 600; }
+  main { max-width: 1180px; margin: 0 auto; padding: 40px 32px 80px; }
+  h2 { font-size: 13px; letter-spacing: .2em; text-transform: uppercase; color: #6b6b6b; margin: 48px 0 14px; }
+  .grille { display: grid; gap: 16px; }
+  .g2 { grid-template-columns: 1fr 1fr; } .g4 { grid-template-columns: repeat(4, 1fr); } .g5 { grid-template-columns: repeat(5, 1fr); }
+  .carte { border-radius: 14px; padding: 36px; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 220px; position: relative; }
+  .clair { background: #fff; } .fonce { background: var(--sombre); } .orange { background: var(--orange); }
+  .carte img { max-width: 88%; max-height: 150px; }
+  .legende { position: absolute; left: 16px; bottom: 12px; font-size: 11px; color: #8a8a8a; }
+  .fonce .legende, .orange .legende { color: #bbb; }
+  .couleur { border-radius: 14px; overflow: hidden; background: #fff; }
+  .couleur div:first-child { height: 110px; }
+  .couleur p { margin: 0; padding: 12px 14px; font-size: 13px; }
+  .couleur b { display: block; }
+  .icones { display: flex; align-items: flex-end; gap: 28px; background: #fff; border-radius: 14px; padding: 32px; }
+  .icones figure { margin: 0; text-align: center; font-size: 11px; color: #8a8a8a; }
+  .regles { background: #fff; border-radius: 14px; padding: 24px 28px; font-size: 14px; line-height: 1.7; }
+  .regles li { margin: 2px 0; }
+  .typo { background: #fff; border-radius: 14px; padding: 28px; }
+  .typo .ex1 { font-family: "Arial Black", Arial, sans-serif; font-style: italic; font-size: 44px; transform: skewX(-12deg); display: inline-block; }
+  .typo .ex2 { font-family: "Segoe UI", Arial, sans-serif; font-weight: 700; font-style: italic; letter-spacing: .04em; font-size: 26px; color: var(--gris); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../../public/brand/shwork-sombre.svg" alt="SHWork">
+  <h1>Planche de marque · SHW / SHW3D</h1>
+</header>
+<main>
+  <h2>SHWork — logo principal</h2>
+  <div class="grille g2">
+    <div class="carte clair"><img src="../../public/brand/shwork.svg" alt=""><span class="legende">shwork.svg · fond clair</span></div>
+    <div class="carte fonce"><img src="../../public/brand/shwork-sombre.svg" alt=""><span class="legende">shwork-sombre.svg · fond sombre</span></div>
+  </div>
+
+  <h2>SHW3D — boutique officielle</h2>
+  <div class="grille g2">
+    <div class="carte clair"><img src="../../public/brand/shw3d.svg" alt=""><span class="legende">shw3d.svg · en-tête du site, fond clair</span></div>
+    <div class="carte fonce"><img src="../../public/brand/shw3d-sombre.svg" alt=""><span class="legende">shw3d-sombre.svg · fond sombre</span></div>
+  </div>
+
+  <h2>Mot seul et monogramme</h2>
+  <div class="grille g4">
+    <div class="carte clair"><img src="../../public/brand/shwork-mot.svg" alt=""><span class="legende">shwork-mot.svg</span></div>
+    <div class="carte fonce"><img src="../../public/brand/shwork-mot-sombre.svg" alt=""><span class="legende">shwork-mot-sombre.svg</span></div>
+    <div class="carte clair"><img src="../../public/brand/shw-monogramme.svg" alt=""><span class="legende">shw-monogramme.svg</span></div>
+    <div class="carte orange"><img src="../../public/brand/shwork-mot-sombre.svg" style="filter: brightness(0) invert(1)" alt=""><span class="legende">blanc sur orange (gravure, textile)</span></div>
+  </div>
+
+  <h2>Icône (appli, favicon, téléphone)</h2>
+  <div class="icones">
+    <figure><img src="../../public/brand/shw-icone.svg" width="160" alt=""><br>512 · shw-icone.svg</figure>
+    <figure><img src="../../public/brand/icone-192.png" width="96" alt=""><br>192</figure>
+    <figure><img src="../../public/brand/apple-touch-icon.png" width="64" alt=""><br>180 · iPhone</figure>
+    <figure><img src="../../public/brand/favicon-64.png" width="48" alt=""><br>64</figure>
+    <figure><img src="../../public/brand/favicon-32.png" width="32" alt=""><br>32</figure>
+  </div>
+
+  <h2>Couleurs</h2>
+  <div class="grille g5">
+    <div class="couleur"><div style="background:#ff6410"></div><p><b>Orange SHWork</b>#FF6410 · lettres, boutons</p></div>
+    <div class="couleur"><div style="background:#1d1d1f"></div><p><b>Noir</b>#1D1D1F · liseré, icône</p></div>
+    <div class="couleur"><div style="background:#2b2b2b"></div><p><b>Graphite</b>#2B2B2B · slogan, « 3D »</p></div>
+    <div class="couleur"><div style="background:#f4f2ee"></div><p><b>Blanc cassé</b>#F4F2EE · textes sur sombre</p></div>
+    <div class="couleur"><div style="background:#121214"></div><p><b>Fond sombre</b>#121214 · site, interface</p></div>
+  </div>
+
+  <h2>Typographie</h2>
+  <div class="typo">
+    <p><span class="ex1">3DLAB · 3D</span> &nbsp; Arial Black inclinée de 12° — compléments du monogramme (SHW 3DLAB, SHW3D)</p>
+    <p class="ex2">SUPER HIGH WORK</p>
+    <p style="color:#6b6b6b;font-size:14px">Interface et textes : Inter / Segoe UI. Le mot SHWork est un lettrage dessiné : ne jamais le retaper avec une police.</p>
+  </div>
+
+  <h2>Règles d'usage</h2>
+  <div class="regles"><ul>
+    <li>Fond clair : version avec liseré noir. Fond sombre : version sans liseré, slogan et « 3D » en blanc cassé.</li>
+    <li>Espace libre autour du logo : au moins la hauteur du « S ». Taille mini : 24 px de haut à l'écran, 6 mm en gravure.</li>
+    <li>Ne pas déformer, ne pas changer l'orange, ne pas ajouter d'ombre ni de dégradé.</li>
+    <li>Toutes les versions sont générées par <code>tools/marque/generer_marque.py</code> depuis la référence : modifier la référence, puis relancer (site + appli 3DLAB avec <code>--3dlab</code>).</li>
+  </ul></div>
+</main>
+</body>
+</html>

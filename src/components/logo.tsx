@@ -1,28 +1,16 @@
-import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 export const BRAND = "SHW3D";
 export const BRAND_TAGLINE = "Boutique officielle";
 
-/** Identité SHW3D : icône SHW officielle (orange sur noir) + mot SHW3D + « Boutique officielle ». */
-export function Logo({ size = 28, withText = true, tagline = true, className }: {
-  size?: number; withText?: boolean; tagline?: boolean; className?: string;
-}) {
+/** Logo SHW3D vectoriel (tools/marque/generer_marque.py) : version claire ou sombre selon le thème. */
+export function Logo({ size = 28, className }: { size?: number; withText?: boolean; tagline?: boolean; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-2", className)}>
-      <Image src="/brand/shw-icone.png" alt="SHW" width={size} height={size} className="shrink-0 rounded-md" priority />
-      {withText && (
-        <span className="flex flex-col leading-none">
-          <span className="text-lg font-black italic tracking-tight">
-            SHW<span className="text-primary">3D</span>
-          </span>
-          {tagline && (
-            <span className="mt-0.5 hidden text-[9px] font-semibold uppercase tracking-[0.18em] text-muted-foreground sm:block">
-              {BRAND_TAGLINE}
-            </span>
-          )}
-        </span>
-      )}
+    <span className={cn("inline-flex items-center", className)} style={{ height: size }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/shw3d.svg" alt="SHW3D" style={{ height: size * 0.82 }} className="w-auto dark:hidden" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/shw3d-sombre.svg" alt="SHW3D" style={{ height: size * 0.82 }} className="hidden w-auto dark:block" />
     </span>
   );
 }

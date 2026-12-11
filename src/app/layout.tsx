@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: "SHW3D — Boutique officielle",
   description:
     "Boutique en ligne : cartes NFC, porte-clés, marque-pages et pièces imprimées en 3D sur mesure. Fabriqué en France.",
-  icons: { icon: "/brand/shw-icone.png", apple: "/brand/shw-icone.png" },
+  icons: { icon: [{ url: "/brand/favicon.ico" }, { url: "/brand/shw-icone.svg", type: "image/svg+xml" }], apple: "/brand/apple-touch-icon.png" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
