@@ -42,12 +42,10 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
   initialProductId?: string; prefill?: { name?: string; email?: string; phone?: string };
 }) {
   const router = useRouter();
-  // le plein écran ne s'ouvre qu'au clic : un lien ?p=… met seulement le produit en avant
+  // rien ne s'ouvre ni ne défile tout seul : le visiteur parcourt, le plein écran s'ouvre au clic
   const [product, setProduct] = React.useState<Product | null>(null);
   const [cfg, setCfg] = React.useState<NfcConfig | null>(null);
-  React.useEffect(() => {
-    if (initialProductId) document.getElementById(`produit-${initialProductId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [initialProductId]);
+
   const [qty, setQty] = React.useState(1);
   const [selectedAddons, setSelectedAddons] = React.useState<string[]>([]);
   const [delivery, setDelivery] = React.useState<"pickup" | "ship">("ship");
@@ -114,7 +112,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
             const remise = p.compare_at_cents && p.compare_at_cents > p.price_cents ? Math.round(100 - (p.price_cents * 100) / p.compare_at_cents) : 0;
             return (
               <button key={p.id} id={`produit-${p.id}`} type="button" onClick={() => pick(p)}
-                className={`relative overflow-hidden rounded-lg border bg-background text-left transition hover:-translate-y-0.5 hover:shadow-md ${initialProductId === p.id ? "border-primary ring-2 ring-primary" : ""}`}>
+                className={`relative overflow-hidden rounded-lg border bg-background text-left transition hover:-translate-y-0.5 hover:shadow-md `}>
                 {remise > 0 && <span className="absolute left-2 top-2 z-10 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">−{remise} %</span>}
                 {!p.with_nfc && objetOf(p.category) && <span className="absolute right-2 top-2 z-10 rounded-full bg-black/75 px-2 py-0.5 text-[11px] font-semibold text-white">QR code</span>}
                 {/* eslint-disable-next-line @next/next/no-img-element */}

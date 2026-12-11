@@ -13,7 +13,7 @@ export default async function ConfigurateurPage({ searchParams }: { searchParams
     orderBy: [{ withNfc: "desc" }, { createdAt: "asc" }],
     select: { id: true, business: { select: { slug: true } } },
   });
-  if (product) redirect(`/b/${product.business.slug}?p=${product.id}#configurateur`);
+  if (product) redirect(`/b/${product.business.slug}?p=${product.id}`);
 
   return (
     <main className="flex min-h-screen items-center justify-center p-4 text-center">
