@@ -48,6 +48,8 @@ export default async function ServicesPage() {
                   deposit_required: s.depositRequired, deposit_type: s.depositType,
                   deposit_value: s.depositValue, is_active: s.isActive,
                   rebook_after_days: s.rebookAfterDays, image_url: s.imageUrl, with_nfc: s.withNfc, compare_at_cents: s.compareAtCents,
+                  paliers: Array.isArray(s.priceTiers) ? (s.priceTiers as { min: number; unitCents: number; lot?: boolean }[])
+                    .map((t) => `${t.min}=${(t.unitCents / 100).toFixed(2).replace(".", ",")}${t.lot ? " lot" : ""}`).join(", ") : "",
                 }} />
                 <AddonManager serviceId={s.id}
                   addons={s.addons.map((a) => ({ id: a.id, name: a.name, price_cents: a.priceCents }))} />

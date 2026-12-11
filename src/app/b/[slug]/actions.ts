@@ -9,6 +9,8 @@ import { headers } from "next/headers";
 import { rateLimit } from "@/lib/rate-limit";
 import { legibilite, objetOf, summarize, supplement, toEngineSettings } from "@/lib/nfc-catalog";
 import { applyOffers } from "@/lib/offers";
+import { paliers, prixUnitaire } from "@/lib/prix";
+import { creerLienCourt } from "@/lib/liens";
 import { enqueueRender, renderHash } from "@/lib/nfc-render";
 
 /**
@@ -48,18 +50,38 @@ export async function createPublicOrder(slug: string, input: unknown) {
   if (!service) return { error: "Produit introuvable." };
 
   // produits configurables (cartes / porte-clés NFC) : config obligatoire, cohérente avec le produit
-  const expectedObjet = objetOf(service.category);
+  // un pack se configure comme une carte (le même design décline tout le contenu du pack)
+  const expectedObjet = service.category === "pack" ? "carte" : objetOf(service.category);
   let configJson: (ReturnType<typeof toEngineSettings> & { _config: unknown; _renderHash: string }) | undefined;
   let personalization = d.personalization || null;
+  let codeCourt: string | null = null;
   if (expectedObjet) {
     if (!d.config) return { error: "Configure ta carte avant de commander." };
     if (d.config.objet !== expectedObjet) return { error: "Configuration incompatible avec ce produit." };
     // version NFC ou QR seul : c'est le produit qui décide (jamais le navigateur)
-    d.config = { ...d.config, sansNfc: !service.withNfc, qr: !service.withNfc ? true : d.config.qr };
+    // ... comme le nombre de couleurs, la surface imposée, le logo client et les noms d'équipe
+    d.config = {
+      ...d.config, sansNfc: !service.withNfc, qr: !service.withNfc ? true : d.config.qr,
+      unicolore: service.couleursMax <= 1,
+      surface: (service.surfaceImposee as "originale" | "lisse" | "carbone" | null) ?? d.config.surface,
+      logoId: service.logoClient ? d.config.logoId : undefined,
+      noms: service.nomsMultiples ? d.config.noms.slice(0, d.quantity) : [],
+    };
+    if (d.config.logoId && !(await db.upload.findUnique({ where: { id: d.config.logoId }, select: { id: true } }))) {
+      return { error: "Logo introuvable : envoie-le à nouveau." };
+    }
     const problems = legibilite(d.config);
     if (problems.length > 0) return { error: problems[0] };
-    const engine = toEngineSettings(d.config);
-    configJson = { ...engine, _config: d.config, _renderHash: renderHash(engine) };
+    // lien court shw3d.pro/r/… : c'est lui qui est imprimé (QR) et écrit dans la puce ; la destination se change à vie
+    if (d.config.lien) {
+      try { const court = await creerLienCourt(d.config.lien); codeCourt = court.split("/r/")[1] ?? null; d.config = { ...d.config, lien: court }; }
+      catch (e) { console.error("[liens] lien court impossible", e); }
+    }
+    const engine = {
+      ...toEngineSettings(d.config),
+      ...(service.category === "pack" && Array.isArray(service.packContents) ? { pack: service.packContents } : {}),
+    };
+    configJson = { ...engine, _config: d.config, _renderHash: renderHash(toEngineSettings(d.config)) };
     // le rendu photo EXACT de la commande part en file (le worker de l'atelier le calcule ; jamais bloquant)
     try { await enqueueRender(d.config); } catch (e) { console.error("[nfc] enqueue render failed", e); }
     personalization = summarize(d.config);
@@ -77,7 +99,8 @@ export async function createPublicOrder(slug: string, input: unknown) {
   if (addons.length !== (d.addon_ids?.length ?? 0)) {
     return { error: "Option invalide, recharge la page." };
   }
-  const unit = service.priceCents + addons.reduce((s, a) => s + a.priceCents, 0) + (d.config ? supplement(d.config) : 0);
+  const unit = prixUnitaire(service.priceCents, paliers(service.priceTiers), d.quantity)
+    + addons.reduce((s, a) => s + a.priceCents, 0) + (d.config ? supplement(d.config) : 0);
   const gross = unit * d.quantity;
   // offres automatiques (remise quantité, cadeau) : même calcul que l'affichage du tunnel
   const offers = await db.offer.findMany({ where: { businessId: business.id, isActive: true }, orderBy: { sortOrder: "asc" } });
@@ -164,6 +187,7 @@ export async function createPublicOrder(slug: string, input: unknown) {
     return created;
   });
 
+  if (codeCourt) await db.shortLink.update({ where: { code: codeCourt }, data: { bookingId: order.id } }).catch(() => null);
   const trackUrl = appUrl(`/cancel/${order.publicCancelToken}`);
   await db.event.create({ data: { type: "commande", produit: service.id, modele: d.config?.modele ?? null,
     objet: d.config?.objet ?? null, valeur: total } }).catch(() => null);

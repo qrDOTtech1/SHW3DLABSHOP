@@ -8,6 +8,7 @@ import { Badge, Button, Card, CardContent, CardHeader, CardTitle, StatusBadge } 
 import { PhotoPanel } from "./photo-panel";
 import { RefundButton } from "./refund-button";
 import { nfcConfigSchema } from "@/lib/nfc-catalog";
+import { changerDestination } from "../../liens/actions";
 
 /** La commande stocke le réglage moteur + la config d'origine (_config) pour ré-afficher l'aperçu. */
 function rebuildCfg(j: Record<string, unknown>) {
@@ -48,6 +49,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
   const render = renderHash
     ? await db.nfcRender.findUnique({ where: { hash: renderHash }, select: { status: true } })
     : null;
+  const liens = await db.shortLink.findMany({ where: { bookingId: booking.id } });
   const nfc = nfcConfigSchema.safeParse(booking.configJson ? { ...(booking.configJson as object), ...rebuildCfg(booking.configJson as Record<string, unknown>) } : null);
 
   return (
@@ -174,6 +176,19 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
               </p>
             )}
             <p className="text-xs text-muted-foreground">{booking.personalization}</p>
+            {nfc.success && nfc.data.logoId && (
+              <p className="text-xs">Logo du client : <a className="underline" href={`/api/atelier/fichiers/${nfc.data.logoId}`} target="_blank" rel="noreferrer">voir le fichier</a>
+                <span className="text-muted-foreground"> (3DLAB le récupère tout seul)</span></p>
+            )}
+            {liens.map((l) => (
+              <form key={l.id} action={changerDestination} className="flex flex-wrap items-center gap-2 rounded-md border p-2 text-xs">
+                <input type="hidden" name="id" value={l.id} />
+                <span className="font-medium">shw3d.pro/r/{l.code}</span><span className="text-muted-foreground">→</span>
+                <input name="url" defaultValue={l.url} className="h-8 min-w-60 flex-1 rounded-md border border-input bg-background px-2" />
+                <Button size="sm" variant="outline">Changer la destination</Button>
+                <span className="text-muted-foreground">{l.clics} scan(s)</span>
+              </form>
+            ))}
           </CardContent>
         </Card>
       )}

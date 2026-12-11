@@ -27,6 +27,7 @@ enum ServiceCategory {
   token_clip
   custom
   card_holder
+  pack
 }
 
 enum DepositType {
@@ -241,6 +242,14 @@ model Service {
   // boutique : version avec puce NFC (sinon QR seul, moins chère), prix barré, code stable du catalogue
   withNfc          Boolean  @default(true) @map("with_nfc")
   compareAtCents   Int?     @map("compare_at_cents")
+  // gamme : paliers de prix [{min, unitCents}], nb de couleurs (1 = une seule), surface imposée (lisse...),
+  // logo du client permis, un nom par exemplaire (équipe), contenu d'un pack [{objet, sansNfc, quantite, surface?}]
+  priceTiers       Json?    @map("price_tiers")
+  couleursMax      Int      @default(2) @map("couleurs_max")
+  surfaceImposee   String?  @map("surface_imposee")
+  logoClient       Boolean  @default(false) @map("logo_client")
+  nomsMultiples    Boolean  @default(false) @map("noms_multiples")
+  packContents     Json?    @map("pack_contents")
   code             String?
   createdAt        DateTime @default(now()) @map("created_at")
 
@@ -590,4 +599,29 @@ model Event {
   @@index([type, createdAt])
   @@index([createdAt])
   @@map("events")
+}
+
+/// Liens courts shw3d.pro/r/<code> imprimés dans les QR / écrits dans les puces : la destination se change à vie,
+/// sans réimprimer (argument « sans abonnement »).
+model ShortLink {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  url       String
+  bookingId String?  @map("booking_id")
+  clics     Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("short_links")
+}
+
+/// Fichiers envoyés par les clients (logo pour la carte Pro).
+model Upload {
+  id        String   @id @default(uuid())
+  mime      String
+  data      Bytes
+  nom       String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("uploads")
 }

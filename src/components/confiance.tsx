@@ -3,7 +3,7 @@ const ARGUMENTS = [
   ["📱", "Un geste suffit", "Ton client approche son téléphone : ton site, ta fiche avis ou ton Instagram s'ouvre. Aucune appli."],
   ["🇫🇷", "Fabriqué en France", "Imprimé à la commande dans nos ateliers, contrôlé et photographié avant l'envoi."],
   ["🔁", "Satisfait ou refait", "Un défaut ? Envoie une photo : on refait ou on rembourse."],
-  ["🔒", "Paiement sécurisé", "Paiement par carte via Stripe. Suivi de commande à chaque étape par email."],
+  ["♾️", "Sans abonnement", "Tu paies une fois, la carte est à toi. Ton lien se change à vie, gratuitement : le QR ne sera jamais faux."],
 ] as const;
 
 const ETAPES = [
@@ -14,7 +14,7 @@ const ETAPES = [
 
 const FAQ = [
   ["Ça marche avec tous les téléphones ?", "Oui : tous les iPhone récents (XS et après) et la quasi-totalité des Android lisent le NFC sans application. Le QR code fonctionne avec n'importe quel appareil photo."],
-  ["Je peux changer le lien plus tard ?", "Le lien encodé ne change pas, mais tu peux faire pointer une page que tu modifies toi-même (Linktree, ta page Google…) : l'objet reste à jour."],
+  ["Je peux changer le lien plus tard ?", "Oui, à vie et gratuitement : ta carte pointe vers une adresse courte shw3d.pro que l'on redirige où tu veux. Même si tu changes de site, ta carte reste juste. Pas d'abonnement, contrairement aux cartes « vCard »."],
   ["Quelle différence entre NFC et QR ?", "Le NFC s'ouvre d'un simple contact, sans viser ; le QR code se scanne avec l'appareil photo. La version QR est moins chère."],
   ["Quels délais ?", "Chaque pièce est fabriquée à la commande : le délai est indiqué sur le produit, tu es prévenu dès l'expédition avec le numéro de suivi."],
 ] as const;

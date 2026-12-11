@@ -7,7 +7,7 @@ type Service = {
   id: string; name: string; description: string | null; category: string;
   price_cents: number; duration_minutes: number; deposit_required: boolean;
   deposit_type: string; deposit_value: number; is_active: boolean;
-  rebook_after_days: number | null; image_url?: string | null; with_nfc?: boolean; compare_at_cents?: number | null;
+  rebook_after_days: number | null; image_url?: string | null; with_nfc?: boolean; compare_at_cents?: number | null; paliers?: string;
 };
 
 export function ServiceForm({ service, onDone }: { service?: Service; onDone?: () => void }) {
@@ -73,6 +73,11 @@ export function ServiceForm({ service, onDone }: { service?: Service; onDone?: (
         <p className="text-xs text-muted-foreground">
           Le client reçoit un email « envie d'en recommander ? » avec le lien de ta boutique.
         </p>
+      </div>
+      <div className="space-y-1.5">
+        <Label>Paliers de prix (optionnel)</Label>
+        <Input name="paliers" defaultValue={service?.paliers ?? ""} placeholder="10=4,90 lot, 25=3,96 lot   ou   4=19" />
+        <p className="text-xs text-muted-foreground">quantité=prix unitaire ; « lot » affiche « les 10 : 49 € ».</p>
       </div>
       <div className="flex items-center gap-2">
         <input id={`nfc-${service?.id ?? "new"}`} type="checkbox" name="with_nfc" defaultChecked={service?.with_nfc ?? true} />

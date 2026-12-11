@@ -36,6 +36,11 @@ export async function upsertService(_prev: ActionState, formData: FormData): Pro
     category: parsed.data.category,
     imageUrl: parsed.data.image_url || null,
     withNfc: parsed.data.with_nfc,
+    // « 10=4,90 lot, 25=3,96 lot, 4=19 » -> [{min, unitCents, lot}]
+    priceTiers: (parsed.data.paliers ?? "").split(",").map((x) => x.trim()).filter(Boolean).map((x) => {
+      const m = x.match(/^(\d+)\s*=\s*([\d.,]+)\s*(lot)?$/i);
+      return m ? { min: Number(m[1]), unitCents: Math.round(Number(m[2].replace(",", ".")) * 100), lot: Boolean(m[3]) } : null;
+    }).filter((x): x is { min: number; unitCents: number; lot: boolean } => Boolean(x && x.min > 1 && x.unitCents > 0)),
     compareAtCents: parsed.data.compare_at_euros ? Math.round(Number(parsed.data.compare_at_euros) * 100) : null,
     priceCents: Math.round(parsed.data.price_euros * 100),
     durationMinutes: Math.max(1, parsed.data.lead_days) * 1440, depositRequired: parsed.data.deposit_required,

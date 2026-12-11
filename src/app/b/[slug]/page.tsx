@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { OrderWizard } from "./order-wizard";
+import { OrderWizard, type Product } from "./order-wizard";
 import { Logo } from "@/components/logo";
 import { PageView } from "@/components/page-view";
 import { Confiance } from "@/components/confiance";
@@ -61,7 +61,8 @@ export default async function PublicShopPage({ params, searchParams }: {
     orderBy: { priceCents: "asc" },
     select: {
       id: true, name: true, description: true, category: true, priceCents: true,
-      durationMinutes: true, imageUrl: true, withNfc: true, compareAtCents: true,
+      durationMinutes: true, imageUrl: true, withNfc: true, compareAtCents: true, priceTiers: true, couleursMax: true,
+      surfaceImposee: true, logoClient: true, nomsMultiples: true, packContents: true, code: true,
       addons: {
         where: { isActive: true }, orderBy: { createdAt: "asc" },
         select: { id: true, name: true, priceCents: true },
@@ -73,7 +74,12 @@ export default async function PublicShopPage({ params, searchParams }: {
     where: { businessId: business.id, isActive: true }, orderBy: { sortOrder: "asc" },
     select: { id: true, label: true, kind: true, serviceId: true, minQuantity: true, minTotalCents: true, discountPercent: true, giftLabel: true },
   });
-  const ordre = (c: string) => ({ nfc: 0, keychain: 1, card_holder: 2 } as Record<string, number>)[c] ?? 3;
+  // ordre de la gamme (code stable du catalogue), puis par catégorie
+  const ORDRE_CODES = ["pack-artisan", "carte-nfc-pro", "pack-lancement", "carte-nfc-essentiel", "carte-qr", "porte-cle-nfc", "presentoir-avis"];
+  const ordre = (s: { code: string | null; category: string }) => {
+    const i = s.code ? ORDRE_CODES.indexOf(s.code) : -1;
+    return i >= 0 ? i : 10 + (({ nfc: 0, keychain: 1, card_holder: 2, pack: 3 } as Record<string, number>)[s.category] ?? 5);
+  };
 
   return (
     <main className="min-h-screen bg-muted/40">
@@ -126,10 +132,12 @@ export default async function PublicShopPage({ params, searchParams }: {
           slug={business.slug}
           initialProductId={prefill.p}
           offers={offers}
-          products={[...services].sort((a, b) => ordre(a.category) - ordre(b.category) || Number(b.withNfc) - Number(a.withNfc)).map((s) => ({
+          products={[...services].sort((a, b) => ordre(a) - ordre(b)).map((s) => ({
             id: s.id, name: s.name, description: s.description, category: s.category, with_nfc: s.withNfc,
             price_cents: s.priceCents, compare_at_cents: s.compareAtCents, lead_days: Math.max(1, Math.round(s.durationMinutes / 1440)),
-            image_url: s.imageUrl,
+            image_url: s.imageUrl, price_tiers: s.priceTiers, couleurs_max: s.couleursMax, surface_imposee: s.surfaceImposee,
+            logo_client: s.logoClient, noms_multiples: s.nomsMultiples,
+            pack_contents: (s.packContents as Product["pack_contents"]) ?? null,
             addons: s.addons.map((a) => ({ id: a.id, name: a.name, price_cents: a.priceCents })),
           }))}
           stripeConnected={business.stripeConnected}

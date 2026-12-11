@@ -3,7 +3,7 @@ import * as React from "react";
 import { Input, Label } from "@/components/ui";
 import { track } from "@/lib/track";
 import {
-  FORMATS, FORMES, MODELES, PASTILLES, PICTOS, POLICES, VUES, VUE_LABEL, applyModele, couleurs, legibilite,
+  FORMATS, FORMES, MODELES, PASTILLES, PICTOS, POLICES, SUPPLEMENT_CARBONE, SURFACES, VUES, VUE_LABEL, applyModele, couleurs, legibilite,
   libraryPhotos, lignesImprimees, vignetteModele, type NfcConfig, type Vue,
 } from "@/lib/nfc-catalog";
 import { COULEURS, FINITIONS, pastilleCss, type Finition } from "@/lib/nfc-couleurs";
@@ -171,7 +171,40 @@ function Couleurs({ valeur, onChange }: { valeur: string; onChange: (id: string)
 
 /* ───────────── configurateur ───────────── */
 
-export function NfcConfigurator({ value, onChange }: { value: NfcConfig; onChange: (c: NfcConfig) => void }) {
+export type OptionsProduit = { surfaceImposee?: string | null; unicolore?: boolean; logoClient?: boolean };
+
+function Logo({ value, onChange }: { value?: string; onChange: (id: string | undefined) => void }) {
+  const [etat, setEtat] = React.useState<string | null>(null);
+  const [apercu, setApercu] = React.useState<string | null>(null);
+  async function envoyer(f: File) {
+    setEtat("Envoi…");
+    const fd = new FormData(); fd.append("fichier", f);
+    const r = await fetch("/api/upload", { method: "POST", body: fd });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { setEtat(j.error ?? "Envoi impossible"); return; }
+    setApercu(URL.createObjectURL(f)); setEtat(null); onChange(j.id);
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {value && apercu ? (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={apercu} alt="Ton logo" className="h-14 w-14 rounded border bg-white object-contain p-1" />
+          <button type="button" className="text-xs underline" onClick={() => { onChange(undefined); setApercu(null); }}>Retirer le logo</button>
+        </>
+      ) : (
+        <label className="cursor-pointer rounded-md border border-dashed px-4 py-3 text-sm hover:bg-accent">
+          Choisir mon logo (PNG, JPG, SVG)
+          <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="hidden"
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) envoyer(f); }} />
+        </label>
+      )}
+      <span className="text-xs text-muted-foreground">{etat ?? "Ton logo est gravé à la place du pictogramme. On t'envoie la photo avant l'impression."}</span>
+    </div>
+  );
+}
+
+export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcConfig; onChange: (c: NfcConfig) => void; options?: OptionsProduit }) {
   const set = <K extends keyof NfcConfig>(k: K, v: NfcConfig[K]) => onChange({ ...value, [k]: v });
   const problemes = legibilite(value);
   const n = lignesImprimees(value);
@@ -232,7 +265,13 @@ export function NfcConfigurator({ value, onChange }: { value: NfcConfig; onChang
           </Grille>
         </Section>
 
-        <Section titre="4. Pictogramme">
+        {options.logoClient && (
+          <Section titre="Ton logo">
+            <Logo value={value.logoId} onChange={(id) => set("logoId", id)} />
+          </Section>
+        )}
+
+        {!value.logoId && <Section titre="4. Pictogramme">
           <Grille cols="grid-cols-4 sm:grid-cols-6">
             {Object.entries(PICTOS).map(([k, nom]) => (
               <Choix key={k} actif={value.picto === k} title={nom} onClick={() => { set("picto", k); track("picto", { detail: k }); }}>
@@ -246,14 +285,16 @@ export function NfcConfigurator({ value, onChange }: { value: NfcConfig; onChang
               </Choix>
             ))}
           </Grille>
-        </Section>
+        </Section>}
 
         <Section titre="5. Couleurs">
           <div className="grid gap-4 sm:grid-cols-2">
-            <div><p className="mb-1 text-xs font-medium">Fond — {fond.nom}</p>
+            <div><p className="mb-1 text-xs font-medium">{value.unicolore ? "Couleur unique" : "Fond"} — {fond.nom}</p>
               <Couleurs valeur={value.fond} onChange={(id) => { set("fond", id); track("couleur", { detail: id }); }} /></div>
-            <div><p className="mb-1 text-xs font-medium">Texte et décor — {accent.nom}</p>
-              <Couleurs valeur={value.accent} onChange={(id) => { set("accent", id); track("couleur", { detail: id }); }} /></div>
+            {!value.unicolore && (
+              <div><p className="mb-1 text-xs font-medium">Texte et décor — {accent.nom}</p>
+                <Couleurs valeur={value.accent} onChange={(id) => { set("accent", id); track("couleur", { detail: id }); }} /></div>
+            )}
           </div>
         </Section>
 
@@ -283,6 +324,22 @@ export function NfcConfigurator({ value, onChange }: { value: NfcConfig; onChang
             )}
           </div>
         </Section>
+
+        {!options.surfaceImposee && (
+          <Section titre="7. Surface">
+            <div className="grid gap-2 sm:grid-cols-3">
+              {(Object.keys(SURFACES) as (keyof typeof SURFACES)[])
+                .filter((k) => k !== "carbone" || value.objet === "carte")
+                .map((k) => (
+                  <button key={k} type="button" onClick={() => set("surface", k)}
+                    className={`rounded-md border p-3 text-left text-xs transition-colors hover:bg-accent ${value.surface === k ? "border-primary ring-2 ring-primary" : ""}`}>
+                    <span className="block text-sm font-semibold">{SURFACES[k].nom}{k === "carbone" ? ` +${formatCents(SUPPLEMENT_CARBONE)}` : ""}</span>
+                    <span className="text-muted-foreground">{SURFACES[k].detail}</span>
+                  </button>
+                ))}
+            </div>
+          </Section>
+        )}
 
         {problemes.length > 0 && (
           <ul className="space-y-1 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">

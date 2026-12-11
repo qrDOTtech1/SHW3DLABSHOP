@@ -26,6 +26,7 @@ export const serviceSchema = z.object({
   rebook_after_days: z.coerce.number().int().min(0).max(365), // 0 = disabled
   image_url: z.string().url("URL d'image invalide").optional().or(z.literal("")),
   with_nfc: z.coerce.boolean(),
+  paliers: z.string().max(200).optional().or(z.literal("")),
   compare_at_euros: z.coerce.number().min(0).max(100_000).optional().or(z.literal("")),
   is_active: z.coerce.boolean(),
 }).refine((s) => s.deposit_type !== "percent" || s.deposit_value <= 100, {

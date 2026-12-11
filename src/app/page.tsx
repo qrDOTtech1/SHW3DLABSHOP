@@ -11,6 +11,7 @@ import { MODELES, productImage, vignetteModele } from "@/lib/nfc-catalog";
 export const dynamic = "force-dynamic";
 
 const ORDRE: Record<string, number> = { nfc: 0, keychain: 1, card_holder: 2 };
+const ORDRE_CODES = ["pack-artisan", "carte-nfc-pro", "pack-lancement", "carte-nfc-essentiel", "carte-qr", "porte-cle-nfc", "presentoir-avis"];
 
 export default async function Home() {
   const shopSlug = process.env.SHOP_SLUG?.trim() || "shw-3dlab";
@@ -18,11 +19,15 @@ export default async function Home() {
     db.service.findMany({
       where: { isActive: true, business: { slug: shopSlug } }, take: 24,
       select: { id: true, name: true, description: true, category: true, priceCents: true, compareAtCents: true,
-        imageUrl: true, withNfc: true },
+        imageUrl: true, withNfc: true, code: true },
     }),
     db.offer.findMany({ where: { isActive: true, business: { slug: shopSlug } }, orderBy: { sortOrder: "asc" }, select: { id: true, label: true } }),
   ]);
-  const tries = [...products].sort((a, b) => (ORDRE[a.category] ?? 9) - (ORDRE[b.category] ?? 9) || Number(b.withNfc) - Number(a.withNfc));
+  const rang = (p: { code: string | null; category: string }) => {
+    const i = p.code ? ORDRE_CODES.indexOf(p.code) : -1;
+    return i >= 0 ? i : 10 + (ORDRE[p.category] ?? 9);
+  };
+  const tries = [...products].sort((a, b) => rang(a) - rang(b));
   const aPartirDe = products.length ? Math.min(...products.map((p) => p.priceCents)) : null;
 
   return (
@@ -53,8 +58,9 @@ export default async function Home() {
               La carte de visite qu&apos;on n&apos;oublie pas.
             </h1>
             <p className="mt-4 text-lg text-muted-foreground">
-              Cartes, porte-clés et porte-cartes imprimés en 3D à ton nom. Un simple contact du téléphone ouvre ton site,
+              Cartes, porte-clés et présentoirs imprimés en 3D à ton nom. Un simple contact du téléphone ouvre ton site,
               tes avis ou ton Instagram. Tu choisis ton modèle, ta police, tes couleurs — et tu vois ton objet avant de commander.
+              <b className="text-foreground"> Sans abonnement : tu paies une fois, la carte est à toi.</b>
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="/configurateur"><Button size="lg" className="text-base">Créer ma carte NFC</Button></Link>
@@ -62,7 +68,7 @@ export default async function Home() {
             </div>
             <p className="mt-4 text-sm text-muted-foreground">
               {aPartirDe ? <>À partir de <b className="text-foreground">{formatCents(aPartirDe)}</b> · </> : null}
-              Fabriqué en France · Satisfait ou refait
+              Sans abonnement · Fabriqué en France · Satisfait ou refait
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3">

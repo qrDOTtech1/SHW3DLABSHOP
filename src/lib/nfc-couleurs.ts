@@ -16,9 +16,13 @@ export const FINITIONS: Record<Finition, { nom: string; supplement: number }> = 
   paillete: { nom: "Pailletées", supplement: 300 },
 };
 
-export type Couleur = { id: string; nom: string; hex: string; finition: Finition; degrade?: string[] };
+/** Multicolore : « degrade » (la couleur change le long du fil : arc-en-ciel, aurore…) ou « coextrusion »
+ *  (bi / tricolore : chaque côté du fil a sa couleur ; la teinte change selon l'angle de vue). */
+export type ModeMulti = "degrade" | "coextrusion";
+export type Couleur = { id: string; nom: string; hex: string; finition: Finition; degrade?: string[]; mode?: ModeMulti };
 
-const c = (id: string, nom: string, hex: string, finition: Finition, degrade?: string[]): Couleur => ({ id, nom, hex, finition, degrade });
+const c = (id: string, nom: string, hex: string, finition: Finition, degrade?: string[], mode?: ModeMulti): Couleur =>
+  ({ id, nom, hex, finition, degrade, mode });
 
 export const COULEURS: Couleur[] = [
   // unies (dont toutes les couleurs des modèles du moteur, au même code)
@@ -50,15 +54,26 @@ export const COULEURS: Couleur[] = [
   c("rouge-metal", "Rouge métallisé", "#a4161a", "soie", ["#e05b5e", "#a4161a", "#5c0b0d"]),
   c("violet-metal", "Violet métallisé", "#6a3d9a", "soie", ["#a77fd6", "#6a3d9a", "#3a1f57"]),
   c("noir-soie", "Noir soie", "#2a2a2e", "soie", ["#5a5a62", "#2a2a2e", "#0d0d0f"]),
-  // multicolores
-  c("arc-en-ciel", "Arc-en-ciel soie", "#e0569a", "multicolore", ["#ff4d4d", "#ffb84d", "#f7f34d", "#4dd96b", "#4da6ff", "#a64dff"]),
-  c("or-argent", "Bicolore or / argent", "#c9a227", "multicolore", ["#d4af37", "#c0c0c8"]),
-  c("or-argent-cuivre", "Tricolore or / argent / cuivre", "#c9a227", "multicolore", ["#d4af37", "#c0c0c8", "#b87333"]),
-  c("bleu-violet", "Bicolore bleu / violet", "#4a54c9", "multicolore", ["#2f80ed", "#8e44ad"]),
-  c("rouge-or", "Bicolore rouge / or", "#b8372d", "multicolore", ["#c0392b", "#d4af37"]),
-  c("vert-bleu", "Bicolore vert / bleu", "#1f8f8a", "multicolore", ["#27ae60", "#2f80ed"]),
-  c("aurore", "Aurore (rose / bleu / vert)", "#8a7bd6", "multicolore", ["#ff7eb3", "#7f9cf5", "#4fd1c5"]),
-  c("galaxie", "Galaxie (dégradé nuit)", "#2b1f4f", "multicolore", ["#0b0f2e", "#4b2c7a", "#1f6feb"]),
+  // multicolores : dégradés (la couleur change le long du fil)
+  c("arc-en-ciel", "Arc-en-ciel soie", "#e0569a", "multicolore", ["#ff4d4d", "#ffb84d", "#f7f34d", "#4dd96b", "#4da6ff", "#a64dff"], "degrade"),
+  c("aurore", "Aurore (rose / bleu / vert)", "#8a7bd6", "multicolore", ["#ff7eb3", "#7f9cf5", "#4fd1c5"], "degrade"),
+  c("galaxie", "Galaxie (dégradé nuit)", "#2b1f4f", "multicolore", ["#0b0f2e", "#4b2c7a", "#1f6feb"], "degrade"),
+  c("coucher-soleil", "Coucher de soleil", "#f2784b", "multicolore", ["#ffcf56", "#f2784b", "#c2185b"], "degrade"),
+  c("ocean", "Océan", "#1f8fb3", "multicolore", ["#a8e6f0", "#1f8fb3", "#1f2a6b"], "degrade"),
+  c("foret", "Forêt", "#3f7d3a", "multicolore", ["#c5e384", "#3f7d3a", "#1f3b24"], "degrade"),
+  // multicolores : bi / tricolores coextrudés (soie bi-ton, la teinte change avec l'angle)
+  c("or-argent", "Bicolore or / argent", "#c9a227", "multicolore", ["#d4af37", "#c0c0c8"], "coextrusion"),
+  c("or-cuivre", "Bicolore or / cuivre", "#c08a3e", "multicolore", ["#d4af37", "#b87333"], "coextrusion"),
+  c("rouge-or", "Bicolore rouge / or", "#b8372d", "multicolore", ["#c0392b", "#d4af37"], "coextrusion"),
+  c("noir-or", "Bicolore noir / or", "#5a4a1e", "multicolore", ["#1d1d1f", "#d4af37"], "coextrusion"),
+  c("bleu-violet", "Bicolore bleu / violet", "#4a54c9", "multicolore", ["#2f80ed", "#8e44ad"], "coextrusion"),
+  c("vert-bleu", "Bicolore vert / bleu", "#1f8f8a", "multicolore", ["#27ae60", "#2f80ed"], "coextrusion"),
+  c("rouge-bleu", "Bicolore rouge / bleu", "#7a2f6e", "multicolore", ["#d62828", "#1f6feb"], "coextrusion"),
+  c("rose-blanc", "Bicolore rose / blanc", "#f0a7c2", "multicolore", ["#f28cb1", "#f4f2ee"], "coextrusion"),
+  c("cameleon", "Caméléon violet / vert", "#5f6f7a", "multicolore", ["#6a3d9a", "#2e7d5b"], "coextrusion"),
+  c("or-argent-cuivre", "Tricolore or / argent / cuivre", "#c9a227", "multicolore", ["#d4af37", "#c0c0c8", "#b87333"], "coextrusion"),
+  c("rouge-bleu-vert", "Tricolore rouge / bleu / vert", "#5a5a5a", "multicolore", ["#d62828", "#1f6feb", "#27ae60"], "coextrusion"),
+  c("bleu-blanc-rouge", "Tricolore bleu / blanc / rouge", "#8a8aa8", "multicolore", ["#1f3fa8", "#f4f2ee", "#d62828"], "coextrusion"),
   // pailletées
   c("noir-paillete", "Noir pailleté", "#1d1d22", "paillete", ["#1d1d22", "#3a3a46", "#1d1d22"]),
   c("bleu-paillete", "Bleu nuit pailleté", "#1c2550", "paillete", ["#1c2550", "#36468f", "#1c2550"]),
@@ -93,6 +108,10 @@ export function couleurProche(hex: string): Couleur {
 /** Fond CSS d'une pastille de couleur (dégradé pour les soies, multicolores et pailletées). */
 export function pastilleCss(x: Couleur): string {
   if (!x.degrade) return x.hex;
+  if (x.finition === "multicolore" && x.mode === "coextrusion") {      // bi / tricolore : parts nettes
+    const n = x.degrade.length;
+    return `conic-gradient(${x.degrade.map((c, i) => `${c} ${(i * 360) / n}deg ${((i + 1) * 360) / n}deg`).join(", ")})`;
+  }
   return x.finition === "multicolore"
     ? `linear-gradient(135deg, ${x.degrade.join(", ")})`
     : x.finition === "paillete"

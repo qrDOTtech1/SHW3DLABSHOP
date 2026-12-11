@@ -3,27 +3,42 @@ import { db } from "@/lib/db";
 
 const JOUR = 1440;
 
-/** Catalogue de base (code stable -> produit). Un produit manquant est créé ; un produit existant n'est JAMAIS
- *  modifié (prix, textes et activation se règlent ensuite dans le back-office). */
-const CATALOGUE = [
-  { code: "carte-nfc", name: "Carte de visite NFC", category: "nfc", withNfc: true, priceCents: 2900, compareAtCents: 3900,
-    description: "Imprimée en 3D à ton nom, puce NFC intégrée : un contact du téléphone ouvre ton site, tes avis ou ton Instagram.",
-    addons: [{ name: "Puce anti-métal (pose sur support métallique)", priceCents: 300 }] },
-  { code: "carte-qr", name: "Carte de visite QR code", category: "nfc", withNfc: false, priceCents: 1500, compareAtCents: 1900,
-    description: "La même carte imprimée en 3D, avec un QR code au dos au lieu de la puce : l'essentiel, à petit prix.", addons: [] },
-  { code: "porte-cle-nfc", name: "Porte-clé NFC", category: "keychain", withNfc: true, priceCents: 1900, compareAtCents: 2500,
-    description: "Toujours sur toi : ton lien d'un simple contact. 9 formes, ton nom, ton pictogramme, tes couleurs.", addons: [] },
-  { code: "porte-cle-qr", name: "Porte-clé QR code", category: "keychain", withNfc: false, priceCents: 1200, compareAtCents: 1500,
-    description: "Le porte-clé personnalisé avec QR code : parfait à offrir ou pour toute une équipe.", addons: [] },
-  { code: "porte-cartes-nfc", name: "Porte-cartes de bureau NFC", category: "card_holder", withNfc: true, priceCents: 3400, compareAtCents: 4500,
-    description: "Sur ton comptoir ou ton bureau : tes cartes à portée de main, et ton lien d'un geste grâce à la puce.", addons: [] },
-] as const;
+/** Catalogue de base = la gamme SHW3D (code stable -> produit). Un produit manquant est créé ; un produit existant
+ *  n'est JAMAIS modifié (prix, textes et activation se règlent ensuite dans le back-office). Prix en centimes. */
+type Article = {
+  code: string; name: string; category: "nfc" | "keychain" | "card_holder" | "pack"; withNfc: boolean; priceCents: number;
+  compareAtCents?: number; description: string; priceTiers?: { min: number; unitCents: number; lot?: boolean }[];
+  couleursMax?: number; surfaceImposee?: string; logoClient?: boolean; nomsMultiples?: boolean;
+  packContents?: { objet: string; sansNfc?: boolean; quantite: number; surface?: string; libelle: string }[];
+  addons?: { name: string; priceCents: number }[];
+};
+const CATALOGUE: Article[] = [
+  { code: "carte-qr", name: "Carte QR", category: "nfc", withNfc: false, priceCents: 900, surfaceImposee: "lisse",
+    priceTiers: [{ min: 10, unitCents: 490, lot: true }, { min: 25, unitCents: 396, lot: true }],
+    description: "Pour démarrer, sans NFC : un modèle métier, 1 ou 2 couleurs, ton nom, ton métier, ton téléphone et un QR vers ton site, Instagram ou Google. Carte plate qui glisse dans un portefeuille." },
+  { code: "carte-nfc-essentiel", name: "Carte NFC Essentiel", category: "nfc", withNfc: true, priceCents: 1500, couleursMax: 1,
+    description: "Carte une couleur avec puce NFC intégrée et programmée : le téléphone ouvre ton lien d'un geste. QR de secours au dos." },
+  { code: "carte-nfc-pro", name: "Carte NFC Pro", category: "nfc", withNfc: true, priceCents: 2500, logoClient: true, nomsMultiples: true,
+    priceTiers: [{ min: 4, unitCents: 1900 }],
+    description: "Notre carte phare : 2 couleurs, modèle métier personnalisé, TON logo, NFC + QR. On t'envoie la photo avant l'impression, une retouche offerte. Équipe : 19 € la carte dès 4, un nom par carte." },
+  { code: "porte-cle-nfc", name: "Porte-clé NFC", category: "keychain", withNfc: true, priceCents: 1500,
+    description: "Le même design en porte-clé (9 formes), puce NFC, nom gravé. Toujours sur toi." },
+  { code: "presentoir-avis", name: "Présentoir NFC « Avis Google »", category: "card_holder", withNfc: true, priceCents: 2900,
+    description: "Pour le comptoir : tes cartes à portée de main, et ton client pose son téléphone pour tomber sur ta page d'avis Google (ou Instagram, ou ta prise de rendez-vous)." },
+  { code: "pack-lancement", name: "Pack Lancement", category: "pack", withNfc: true, priceCents: 3900, compareAtCents: 7400, logoClient: true,
+    packContents: [{ objet: "carte", quantite: 1, libelle: "1 carte NFC Pro" },
+      { objet: "carte", sansNfc: true, quantite: 10, surface: "lisse", libelle: "10 cartes QR assorties" }],
+    description: "L'entrée idéale : tu gardes la carte NFC sur toi et tu distribues les cartes QR, au même design." },
+  { code: "pack-artisan", name: "Pack Artisan ★", category: "pack", withNfc: true, priceCents: 6900, compareAtCents: 11800, logoClient: true,
+    packContents: [{ objet: "carte", quantite: 1, libelle: "1 carte NFC Pro" }, { objet: "porte_cle", quantite: 1, libelle: "1 porte-clé NFC" },
+      { objet: "support", quantite: 1, libelle: "1 présentoir « Avis Google »" },
+      { objet: "carte", sansNfc: true, quantite: 10, surface: "lisse", libelle: "10 cartes QR" }],
+    description: "Le meilleur « effet waouh » : carte, porte-clé et présentoir assortis, plus 10 cartes QR à distribuer." },
+];
 
 const OFFRES = [
-  { label: "−10 % dès 3 exemplaires", kind: "quantite", minQuantity: 3, discountPercent: 10, sortOrder: 0 },
-  { label: "−20 % dès 10 exemplaires", kind: "quantite", minQuantity: 10, discountPercent: 20, sortOrder: 1 },
-  { label: "Porte-clé QR offert dès 49 €", kind: "cadeau", minTotalCents: 4900, giftLabel: "Porte-clé QR personnalisé offert", sortOrder: 2 },
-] as const;
+  { label: "Porte-clé NFC offert dès 99 €", kind: "cadeau", minTotalCents: 9900, giftLabel: "Porte-clé NFC personnalisé offert", sortOrder: 0 },
+];
 
 /** Crée les produits manquants du catalogue de base (et les offres par défaut si la boutique n'en a aucune). */
 export async function ensureNfcPack(businessId: string) {
@@ -33,10 +48,12 @@ export async function ensureNfcPack(businessId: string) {
     if (existe) continue;
     const s = await db.service.create({ data: {
       businessId, code: p.code, name: p.name, category: p.category, withNfc: p.withNfc, description: p.description,
-      priceCents: p.priceCents, compareAtCents: p.compareAtCents, durationMinutes: 3 * JOUR,
+      priceCents: p.priceCents, compareAtCents: p.compareAtCents ?? null, durationMinutes: 3 * JOUR,
       depositType: "fixed", depositValue: 0, rebookAfterDays: 90,
+      priceTiers: p.priceTiers ?? undefined, couleursMax: p.couleursMax ?? 2, surfaceImposee: p.surfaceImposee ?? null,
+      logoClient: Boolean(p.logoClient), nomsMultiples: Boolean(p.nomsMultiples), packContents: p.packContents ?? undefined,
     } });
-    if (p.addons.length) {
+    if (p.addons?.length) {
       await db.serviceAddon.createMany({ data: p.addons.map((a) => ({ businessId, serviceId: s.id, name: a.name, priceCents: a.priceCents })) });
     }
     n++;

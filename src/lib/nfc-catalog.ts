@@ -58,6 +58,11 @@ export const nfcConfigSchema = z.object({
   fond: z.string().refine((k) => Boolean(couleurParId(k)), "Couleur inconnue"),
   accent: z.string().refine((k) => Boolean(couleurParId(k)), "Couleur inconnue"),
   sansNfc: z.boolean().default(false),
+  // surface : originale (relief du modèle), lisse (tout gravé, carte plate), carbone (recto contre plateau carbone)
+  surface: z.enum(["originale", "lisse", "carbone"]).default("originale"),
+  unicolore: z.boolean().default(false),               // produit « 1 couleur » : le décor prend la couleur du fond
+  noms: z.array(z.string().trim().min(1).max(40)).max(50).default([]),   // équipe : un nom par exemplaire
+  logoId: z.string().uuid().optional(),                // logo du client (carte Pro), fichier envoyé à /api/upload
 });
 export type NfcConfig = z.infer<typeof nfcConfigSchema>;
 
@@ -79,6 +84,7 @@ export function defaultConfig(objet: NfcObjet, modeleKey = "mecanique", sansNfc 
     lien: "https://shw3d.pro", police: d.police in POLICES ? d.police : "segoe_gras", picto: pictoDuModele(d),
     format: "eu", forme: d.forme && d.forme in FORMES ? d.forme : "capsule", pastille: "rond25", qr: sansNfc,
     fond: couleurProche(m.couleurs[0][1]).id, accent: couleurProche(m.couleurs[1][1]).id, sansNfc,
+    surface: "originale", unicolore: false, noms: [],
   };
 }
 
@@ -94,8 +100,16 @@ export function applyModele(cfg: NfcConfig, modeleKey: string): NfcConfig {
 }
 
 export function couleurs(cfg: NfcConfig): { fond: Couleur; accent: Couleur } {
-  return { fond: couleurParId(cfg.fond) ?? COULEURS[0], accent: couleurParId(cfg.accent) ?? COULEURS[8] };
+  const fond = couleurParId(cfg.fond) ?? COULEURS[0];
+  return { fond, accent: cfg.unicolore ? fond : couleurParId(cfg.accent) ?? COULEURS[8] };
 }
+
+export const SURFACES = {
+  originale: { nom: "Originale", detail: "Le relief du modèle : textes et décor en volume." },
+  lisse: { nom: "Lisse", detail: "Carte plate, tout gravé : glisse dans un portefeuille." },
+  carbone: { nom: "Face carbone", detail: "Recto imprimé contre le plateau carbone : finition texturée premium." },
+} as const;
+export const SUPPLEMENT_CARBONE = 300;
 
 export function dims(cfg: NfcConfig) {
   if (cfg.objet === "porte_cle") { const f = FORMES[cfg.forme]; return { w: f.largeur, h: f.hauteur }; }
@@ -134,6 +148,8 @@ export function layoutFor(cfg: NfcConfig) {
 export function legibilite(cfg: NfcConfig): string[] {
   const L = layoutFor(cfg), n = lignesImprimees(cfg), out: string[] = [];
   if (!L.nom.ok) out.push(`Le nom est trop long pour rester net : raccourcis-le ou choisis une police plus étroite.`);
+  const tropLong = cfg.noms.filter((x) => !layoutFor({ ...cfg, nom: x }).nom.ok);
+  if (tropLong.length) out.push(`Nom trop long pour rester net : ${tropLong.slice(0, 3).join(", ")}.`);
   if (n >= 2 && cfg.ligne2 && !L.l2.ok) out.push("La ligne 2 est trop longue.");
   if (n >= 3 && cfg.ligne3 && !L.l3.ok) out.push("La ligne 3 est trop longue.");
   const p = PASTILLES[cfg.pastille], { w, h } = dims(cfg);
@@ -144,7 +160,7 @@ export function legibilite(cfg: NfcConfig): string[] {
 /* ───────────── prix, résumé, export moteur ───────────── */
 
 export function supplement(cfg: NfcConfig): number {
-  return supplementCouleurs(cfg.fond, cfg.accent);
+  return supplementCouleurs(cfg.fond, cfg.unicolore ? cfg.fond : cfg.accent) + (cfg.surface === "carbone" ? SUPPLEMENT_CARBONE : 0);
 }
 
 export function summarize(cfg: NfcConfig): string {
@@ -154,14 +170,17 @@ export function summarize(cfg: NfcConfig): string {
     `${support} ${cfg.sansNfc ? "QR" : "NFC"} — modèle ${MODELES[cfg.modele].nom}`, `Nom : ${cfg.nom}`,
     n >= 2 && cfg.ligne2 && `Ligne 2 : ${cfg.ligne2}`, n >= 3 && cfg.ligne3 && `Ligne 3 : ${cfg.ligne3}`,
     cfg.lien && `Lien : ${cfg.lien}`, `Police : ${POLICES[cfg.police].nom}`, `Picto : ${PICTOS[cfg.picto]}`,
-    `Couleurs : ${fond.nom} / ${accent.nom}`, !cfg.sansNfc && `Puce : ${PASTILLES[cfg.pastille].nom}`, cfg.qr && "QR code",
+    cfg.unicolore ? `Couleur : ${fond.nom}` : `Couleurs : ${fond.nom} / ${accent.nom}`, `Surface : ${SURFACES[cfg.surface].nom}`,
+    !cfg.sansNfc && `Puce : ${PASTILLES[cfg.pastille].nom}`, cfg.qr && "QR code", cfg.logoId && "Logo du client",
+    cfg.noms.length > 0 && `Noms : ${cfg.noms.join(", ")}`,
   ].filter(Boolean).join(" · ").slice(0, 500);
 }
 
 /** Réglages au format du moteur SHW 3DLAB (cartes_nfc.reglages), relus par atelier/boutique/shw3d.py. */
 export function toEngineSettings(cfg: NfcConfig) {
   const d = MODELES[cfg.modele][cfg.objet], p = PASTILLES[cfg.pastille], { fond, accent } = couleurs(cfg);
-  const col = (x: Couleur) => ({ id: x.id, nom: x.nom, hex: x.hex, finition: x.finition, ...(x.degrade ? { degrade: x.degrade } : {}) });
+  const col = (x: Couleur) => ({ id: x.id, nom: x.nom, hex: x.hex, finition: x.finition,
+    ...(x.degrade ? { degrade: x.degrade, mode: x.mode ?? "degrade" } : {}) });
   const base: Record<string, unknown> = {
     objet: cfg.objet, modele: cfg.modele, nom: cfg.nom, ligne2: cfg.ligne2, ligne3: cfg.ligne3, lien: cfg.lien,
     police: cfg.police, police_style: cfg.police, police_defaut: d.police,
@@ -171,6 +190,11 @@ export function toEngineSettings(cfg: NfcConfig) {
     nfc_forme: p.forme, nfc_taille: p.taille, nfc_epaisseur: p.epaisseur, nfc_mode: "noyee",
     qr: cfg.qr || cfg.sansNfc ? 1 : 0, sans_nfc: cfg.sansNfc,
     couleurs_filament: { fond: col(fond), accent: col(accent) },
+    unicolore: cfg.unicolore,
+    finition: cfg.surface === "originale" ? "modele" : "grave",
+    face_plateau: cfg.surface === "carbone" && cfg.objet === "carte",
+    noms: cfg.noms,
+    ...(cfg.logoId ? { logo: "image", logo_picto: "", logo_upload: cfg.logoId } : {}),
   };
   if (cfg.objet === "porte_cle") {
     const f = FORMES[cfg.forme];
@@ -197,7 +221,7 @@ export function libraryPhotos(cfg: NfcConfig): Partial<Record<Vue, string>> | nu
   const d = defaultConfig(cfg.objet, cfg.modele, cfg.sansNfc);
   const memeDesign = d.nom === cfg.nom && d.ligne2 === cfg.ligne2 && d.ligne3 === cfg.ligne3 && d.picto === cfg.picto
     && d.police === cfg.police && (cfg.objet !== "porte_cle" || d.forme === cfg.forme) && cfg.format === "eu"
-    && cfg.qr === d.qr;
+    && cfg.surface === "originale" && !cfg.unicolore && !cfg.logoId && cfg.noms.length === 0;   // le QR est au dos : pas sur les photos
   if (!memeDesign) return null;
   const base = `/nfc-photos/${cfg.objet}-${cfg.modele}`;
   if (cfg.fond === d.fond && cfg.accent === d.accent) return Object.fromEntries(VUES.map((v) => [v, `${base}-${v}.jpg`]));
@@ -213,6 +237,7 @@ export function vignetteModele(objet: NfcObjet, modele: string): string {
 /** Image d'un produit : celle de l'atelier, sinon la photo moteur des produits configurables. */
 export function productImage(category: string, imageUrl: string | null): string | null {
   if (imageUrl) return imageUrl;
+  if (category === "pack") return "/nfc-photos/carte-mecanique-situation.jpg";
   const o = objetOf(category);
   return o ? vignetteModele(o, o === "support" ? "tech" : o === "porte_cle" ? "mecanique" : "avocat") : null;
 }

@@ -129,3 +129,32 @@ describe("offres", () => {
     expect(r.next.some((n) => n.includes("Plus que"))).toBe(true);
   });
 });
+
+describe("gamme : paliers de prix", () => {
+  it("Carte QR : 9 € l'unité, les 10 : 49 €, les 25 : 99 €", async () => {
+    const { paliers, prixUnitaire, libellePalier, prochainPalier } = await import("@/lib/prix");
+    const t = paliers([{ min: 10, unitCents: 490, lot: true }, { min: 25, unitCents: 396, lot: true }]);
+    expect(prixUnitaire(900, t, 1)).toBe(900);
+    expect(prixUnitaire(900, t, 10) * 10).toBe(4900);
+    expect(prixUnitaire(900, t, 25) * 25).toBe(9900);
+    expect(libellePalier(t[0])).toContain("les 10");
+    expect(prochainPalier(t, 7, 900)).toContain("Encore 3");
+  });
+  it("Pack Équipe : 19 € la carte NFC Pro dès 4", async () => {
+    const { paliers, prixUnitaire, libellePalier } = await import("@/lib/prix");
+    const t = paliers([{ min: 4, unitCents: 1900 }]);
+    expect(prixUnitaire(2500, t, 3)).toBe(2500);
+    expect(prixUnitaire(2500, t, 4)).toBe(1900);
+    expect(libellePalier(t[0])).toContain("dès 4");
+  });
+  it("surface, une couleur, noms d'équipe : réglages moteur", () => {
+    const c = { ...defaultConfig("carte", "avocat"), surface: "carbone" as const, unicolore: true, noms: ["Léa", "Tom"] };
+    const e = toEngineSettings(c);
+    expect(e.finition).toBe("grave");
+    expect(e.face_plateau).toBe(true);
+    expect(e.unicolore).toBe(true);
+    expect((e.couleurs_filament as { fond: { id: string }; accent: { id: string } }).accent.id).toBe(c.fond);
+    expect(e.noms).toEqual(["Léa", "Tom"]);
+    expect(supplement(c)).toBeGreaterThanOrEqual(300);
+  });
+});

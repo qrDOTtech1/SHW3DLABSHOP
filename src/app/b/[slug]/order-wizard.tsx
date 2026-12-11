@@ -7,19 +7,32 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Textare
 import { NfcConfigurator } from "@/components/nfc-configurator";
 import { defaultConfig, legibilite, objetOf, productImage, supplement, type NfcConfig } from "@/lib/nfc-catalog";
 import { applyOffers, type OfferLike } from "@/lib/offers";
+import { libellePalier, paliers, prixUnitaire, prochainPalier } from "@/lib/prix";
+import { OBJETS, type NfcObjet } from "@/lib/nfc-catalog";
 import { track } from "@/lib/track";
 
 type Addon = { id: string; name: string; price_cents: number };
 export type Product = {
   id: string; name: string; description: string | null; category: string; with_nfc: boolean;
   price_cents: number; compare_at_cents: number | null; lead_days: number; image_url: string | null; addons: Addon[];
+  price_tiers: unknown; couleurs_max: number; surface_imposee: string | null; logo_client: boolean; noms_multiples: boolean;
+  pack_contents: { objet: NfcObjet; sansNfc?: boolean; quantite: number; libelle?: string }[] | null;
 };
 
+function objetProduit(p: Product): NfcObjet | null {
+  return p.category === "pack" ? "carte" : objetOf(p.category);
+}
+
 function configPour(p: Product, avant: NfcConfig | null): NfcConfig | null {
-  const o = objetOf(p.category);
+  const o = objetProduit(p);
   if (!o) return null;
-  if (avant && avant.objet === o) return { ...avant, sansNfc: !p.with_nfc, qr: !p.with_nfc ? true : avant.qr };
-  return defaultConfig(o, avant?.modele ?? "mecanique", !p.with_nfc);
+  const base = avant && avant.objet === o ? { ...avant, qr: !p.with_nfc ? true : avant.qr }
+    : { ...defaultConfig(o, avant?.modele ?? "mecanique", !p.with_nfc), qr: o === "carte" };   // cartes NFC : QR de secours au dos
+  return {
+    ...base, sansNfc: !p.with_nfc, unicolore: p.couleurs_max <= 1,
+    surface: (p.surface_imposee as NfcConfig["surface"]) ?? (base.surface === "carbone" && o !== "carte" ? "originale" : base.surface),
+    logoId: p.logo_client ? base.logoId : undefined, noms: p.noms_multiples ? base.noms : [],
+  };
 }
 
 export function OrderWizard({ slug, products, offers, stripeConnected, policy, prefill, initialProductId }: {
@@ -37,7 +50,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
   const [delivery, setDelivery] = React.useState<"pickup" | "ship">("ship");
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const objet = product ? objetOf(product.category) : null;
+  const objet = product ? objetProduit(product) : null;
 
   React.useEffect(() => { if (product && objet) track("config_ouvert", { produit: product.id, objet }); }, [product?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -49,7 +62,9 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
 
   const addonsUnit = product ? product.addons.filter((a) => selectedAddons.includes(a.id)).reduce((s, a) => s + a.price_cents, 0) : 0;
   const supp = cfg ? supplement(cfg) : 0;
-  const unit = product ? product.price_cents + addonsUnit + supp : 0;
+  const tiers = product ? paliers(product.price_tiers) : [];
+  const unit = product ? prixUnitaire(product.price_cents, tiers, qty) + addonsUnit + supp : 0;
+  const incitationPalier = product ? prochainPalier(tiers, qty, product.price_cents) : null;
   const gross = unit * qty;
   const off = product ? applyOffers(offers, product.id, qty, gross, unit) : null;
   const total = gross - (off?.discountCents ?? 0);
@@ -96,6 +111,14 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                     <span className="text-lg font-bold">{formatCents(p.price_cents)}</span>
                     {remise > 0 && <span className="text-sm text-muted-foreground line-through">{formatCents(p.compare_at_cents!)}</span>}
                   </p>
+                  {paliers(p.price_tiers).length > 0 && (
+                    <p className="mt-1 text-xs font-semibold text-primary">{paliers(p.price_tiers).map(libellePalier).join(" · ")}</p>
+                  )}
+                  {p.pack_contents && (
+                    <ul className="mt-1 text-xs text-muted-foreground">
+                      {p.pack_contents.map((x, i) => <li key={i}>• {x.libelle ?? `${x.quantite} × ${OBJETS[x.objet]}${x.sansNfc ? " QR" : " NFC"}`}</li>)}
+                    </ul>
+                  )}
                   {p.description && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{p.description}</p>}
                 </div>
               </button>
@@ -108,7 +131,12 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
         <Card id="etape-2">
           <CardHeader><CardTitle className="text-base">2. {objet ? "Crée le tien" : "Personnalise"}</CardTitle></CardHeader>
           <CardContent className="space-y-4">
-            {objet && cfg ? <NfcConfigurator value={cfg} onChange={setCfg} />
+            {product.category === "pack" && (
+              <p className="rounded-md bg-primary/10 p-3 text-sm">Crée ton design une fois : il est décliné sur tout le pack
+                {product.pack_contents ? ` (${product.pack_contents.map((x) => x.libelle ?? `${x.quantite} × ${OBJETS[x.objet]}`).join(", ")})` : ""}.</p>
+            )}
+            {objet && cfg ? <NfcConfigurator value={cfg} onChange={setCfg}
+              options={{ surfaceImposee: product.surface_imposee, unicolore: product.couleurs_max <= 1, logoClient: product.logo_client }} />
               : <p className="text-xs text-muted-foreground">Indique ta personnalisation (texte, couleur…) à l&apos;étape suivante.</p>}
             {product.addons.length > 0 && (
               <div className="space-y-2">
@@ -142,11 +170,20 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                     onChange={(e) => setQty(Math.max(1, Math.min(500, Number(e.target.value) || 1)))} />
                   <button type="button" className="px-3 py-1.5 text-lg" onClick={() => setQty((q) => Math.min(500, q + 1))}>+</button>
                 </div>
+                {incitationPalier && <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">💡 {incitationPalier}</span>}
                 {off?.next.map((n) => (
                   <span key={n} className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">🎁 {n}</span>
                 ))}
               </div>
 
+              {product.noms_multiples && cfg && qty > 1 && (
+                <div className="space-y-1.5">
+                  <Label>Un nom par carte (optionnel, un par ligne — sinon le même nom partout)</Label>
+                  <Textarea rows={Math.min(8, qty)} placeholder={`${cfg.nom}\nPrénom Nom\n…`}
+                    value={cfg.noms.join("\n")}
+                    onChange={(e) => setCfg({ ...cfg, noms: e.target.value.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, qty) })} />
+                </div>
+              )}
               {!objet && (
                 <div className="space-y-1.5"><Label>Personnalisation (nom, texte, couleur, lien…)</Label>
                   <Textarea name="personalization" maxLength={500} placeholder="Ex. « Garage Martin » — fond noir" /></div>
@@ -175,7 +212,9 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
               </details>
 
               <div className="space-y-1 rounded-lg border bg-muted/40 p-4 text-sm">
-                <div className="flex justify-between"><span>{qty > 1 ? `${qty} × ` : ""}{product.name}</span><span>{formatCents(product.price_cents * qty)}</span></div>
+                <div className="flex justify-between"><span>{qty > 1 ? `${qty} × ` : ""}{product.name}</span>
+                  <span>{prixUnitaire(product.price_cents, tiers, qty) < product.price_cents && <span className="mr-2 text-muted-foreground line-through">{formatCents(product.price_cents * qty)}</span>}
+                    {formatCents(prixUnitaire(product.price_cents, tiers, qty) * qty)}</span></div>
                 {addonsUnit > 0 && <div className="flex justify-between text-muted-foreground"><span>Options</span><span>+{formatCents(addonsUnit * qty)}</span></div>}
                 {supp > 0 && <div className="flex justify-between text-muted-foreground"><span>Filament spécial</span><span>+{formatCents(supp * qty)}</span></div>}
                 {off && off.discountCents > 0 && <div className="flex justify-between font-medium text-emerald-600"><span>{off.offerLabel}</span><span>−{formatCents(off.discountCents)}</span></div>}
