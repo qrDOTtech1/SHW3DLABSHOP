@@ -63,7 +63,19 @@ export const nfcConfigSchema = z.object({
   unicolore: z.boolean().default(false),               // produit « 1 couleur » : le décor prend la couleur du fond
   noms: z.array(z.string().trim().min(1).max(40)).max(50).default([]),   // équipe : un nom par exemplaire
   logoId: z.string().uuid().optional(),                // logo du client (carte Pro), fichier envoyé à /api/upload
+  logoMethode: z.enum(["auto", "seuil", "transparence", "couleurs", "silhouette", "traits"]).default("auto"),
+  logoInverse: z.boolean().default(false),
 });
+
+/** Méthodes de vectorisation du moteur 3DLAB (atelier/noyau/image2d.py), expliquées au client. */
+export const METHODES_LOGO = {
+  auto: { nom: "Automatique", aide: "Le moteur choisit la méthode adaptée à ton image." },
+  transparence: { nom: "Détourage", aide: "Pour un PNG au fond transparent : on garde exactement la forme détourée." },
+  couleurs: { nom: "Couleurs", aide: "Pour un logo en couleur sur un fond uni : on sépare le logo du fond." },
+  seuil: { nom: "Noir et blanc", aide: "Pour un logo sombre sur fond clair (ou l'inverse) : le plus net sur un logo simple." },
+  silhouette: { nom: "Silhouette", aide: "Garde tout ce qui n'est pas la couleur du fond, même les teintes claires." },
+  traits: { nom: "Traits fins", aide: "Pour un dessin, une signature ou une photo de croquis avec un éclairage inégal." },
+} as const;
 export type NfcConfig = z.infer<typeof nfcConfigSchema>;
 
 function pictoDuModele(d: DefautObjet): string {
@@ -84,7 +96,7 @@ export function defaultConfig(objet: NfcObjet, modeleKey = "mecanique", sansNfc 
     lien: "https://shw3d.pro", police: d.police in POLICES ? d.police : "segoe_gras", picto: pictoDuModele(d),
     format: "eu", forme: d.forme && d.forme in FORMES ? d.forme : "capsule", pastille: "rond25", qr: sansNfc,
     fond: couleurProche(m.couleurs[0][1]).id, accent: couleurProche(m.couleurs[1][1]).id, sansNfc,
-    surface: "originale", unicolore: false, noms: [],
+    surface: "originale", unicolore: false, noms: [], logoMethode: "auto", logoInverse: false,
   };
 }
 
@@ -194,7 +206,8 @@ export function toEngineSettings(cfg: NfcConfig) {
     finition: cfg.surface === "originale" ? "modele" : "grave",
     face_plateau: cfg.surface === "carbone" && cfg.objet === "carte",
     noms: cfg.noms,
-    ...(cfg.logoId ? { logo: "image", logo_picto: "", logo_upload: cfg.logoId } : {}),
+    ...(cfg.logoId ? { logo: "image", logo_picto: "", logo_upload: cfg.logoId, logo_methode: cfg.logoMethode,
+      logo_inverser: cfg.logoInverse ? 1 : 0 } : {}),
   };
   if (cfg.objet === "porte_cle") {
     const f = FORMES[cfg.forme];

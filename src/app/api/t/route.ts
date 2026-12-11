@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { rateLimit } from "@/lib/rate-limit";
 
 const TYPES = ["vue", "produit", "config_ouvert", "modele", "police", "picto", "couleur", "zoom", "vue_photo",
-  "commande_debut", "offre_vue"] as const;
+  "commande_debut", "offre_vue", "logo_methode"] as const;
 
 const schema = z.object({
   type: z.enum(TYPES), path: z.string().max(200).optional(), produit: z.string().max(64).optional(),

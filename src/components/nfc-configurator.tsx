@@ -3,7 +3,7 @@ import * as React from "react";
 import { Input, Label } from "@/components/ui";
 import { track } from "@/lib/track";
 import {
-  FORMATS, FORMES, MODELES, PASTILLES, PICTOS, POLICES, SUPPLEMENT_CARBONE, SURFACES, VUES, VUE_LABEL, applyModele, couleurs, legibilite,
+  FORMATS, FORMES, METHODES_LOGO, MODELES, PASTILLES, PICTOS, POLICES, SUPPLEMENT_CARBONE, SURFACES, VUES, VUE_LABEL, applyModele, couleurs, legibilite,
   libraryPhotos, lignesImprimees, vignetteModele, type NfcConfig, type Vue,
 } from "@/lib/nfc-catalog";
 import { COULEURS, FINITIONS, pastilleCss, type Finition } from "@/lib/nfc-couleurs";
@@ -173,6 +173,52 @@ function Couleurs({ valeur, onChange }: { valeur: string; onChange: (id: string)
 
 export type OptionsProduit = { surfaceImposee?: string | null; unicolore?: boolean; logoClient?: boolean };
 
+const CONSEILS_LOGO = [
+  "Le mieux : un PNG au fond transparent, ou un logo sur un fond blanc uni.",
+  "Un logo simple, en une ou deux couleurs bien contrastées, rend le plus net.",
+  "Évite les dégradés, ombres et photos : le relief ne garde que des formes pleines.",
+  "Les traits très fins (moins de 0,5 mm une fois imprimé) disparaissent : grossis-les ou agrandis le logo.",
+  "Image d'au moins 500 pixels de large. Un logo flou donne des bords irréguliers.",
+  "Pas sûr ? Envoie ton logo tel quel : on vérifie la photo avant l'impression et une retouche est offerte.",
+];
+
+function AideLogo({ methode, inverse, onChange, onClose }: {
+  methode: keyof typeof METHODES_LOGO; inverse: boolean;
+  onChange: (m: keyof typeof METHODES_LOGO, inv: boolean) => void; onClose: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border bg-background p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start justify-between gap-4">
+          <p className="text-lg font-bold">Ton logo ne rend pas bien ?</p>
+          <button type="button" onClick={onClose} className="text-muted-foreground" aria-label="Fermer">✕</button>
+        </div>
+        <p className="mt-1 text-sm text-muted-foreground">Essaie une autre façon de lire ton image : la photo de ta carte se met à jour.</p>
+        <div className="mt-4 grid gap-2">
+          {(Object.keys(METHODES_LOGO) as (keyof typeof METHODES_LOGO)[]).map((k) => (
+            <button key={k} type="button" onClick={() => onChange(k, inverse)}
+              className={`rounded-md border p-3 text-left transition-colors hover:bg-accent ${methode === k ? "border-primary ring-2 ring-primary" : ""}`}>
+              <span className="block text-sm font-semibold">{METHODES_LOGO[k].nom}</span>
+              <span className="text-xs text-muted-foreground">{METHODES_LOGO[k].aide}</span>
+            </button>
+          ))}
+        </div>
+        <label className="mt-3 flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={inverse} onChange={(e) => onChange(methode, e.target.checked)} />
+          Inverser (le fond devient le motif) — utile si ton logo est clair sur fond foncé
+        </label>
+        <p className="mt-5 text-sm font-semibold">Conseils</p>
+        <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+          {CONSEILS_LOGO.map((c) => <li key={c}>{c}</li>)}
+        </ul>
+        <button type="button" onClick={onClose} className="mt-5 w-full rounded-md bg-primary py-2 text-sm font-semibold text-primary-foreground">
+          C&apos;est bon
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Logo({ value, onChange }: { value?: string; onChange: (id: string | undefined) => void }) {
   const [etat, setEtat] = React.useState<string | null>(null);
   const [apercu, setApercu] = React.useState<string | null>(null);
@@ -206,6 +252,7 @@ function Logo({ value, onChange }: { value?: string; onChange: (id: string | und
 
 export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcConfig; onChange: (c: NfcConfig) => void; options?: OptionsProduit }) {
   const set = <K extends keyof NfcConfig>(k: K, v: NfcConfig[K]) => onChange({ ...value, [k]: v });
+  const [aide, setAide] = React.useState(false);
   const problemes = legibilite(value);
   const n = lignesImprimees(value);
   const { fond, accent } = couleurs(value);
@@ -267,7 +314,17 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
 
         {options.logoClient && (
           <Section titre="Ton logo">
-            <Logo value={value.logoId} onChange={(id) => set("logoId", id)} />
+            <Logo value={value.logoId} onChange={(id) => onChange({ ...value, logoId: id, logoMethode: "auto", logoInverse: false })} />
+            {value.logoId && (
+              <p className="text-xs text-muted-foreground">
+                Lecture : <b className="text-foreground">{METHODES_LOGO[value.logoMethode].nom}</b>{value.logoInverse ? ", inversée" : ""} ·{" "}
+                <button type="button" className="font-medium text-primary underline" onClick={() => setAide(true)}>Ton logo ne rend pas bien ?</button>
+              </p>
+            )}
+            {aide && (
+              <AideLogo methode={value.logoMethode} inverse={value.logoInverse} onClose={() => setAide(false)}
+                onChange={(m, inv) => { onChange({ ...value, logoMethode: m, logoInverse: inv }); track("logo_methode", { detail: m }); }} />
+            )}
           </Section>
         )}
 
