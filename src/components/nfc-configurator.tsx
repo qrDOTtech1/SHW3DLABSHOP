@@ -13,7 +13,7 @@ import type { Profil } from "@/lib/contact";
 
 /* ───────────── rendu photo exact (file de rendus de la boutique) ───────────── */
 
-type Rendu = { etat: "bibliotheque" | "attente" | "pret" | "indispo"; hash?: string };
+type Rendu = { etat: "bibliotheque" | "attente" | "pret" | "indispo"; hash?: string; dos?: boolean };
 
 function useRendu(cfg: NfcConfig, valide: boolean): Rendu {
   const [r, setR] = React.useState<Rendu>({ etat: "bibliotheque" });
@@ -28,14 +28,17 @@ function useRendu(cfg: NfcConfig, valide: boolean): Rendu {
         const j = await res.json();
         if (fini) return;
         if (!res.ok || j.status === "busy" || j.status === "failed") return setR({ etat: "indispo" });
-        if (j.status === "done") return setR({ etat: "pret", hash: j.hash });
+        if (j.status === "done") {
+          const s = await (await fetch(`/api/nfc/render/${j.hash}`, { cache: "no-store" })).json().catch(() => ({}));
+          return setR({ etat: "pret", hash: j.hash, dos: Boolean(s.dos) });
+        }
         const limite = Date.now() + 150_000;
         const sonder = async () => {
           if (fini) return;
           try {
             const s = await (await fetch(`/api/nfc/render/${j.hash}`, { cache: "no-store" })).json();
             if (fini) return;
-            if (s.status === "done") return setR({ etat: "pret", hash: j.hash });
+            if (s.status === "done") return setR({ etat: "pret", hash: j.hash, dos: Boolean(s.dos) });
             if (s.status === "failed") return setR({ etat: "indispo" });
           } catch { /* on réessaie */ }
           if (Date.now() > limite) return setR({ etat: "indispo" });
@@ -57,7 +60,7 @@ function Photos({ cfg, valide }: { cfg: NfcConfig; valide: boolean }) {
   const lib = libraryPhotos(cfg);
   const [derniere, setDerniere] = React.useState<Partial<Record<Vue, string>> | null>(null);
   const actuelles: Partial<Record<Vue, string>> | null = rendu.etat === "pret" && rendu.hash
-    ? Object.fromEntries(VUES.map((v) => [v, `/api/nfc/render/${rendu.hash}/${v}`])) : lib;
+    ? Object.fromEntries(VUES.filter((v) => v !== "dos" || rendu.dos).map((v) => [v, `/api/nfc/render/${rendu.hash}/${v}`])) : lib;
   React.useEffect(() => { if (actuelles) setDerniere(actuelles); }, [JSON.stringify(actuelles)]); // eslint-disable-line react-hooks/exhaustive-deps
   // pendant le calcul : on garde la dernière photo affichée (sinon celle du modèle)
   const photos = actuelles ?? derniere ?? { trois_quarts: vignetteModele(cfg.objet, cfg.modele), face: vignetteModele(cfg.objet, cfg.modele).replace("trois_quarts", "face") };

@@ -21,7 +21,8 @@ from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
 OBJETS = ("carte", "porte_cle", "support")
-VUES = ("trois_quarts", "face", "dessus", "detail", "situation")
+VUES = ("trois_quarts", "face", "dessus", "detail", "situation", "dos")   # rendus a la demande
+VUES_BIB = ("trois_quarts", "face", "dessus", "detail", "situation")       # bibliotheque (photos du modele)
 VUES_INV = ("trois_quarts", "face")                  # couleurs inversees : les 2 vues principales suffisent
 TAILLE = (1000, 750)
 
@@ -49,7 +50,7 @@ def bibliotheque(args) -> None:
     n = 0
     for objet in ((args.objet,) if args.objet else OBJETS):
         for cle, m in mo.MODELES.items():
-            cible = [out / f"{objet}-{cle}-{v}.jpg" for v in VUES] + [out / f"{objet}-{cle}-inv-{v}.jpg" for v in VUES_INV]
+            cible = [out / f"{objet}-{cle}-{v}.jpg" for v in VUES_BIB] + [out / f"{objet}-{cle}-inv-{v}.jpg" for v in VUES_INV]
             if not args.force and all(f.exists() for f in cible):
                 continue
             ex = dict(m["exemple"])
@@ -60,7 +61,7 @@ def bibliotheque(args) -> None:
             cols = [c[1] for c in m["couleurs"]]
             t0 = time.time()
             try:
-                for v, data in photos(cn, RB, B, q, cols, VUES).items():
+                for v, data in photos(cn, RB, B, q, cols, VUES_BIB).items():
                     (out / f"{objet}-{cle}-{v}.jpg").write_bytes(data); n += 1
                 for v, data in photos(cn, RB, B, q, cols[::-1], VUES_INV).items():
                     (out / f"{objet}-{cle}-inv-{v}.jpg").write_bytes(data); n += 1

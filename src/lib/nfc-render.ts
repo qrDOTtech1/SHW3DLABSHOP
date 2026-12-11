@@ -3,10 +3,10 @@ import { createHmac } from "node:crypto";
 import { db } from "@/lib/db";
 import { toEngineSettings, type NfcConfig } from "@/lib/nfc-catalog";
 
-export const VUES = ["trois_quarts", "face", "dessus", "detail", "situation"] as const;
+export const VUES = ["trois_quarts", "face", "dessus", "detail", "situation", "dos"] as const;
 export type Vue = (typeof VUES)[number];
 export const VUE_COLUMN = {
-  trois_quarts: "photoTroisQuarts", face: "photoFace", dessus: "photoDessus", detail: "photoDetail", situation: "photoSituation",
+  trois_quarts: "photoTroisQuarts", face: "photoFace", dessus: "photoDessus", detail: "photoDetail", situation: "photoSituation", dos: "photoDos",
 } as const;
 
 /** Un rendu « working » depuis plus longtemps que ça est rendu à la file (worker arrêté en cours de route). */
@@ -25,7 +25,7 @@ function secret() {
 export function renderHash(params: Record<string, unknown>): string {
   const { _config, ...p } = params as Record<string, unknown>;
   void _config;
-  return createHmac("sha256", secret()).update(JSON.stringify(p)).digest("hex").slice(0, 40);
+  return createHmac("sha256", secret()).update(JSON.stringify({ ...p, _vues: 2 })).digest("hex").slice(0, 40);   // _vues 2 = avec la vue Dos
 }
 
 /** Met une config en file de rendu (idempotent). Renvoie l'empreinte et l'état courant. */

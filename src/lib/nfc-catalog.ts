@@ -227,10 +227,10 @@ export function toEngineSettings(cfg: NfcConfig) {
 
 /* ───────────── photos de la bibliothèque (rendues par le moteur) ───────────── */
 
-export const VUES = ["trois_quarts", "face", "dessus", "detail", "situation"] as const;
+export const VUES = ["trois_quarts", "face", "dessus", "detail", "situation", "dos"] as const;
 export type Vue = (typeof VUES)[number];
 export const VUE_LABEL: Record<Vue, string> = {
-  trois_quarts: "Trois quarts", face: "En main", dessus: "Dessus", detail: "Détail", situation: "En situation",
+  trois_quarts: "Trois quarts", face: "En main", dessus: "Dessus", detail: "Détail", situation: "En situation", dos: "Dos",
 };
 
 /** Photo de la bibliothèque si la configuration a le design du modèle (textes, police, forme… et couleurs du modèle,
