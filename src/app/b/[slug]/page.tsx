@@ -5,7 +5,7 @@ import { OrderWizard, type Product } from "./order-wizard";
 import { Logo } from "@/components/logo";
 import { FabriqueEnFrance } from "@/components/fabrique-en-france";
 import { PageView } from "@/components/page-view";
-import { Bandeau, Confiance } from "@/components/confiance";
+import { Bandeau, CommentCaMarche, Confiance } from "@/components/confiance";
 
 export default async function PublicShopPage({ params, searchParams }: {
   params: Promise<{ slug: string }>;
@@ -131,6 +131,8 @@ export default async function PublicShopPage({ params, searchParams }: {
             ))}
           </div>
         )}
+
+        <CommentCaMarche />
 
         <OrderWizard
           slug={business.slug}

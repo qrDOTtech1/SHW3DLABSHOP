@@ -36,6 +36,24 @@ export function Bandeau() {
   );
 }
 
+/** « Comment ça marche » : juste au-dessus des produits. */
+export function CommentCaMarche() {
+  return (
+    <section className="mb-8">
+      <h2 className="text-center text-xl font-bold">Comment ça marche</h2>
+      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        {ETAPES.map(([t, d], i) => (
+          <div key={t} className="rounded-lg border bg-background p-4 text-center">
+            <p className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground">{i + 1}</p>
+            <p className="mt-2 font-semibold">{t}</p>
+            <p className="text-sm text-muted-foreground">{d}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function Confiance({ compact = false }: { compact?: boolean }) {
   return (
     <section className="mt-10 space-y-10">
@@ -50,18 +68,6 @@ export function Confiance({ compact = false }: { compact?: boolean }) {
       </div>
       {!compact && (
         <>
-          <div>
-            <h2 className="text-center text-xl font-bold">Comment ça marche</h2>
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              {ETAPES.map(([t, d], i) => (
-                <div key={t} className="rounded-lg border bg-background p-4 text-center">
-                  <p className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground">{i + 1}</p>
-                  <p className="mt-2 font-semibold">{t}</p>
-                  <p className="text-sm text-muted-foreground">{d}</p>
-                </div>
-              ))}
-            </div>
-          </div>
           <div className="mx-auto max-w-3xl">
             <h2 className="text-center text-xl font-bold">Questions fréquentes</h2>
             <div className="mt-4 divide-y rounded-lg border bg-background">

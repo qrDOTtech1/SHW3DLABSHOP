@@ -5,7 +5,7 @@ import { Button } from "@/components/ui";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { PageView } from "@/components/page-view";
-import { Bandeau, Confiance } from "@/components/confiance";
+import { Bandeau, CommentCaMarche, Confiance } from "@/components/confiance";
 import { FabriqueEnFrance } from "@/components/fabrique-en-france";
 import { MODELES, productImage, vignetteModele } from "@/lib/nfc-catalog";
 
@@ -84,6 +84,8 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      <div className="mx-auto w-full max-w-6xl px-4 pt-10"><CommentCaMarche /></div>
 
       <section id="produits" className="border-b bg-muted/30">
         <div className="mx-auto max-w-6xl px-4 py-12">
