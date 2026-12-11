@@ -242,7 +242,7 @@ export function libraryPhotos(cfg: NfcConfig): Partial<Record<Vue, string>> | nu
     && cfg.surface === "originale" && !cfg.unicolore && !cfg.logoId && cfg.noms.length === 0;   // le QR est au dos : pas sur les photos
   if (!memeDesign) return null;
   const base = `/nfc-photos/${cfg.objet}-${cfg.modele}`;
-  if (cfg.fond === d.fond && cfg.accent === d.accent) return Object.fromEntries(VUES.map((v) => [v, `${base}-${v}.jpg`]));
+  if (cfg.fond === d.fond && cfg.accent === d.accent) return Object.fromEntries(VUES.filter((v) => v !== "dos").map((v) => [v, `${base}-${v}.jpg`]));
   if (cfg.fond === d.accent && cfg.accent === d.fond) return { trois_quarts: `${base}-inv-trois_quarts.jpg`, face: `${base}-inv-face.jpg` };
   return null;
 }

@@ -95,7 +95,7 @@ function Photos({ cfg, valide }: { cfg: NfcConfig; valide: boolean }) {
           Agrandir ⤢
         </span>
       </button>
-      <div className="mt-2 grid grid-cols-5 gap-1.5">
+      <div className="mt-2 grid grid-cols-6 gap-1.5">
         {vues.map((x) => (
           <button key={x} type="button" onClick={() => { setVue(x); track("vue_photo", { detail: x }); }}
             className={`overflow-hidden rounded-md border bg-white ${x === v ? "ring-2 ring-primary" : "opacity-80 hover:opacity-100"}`}
@@ -152,24 +152,31 @@ function Section({ titre, children, droite }: { titre: string; children: React.R
 function Couleurs({ valeur, onChange }: { valeur: string; onChange: (id: string) => void }) {
   const actuelle = COULEURS.find((c) => c.id === valeur);
   const [onglet, setOnglet] = React.useState<Finition>(actuelle?.finition ?? "unie");
+  const [toutes, setToutes] = React.useState(false);
+  const liste = COULEURS.filter((c) => c.finition === onglet);
+  const courantes = ["blanc", "noir", "gris-anthracite", "beige", "bleu-nuit", "bleu-roi", "vert-sapin", "rouge", "bordeaux", "orange", "jaune", "rose", "bois"];
+  const ordonnee = onglet === "unie" ? [...liste].sort((x, y) => (courantes.indexOf(x.id) + 1 || 99) - (courantes.indexOf(y.id) + 1 || 99)) : liste;
+  const visibles = toutes ? ordonnee : ordonnee.filter((c, i) => i < 12 || c.id === valeur);
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-1">
         {(Object.keys(FINITIONS) as Finition[]).map((f) => (
-          <button key={f} type="button" onClick={() => setOnglet(f)}
+          <button key={f} type="button" onClick={() => { setOnglet(f); setToutes(false); }}
             className={`rounded-full border px-2.5 py-0.5 text-[11px] ${onglet === f ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent"}`}>
             {FINITIONS[f].nom}{FINITIONS[f].supplement ? ` +${formatCents(FINITIONS[f].supplement)}` : ""}
           </button>
         ))}
       </div>
       <div className="flex flex-wrap gap-1.5">
-        {COULEURS.filter((c) => c.finition === onglet).map((c) => (
+        {visibles.map((c) => (
           <button key={c.id} type="button" onClick={() => onChange(c.id)} title={c.nom} aria-label={c.nom}
             className={`h-8 w-8 rounded-full border shadow-sm transition-transform hover:scale-110 ${valeur === c.id ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}
             style={{ background: pastilleCss(c) }} />
         ))}
       </div>
-      <p className="text-xs text-muted-foreground">{actuelle?.nom}</p>
+      {liste.length > visibles.length && (
+        <button type="button" onClick={() => setToutes(true)} className="text-xs text-muted-foreground underline">Toutes les couleurs ({liste.length})</button>
+      )}
     </div>
   );
 }
@@ -255,193 +262,215 @@ function Logo({ value, onChange }: { value?: string; onChange: (id: string | und
   );
 }
 
+/** Résumé court des choix (barre du prix). */
+export function resumeConfig(cfg: NfcConfig): string {
+  const { fond, accent } = couleurs(cfg);
+  return [MODELES[cfg.modele]?.nom.split(" · ")[0], POLICES[cfg.police]?.nom, cfg.unicolore ? fond.nom : `${fond.nom} / ${accent.nom}`,
+    cfg.contact.mode === "carte" ? "Carte de contact" : "Lien"].filter(Boolean).join(" · ");
+}
+
+const ONGLETS = [["modele", "Modèle"], ["textes", "Textes"], ["style", "Style"], ["couleurs", "Couleurs"], ["scan", "Au scan"]] as const;
+type Onglet = (typeof ONGLETS)[number][0];
+
+function Pastilles<T extends string>({ items, valeur, onChange }: { items: [T, string][]; valeur: T; onChange: (v: T) => void }) {
+  return (
+    <div className="inline-flex flex-wrap gap-1 rounded-lg bg-muted p-1">
+      {items.map(([k, l]) => (
+        <button key={k} type="button" onClick={() => onChange(k)}
+          className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${valeur === k ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>{l}</button>
+      ))}
+    </div>
+  );
+}
+
 export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcConfig; onChange: (c: NfcConfig) => void; options?: OptionsProduit }) {
   const set = <K extends keyof NfcConfig>(k: K, v: NfcConfig[K]) => onChange({ ...value, [k]: v });
   const [aide, setAide] = React.useState(false);
+  const [onglet, setOnglet] = React.useState<Onglet>("textes");
   const problemes = legibilite(value);
   const n = lignesImprimees(value);
   const { fond, accent } = couleurs(value);
   const estCle = value.objet === "porte_cle";
+  const iOnglet = ONGLETS.findIndex(([k]) => k === onglet);
+  const aller = (o: Onglet) => { setOnglet(o); track("onglet", { detail: o }); };
+  const profil = (k: keyof Profil, v: string) => onChange({ ...value, contact: { ...value.contact, profil: { ...value.contact.profil, [k]: v } as Profil } });
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_340px]" id="configurateur">
-      <div className="space-y-6">
-        <Section titre="1. Choisissez un modèle">
-          <Grille cols="grid-cols-2 sm:grid-cols-3">
-            {Object.entries(MODELES).map(([k, m]) => (
-              <button key={k} type="button"
-                onClick={() => { onChange(applyModele(value, k)); track("modele", { modele: k, objet: value.objet }); }}
-                className={`overflow-hidden rounded-md border bg-background text-left text-xs transition-colors hover:bg-accent ${value.modele === k ? "border-primary ring-2 ring-primary" : ""}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={vignetteModele(value.objet, k)} alt={m.nom} className="aspect-[4/3] w-full bg-white object-cover" loading="lazy" />
-                <span className="block p-1.5 font-medium leading-tight">{m.nom}</span>
-              </button>
-            ))}
-          </Grille>
-        </Section>
-
-        <Section titre="2. Vos textes">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label>Nom</Label>
-              <Input value={value.nom} maxLength={40} onChange={(e) => set("nom", e.target.value)} />
-            </div>
-            {n >= 2 && (
-              <div className="space-y-1.5"><Label>Ligne 2 (métier, titre…)</Label>
-                <Input value={value.ligne2} maxLength={48} onChange={(e) => set("ligne2", e.target.value)} /></div>
-            )}
-            {n >= 3 && (
-              <div className="space-y-1.5"><Label>Ligne 3 (téléphone, site…)</Label>
-                <Input value={value.ligne3} maxLength={48} onChange={(e) => set("ligne3", e.target.value)} /></div>
-            )}
-
-          </div>
-        </Section>
-
-        <Section titre="3. Police">
-          <Grille cols="grid-cols-2 sm:grid-cols-3">
-            {Object.entries(POLICES).map(([k, p]) => (
-              <Choix key={k} actif={value.police === k} title={p.nom}
-                onClick={() => { set("police", k); track("police", { detail: k }); }}>
-                <span className="flex h-7 w-full items-center justify-center rounded bg-white px-1">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/nfc-apercus/police-${k}.png`} alt={p.nom} className="max-h-6 max-w-full object-contain" loading="lazy" />
-                </span>
-                <span className="truncate text-muted-foreground">{p.nom}</span>
-              </Choix>
-            ))}
-          </Grille>
-        </Section>
-
-        {options.logoClient && (
-          <Section titre="Votre logo">
-            <Logo value={value.logoId} onChange={(id) => onChange({ ...value, logoId: id, logoMethode: "auto", logoInverse: false })} />
-            {value.logoId && (
-              <p className="text-xs text-muted-foreground">
-                Lecture : <b className="text-foreground">{METHODES_LOGO[value.logoMethode].nom}</b>{value.logoInverse ? ", inversée" : ""} ·{" "}
-                <button type="button" className="font-medium text-primary underline" onClick={() => setAide(true)}>Votre logo ne rend pas bien ?</button>
-              </p>
-            )}
-            {aide && (
-              <AideLogo methode={value.logoMethode} inverse={value.logoInverse} onClose={() => setAide(false)}
-                onChange={(m, inv) => { onChange({ ...value, logoMethode: m, logoInverse: inv }); track("logo_methode", { detail: m }); }} />
-            )}
-          </Section>
-        )}
-
-        {!value.logoId && <Section titre="4. Pictogramme">
-          <Grille cols="grid-cols-4 sm:grid-cols-6">
-            {Object.entries(PICTOS).map(([k, nom]) => (
-              <Choix key={k} actif={value.picto === k} title={nom} onClick={() => { set("picto", k); track("picto", { detail: k }); }}>
-                <span className="flex h-9 w-9 items-center justify-center rounded bg-white">
-                  {k === "aucun" ? <span className="text-lg text-neutral-400">∅</span>
-                    : k === "monogramme" ? <span className="text-sm font-black text-neutral-900">{value.nom.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "AB"}</span>
-                    // eslint-disable-next-line @next/next/no-img-element
-                    : <img src={`/nfc-apercus/picto-${k}.png`} alt={nom} className="h-7 w-7 object-contain" loading="lazy" />}
-                </span>
-                <span className="line-clamp-1 text-muted-foreground">{nom}</span>
-              </Choix>
-            ))}
-          </Grille>
-        </Section>}
-
-        <Section titre="5. Couleurs">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div><p className="mb-1 text-xs font-medium">{value.unicolore ? "Couleur unique" : "Fond"} — {fond.nom}</p>
-              <Couleurs valeur={value.fond} onChange={(id) => { set("fond", id); track("couleur", { detail: id }); }} /></div>
-            {!value.unicolore && (
-              <div><p className="mb-1 text-xs font-medium">Texte et décor — {accent.nom}</p>
-                <Couleurs valeur={value.accent} onChange={(id) => { set("accent", id); track("couleur", { detail: id }); }} /></div>
-            )}
-          </div>
-        </Section>
-
-        <Section titre={estCle ? "6. Forme" : "6. Format"}>
-          <div className="flex flex-wrap gap-2">
-            {estCle
-              ? Object.entries(FORMES).map(([k, f]) => (
-                <button key={k} type="button" onClick={() => set("forme", k)}
-                  className={`rounded-full border px-3 py-1 text-xs ${value.forme === k ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent"}`}>{f.nom}</button>))
-              : Object.entries(FORMATS).map(([k, f]) => (
-                <button key={k} type="button" onClick={() => set("format", k)}
-                  className={`rounded-full border px-3 py-1 text-xs ${value.format === k ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent"}`}>{f.nom}</button>))}
-          </div>
-          <div className="flex flex-wrap items-center gap-4 pt-1 text-sm">
-            {!value.sansNfc && (
-              <label className="flex items-center gap-2">Puce
-                <select value={value.pastille} onChange={(e) => set("pastille", e.target.value)}
-                  className="h-8 rounded-md border border-input bg-background px-2 text-xs">
-                  {Object.entries(PASTILLES).map(([k, p]) => <option key={k} value={k}>{p.nom}</option>)}
-                </select>
-              </label>
-            )}
-            {value.objet === "carte" && !value.sansNfc && (
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={value.qr} onChange={(e) => set("qr", e.target.checked)} /> Ajouter un QR code au dos
-              </label>
-            )}
-          </div>
-        </Section>
-
-        {!options.surfaceImposee && (
-          <Section titre="7. Surface">
-            <div className="grid gap-2 sm:grid-cols-3">
-              {(Object.keys(SURFACES) as (keyof typeof SURFACES)[])
-                .filter((k) => k !== "carbone" || value.objet === "carte")
-                .map((k) => (
-                  <button key={k} type="button" onClick={() => set("surface", k)}
-                    className={`rounded-md border p-3 text-left text-xs transition-colors hover:bg-accent ${value.surface === k ? "border-primary ring-2 ring-primary" : ""}`}>
-                    <span className="block text-sm font-semibold">{SURFACES[k].nom}{k === "carbone" ? ` +${formatCents(SUPPLEMENT_CARBONE)}` : ""}</span>
-                    <span className="text-muted-foreground">{SURFACES[k].detail}</span>
-                  </button>
-                ))}
-            </div>
-          </Section>
-        )}
-
-        <Section titre="Ce qui s'ouvre au scan">
-          <div className="grid gap-2 sm:grid-cols-2">
-            {([["carte", "Ma carte de contact", "Une page à votre nom avec « Ajouter aux contacts », appel, site, avis… (recommandé)"],
-               ["lien", "Un lien de mon choix", "Votre site, votre page d'avis Google, votre Instagram…"]] as const).map(([m, t, d]) => (
-              <button key={m} type="button" onClick={() => onChange({ ...value, contact: { ...value.contact, mode: m } })}
-                className={`rounded-md border p-3 text-left text-xs hover:bg-accent ${value.contact.mode === m ? "border-primary ring-2 ring-primary" : ""}`}>
-                <span className="block text-sm font-semibold">{t}</span><span className="text-muted-foreground">{d}</span>
-              </button>
-            ))}
-          </div>
-          {value.contact.mode === "lien" ? (
-            <Input type="url" value={value.lien} maxLength={300} placeholder="https://…" onChange={(e) => set("lien", e.target.value)} />
-          ) : (
-            <div className="grid gap-4 md:grid-cols-[1fr_220px]">
-              <div className="grid gap-2 sm:grid-cols-2">
-                {([["telephone", "Téléphone", "tel"], ["email", "Email", "email"], ["site", "Site web", "url"], ["adresse", "Adresse", "text"],
-                   ["avis", "Lien avis Google", "url"], ["rdv", "Prise de rendez-vous", "url"], ["instagram", "Instagram (@pseudo)", "text"],
-                   ["facebook", "Facebook", "text"], ["linkedin", "LinkedIn", "text"], ["tiktok", "TikTok", "text"]] as const).map(([k, l, t]) => (
-                  <Input key={k} type={t} placeholder={l} value={value.contact.profil[k]} maxLength={200}
-                    onChange={(e) => onChange({ ...value, contact: { ...value.contact, profil: { ...value.contact.profil, [k]: e.target.value } as Profil } })} />
-                ))}
-                <Input className="sm:col-span-2" placeholder="Petit message (optionnel)" value={value.contact.profil.message} maxLength={240}
-                  onChange={(e) => onChange({ ...value, contact: { ...value.contact, profil: { ...value.contact.profil, message: e.target.value } } })} />
-                <p className="text-xs text-muted-foreground sm:col-span-2">Le nom, le métier, le téléphone, la couleur et le logo reprennent ceux de votre carte : complétez seulement le reste.</p>
-              </div>
-              <div className="mx-auto h-[420px] w-[210px] overflow-hidden rounded-[28px] border-[6px] border-neutral-800 bg-neutral-800 shadow-xl">
-                <div className="h-full overflow-y-auto rounded-[22px] [&_*]:pointer-events-none">
-                  <CarteContact apercu p={profilEffectif(value)} vcfHref="#" />
-                </div>
-              </div>
-            </div>
-          )}
-        </Section>
-
-        {problemes.length > 0 && (
-          <ul className="space-y-1 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">
-            {problemes.map((p) => <li key={p}>⚠ {p}</li>)}
-          </ul>
-        )}
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]" id="configurateur">
+      <div className="sticky top-0 z-10 -mx-4 bg-background px-4 pb-2 lg:top-2 lg:mx-0 lg:self-start lg:px-0">
+        <Photos cfg={value} valide={problemes.length === 0} />
       </div>
 
-      <div className="lg:sticky lg:top-4 lg:self-start">
-        <Photos cfg={value} valide={problemes.length === 0} />
+      <div className="min-w-0">
+        <div className="flex gap-1 overflow-x-auto border-b [scrollbar-width:none]">
+          {ONGLETS.map(([k, l]) => (
+            <button key={k} type="button" onClick={() => aller(k)}
+              className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm transition-colors ${onglet === k ? "border-primary font-semibold" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{l}</button>
+          ))}
+        </div>
+
+        <div className="space-y-5 py-5">
+          {onglet === "modele" && (
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {Object.entries(MODELES).map(([k, m]) => (
+                <button key={k} type="button" title={m.nom}
+                  onClick={() => { onChange(applyModele(value, k)); track("modele", { modele: k, objet: value.objet }); }}
+                  className={`overflow-hidden rounded-md border bg-white text-left transition hover:opacity-100 ${value.modele === k ? "border-primary ring-2 ring-primary" : "opacity-85"}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={vignetteModele(value.objet, k)} alt={m.nom} className="aspect-[4/3] w-full object-cover" loading="lazy" />
+                  <span className="block truncate bg-background px-1.5 py-1 text-[11px]">{m.nom.split(" · ")[0]}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {onglet === "textes" && (
+            <div className="space-y-3">
+              <div className="space-y-1.5"><Label>Nom</Label>
+                <Input value={value.nom} maxLength={40} onChange={(e) => set("nom", e.target.value)} className="h-11 text-base" /></div>
+              {n >= 2 && <div className="space-y-1.5"><Label>Métier ou titre</Label>
+                <Input value={value.ligne2} maxLength={48} onChange={(e) => set("ligne2", e.target.value)} /></div>}
+              {n >= 3 && <div className="space-y-1.5"><Label>Téléphone ou site</Label>
+                <Input value={value.ligne3} maxLength={48} onChange={(e) => set("ligne3", e.target.value)} /></div>}
+            </div>
+          )}
+
+          {onglet === "style" && (
+            <>
+              <div className="space-y-2"><Label>Police</Label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {Object.entries(POLICES).map(([k, p]) => (
+                    <button key={k} type="button" title={p.nom} onClick={() => { set("police", k); track("police", { detail: k }); }}
+                      className={`flex h-10 items-center justify-center rounded-md border bg-white px-2 ${value.police === k ? "border-primary ring-2 ring-primary" : "hover:border-foreground/30"}`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={`/nfc-apercus/police-${k}.png`} alt={p.nom} className="max-h-6 max-w-full object-contain" loading="lazy" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {options.logoClient && (
+                <div className="space-y-2"><Label>Votre logo</Label>
+                  <Logo value={value.logoId} onChange={(id) => onChange({ ...value, logoId: id, logoMethode: "auto", logoInverse: false })} />
+                  {value.logoId && (
+                    <button type="button" className="text-xs font-medium text-primary underline" onClick={() => setAide(true)}>Votre logo ne rend pas bien ?</button>
+                  )}
+                  {aide && (
+                    <AideLogo methode={value.logoMethode} inverse={value.logoInverse} onClose={() => setAide(false)}
+                      onChange={(m, inv) => { onChange({ ...value, logoMethode: m, logoInverse: inv }); track("logo_methode", { detail: m }); }} />
+                  )}
+                </div>
+              )}
+
+              {!value.logoId && (
+                <div className="space-y-2"><Label>Pictogramme</Label>
+                  <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
+                    {Object.entries(PICTOS).map(([k, nom]) => (
+                      <button key={k} type="button" title={nom} aria-label={nom} onClick={() => { set("picto", k); track("picto", { detail: k }); }}
+                        className={`flex aspect-square items-center justify-center rounded-md border bg-white ${value.picto === k ? "border-primary ring-2 ring-primary" : "hover:border-foreground/30"}`}>
+                        {k === "aucun" ? <span className="text-xs text-neutral-400">Aucun</span>
+                          : k === "monogramme" ? <span className="text-sm font-black text-neutral-900">{value.nom.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "AB"}</span>
+                          // eslint-disable-next-line @next/next/no-img-element
+                          : <img src={`/nfc-apercus/picto-${k}.png`} alt="" className="h-3/5 w-3/5 object-contain" loading="lazy" />}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-2"><Label>{estCle ? "Forme" : "Format"}</Label>
+                <div>{estCle
+                  ? <Pastilles items={Object.entries(FORMES).map(([k, f]) => [k, f.nom] as [string, string])} valeur={value.forme} onChange={(k) => set("forme", k)} />
+                  : <Pastilles items={Object.entries(FORMATS).map(([k, f]) => [k, f.nom] as [string, string])} valeur={value.format} onChange={(k) => set("format", k)} />}</div>
+              </div>
+
+              {!options.surfaceImposee && (
+                <div className="space-y-2"><Label>Surface</Label>
+                  <div><Pastilles valeur={value.surface} onChange={(k) => set("surface", k)}
+                    items={(Object.keys(SURFACES) as (keyof typeof SURFACES)[]).filter((k) => k !== "carbone" || value.objet === "carte")
+                      .map((k) => [k, `${SURFACES[k].nom}${k === "carbone" ? ` +${formatCents(SUPPLEMENT_CARBONE)}` : ""}`] as [keyof typeof SURFACES, string])} /></div>
+                  <p className="text-xs text-muted-foreground">{SURFACES[value.surface].detail}</p>
+                </div>
+              )}
+
+              {!value.sansNfc && (
+                <details className="rounded-md border px-3 py-2 text-sm">
+                  <summary className="cursor-pointer text-muted-foreground">Plus d&apos;options</summary>
+                  <div className="mt-3 space-y-3">
+                    <label className="flex items-center justify-between gap-3">Puce NFC
+                      <select value={value.pastille} onChange={(e) => set("pastille", e.target.value)}
+                        className="h-8 max-w-[60%] rounded-md border border-input bg-background px-2 text-xs">
+                        {Object.entries(PASTILLES).map(([k, p]) => <option key={k} value={k}>{p.nom}</option>)}
+                      </select>
+                    </label>
+                    {value.objet === "carte" && (
+                      <label className="flex items-center gap-2">
+                        <input type="checkbox" checked={value.qr} onChange={(e) => set("qr", e.target.checked)} /> QR code au dos (pour les téléphones sans NFC)
+                      </label>
+                    )}
+                  </div>
+                </details>
+              )}
+            </>
+          )}
+
+          {onglet === "couleurs" && (
+            <>
+              <div><p className="mb-2 text-sm font-medium">{value.unicolore ? "Couleur" : "Fond"} <span className="font-normal text-muted-foreground">· {fond.nom}</span></p>
+                <Couleurs valeur={value.fond} onChange={(id) => { set("fond", id); track("couleur", { detail: id }); }} /></div>
+              {!value.unicolore && (
+                <div><p className="mb-2 text-sm font-medium">Texte et décor <span className="font-normal text-muted-foreground">· {accent.nom}</span></p>
+                  <Couleurs valeur={value.accent} onChange={(id) => { set("accent", id); track("couleur", { detail: id }); }} /></div>
+              )}
+            </>
+          )}
+
+          {onglet === "scan" && (
+            <>
+              <Pastilles valeur={value.contact.mode} onChange={(m) => onChange({ ...value, contact: { ...value.contact, mode: m } })}
+                items={[["carte", "Ma carte de contact"], ["lien", "Un lien"]]} />
+              {value.contact.mode === "lien" ? (
+                <div className="space-y-1.5"><Label>Lien ouvert au scan</Label>
+                  <Input type="url" value={value.lien} maxLength={300} placeholder="https://votre-site.fr" onChange={(e) => set("lien", e.target.value)} />
+                  <p className="text-xs text-muted-foreground">Site, page d&apos;avis Google, Instagram…</p></div>
+              ) : (
+                <div className="grid gap-5 sm:grid-cols-[1fr_190px]">
+                  <div className="space-y-2">
+                    <p className="text-xs text-muted-foreground">Nom, métier, téléphone et couleurs viennent de votre carte. Ajoutez le reste.</p>
+                    {([["email", "Email", "email"], ["site", "Site web", "url"], ["adresse", "Adresse", "text"], ["avis", "Lien avis Google", "url"],
+                       ["rdv", "Prise de rendez-vous", "url"], ["instagram", "Instagram", "text"]] as const).map(([k, l, t]) => (
+                      <Input key={k} type={t} placeholder={l} value={value.contact.profil[k]} maxLength={200} onChange={(e) => profil(k, e.target.value)} />
+                    ))}
+                    <details className="text-sm">
+                      <summary className="cursor-pointer text-muted-foreground">Autres réseaux et message</summary>
+                      <div className="mt-2 space-y-2">
+                        {([["facebook", "Facebook"], ["linkedin", "LinkedIn"], ["tiktok", "TikTok"], ["message", "Petit message"]] as const).map(([k, l]) => (
+                          <Input key={k} placeholder={l} value={value.contact.profil[k]} maxLength={240} onChange={(e) => profil(k, e.target.value)} />
+                        ))}
+                      </div>
+                    </details>
+                  </div>
+                  <div className="mx-auto h-[380px] w-[190px] overflow-hidden rounded-[26px] border-[6px] border-neutral-800 bg-neutral-800 shadow-xl">
+                    <div className="h-full overflow-y-auto rounded-[20px] [&_*]:pointer-events-none">
+                      <CarteContact apercu p={profilEffectif(value)} vcfHref="#" />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {problemes.length > 0 && (
+            <ul className="space-y-1 rounded-md bg-destructive/10 p-3 text-xs text-destructive">
+              {problemes.map((p) => <li key={p}>{p}</li>)}
+            </ul>
+          )}
+
+          {iOnglet < ONGLETS.length - 1 && (
+            <button type="button" onClick={() => aller(ONGLETS[iOnglet + 1][0])}
+              className="text-sm font-medium text-primary hover:underline">{ONGLETS[iOnglet + 1][1]} →</button>
+          )}
+        </div>
       </div>
     </div>
   );
