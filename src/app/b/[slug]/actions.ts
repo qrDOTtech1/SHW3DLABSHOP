@@ -7,7 +7,7 @@ import { sendEmail } from "@/lib/mailer";
 import { bookingConfirmationEmail, newBookingProEmail } from "@/lib/emails";
 import { headers } from "next/headers";
 import { rateLimit } from "@/lib/rate-limit";
-import { legibilite, objetOf, summarize, supplement, toEngineSettings } from "@/lib/nfc-catalog";
+import { legibilite, objetOf, profilEffectif, summarize, supplement, toEngineSettings } from "@/lib/nfc-catalog";
 import { applyOffers } from "@/lib/offers";
 import { paliers, prixUnitaire } from "@/lib/prix";
 import { creerLienCourt } from "@/lib/liens";
@@ -73,9 +73,19 @@ export async function createPublicOrder(slug: string, input: unknown) {
     const problems = legibilite(d.config);
     if (problems.length > 0) return { error: problems[0] };
     // lien court shw3d.pro/r/… : c'est lui qui est imprimé (QR) et écrit dans la puce ; la destination se change à vie
-    if (d.config.lien) {
-      try { const court = await creerLienCourt(d.config.lien); codeCourt = court.split("/r/")[1] ?? null; d.config = { ...d.config, lien: court }; }
-      catch (e) { console.error("[liens] lien court impossible", e); }
+    // la carte de contact numérique (ou le lien choisi) s'ouvre au scan ; modifiable N mois selon le produit
+    {
+      const carte = d.config.contact.mode === "carte";
+      if (!carte && !/^https?:\/\/\S+$/.test(d.config.lien)) return { error: "Indique le lien à ouvrir (https://…), ou choisis la carte de contact." };
+      const mois = service.contactMoisInclus;
+      try {
+        const court = await creerLienCourt(carte ? appUrl("/") : d.config.lien, null, {
+          mode: carte ? "carte" : "lien", profil: carte ? profilEffectif(d.config) : undefined,
+          modifiableJusquau: mois ? new Date(Date.now() + mois * 30.44 * 86400_000) : null,
+        });
+        codeCourt = court.split("/r/")[1] ?? null;
+        d.config = { ...d.config, lien: court };
+      } catch (e) { console.error("[liens] lien court impossible", e); }
     }
     const engine = {
       ...toEngineSettings(d.config),

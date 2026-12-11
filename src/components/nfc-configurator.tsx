@@ -4,10 +4,12 @@ import { Input, Label } from "@/components/ui";
 import { track } from "@/lib/track";
 import {
   FORMATS, FORMES, METHODES_LOGO, MODELES, PASTILLES, PICTOS, POLICES, SUPPLEMENT_CARBONE, SURFACES, VUES, VUE_LABEL, applyModele, couleurs, legibilite,
-  libraryPhotos, lignesImprimees, vignetteModele, type NfcConfig, type Vue,
+  libraryPhotos, lignesImprimees, profilEffectif, vignetteModele, type NfcConfig, type Vue,
 } from "@/lib/nfc-catalog";
 import { COULEURS, FINITIONS, pastilleCss, type Finition } from "@/lib/nfc-couleurs";
 import { formatCents } from "@/lib/utils";
+import { CarteContact } from "@/components/carte-contact";
+import type { Profil } from "@/lib/contact";
 
 /* ───────────── rendu photo exact (file de rendus de la boutique) ───────────── */
 
@@ -289,11 +291,7 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
               <div className="space-y-1.5"><Label>Ligne 3 (téléphone, site…)</Label>
                 <Input value={value.ligne3} maxLength={48} onChange={(e) => set("ligne3", e.target.value)} /></div>
             )}
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label>{value.sansNfc ? "Lien du QR code" : "Lien ouvert d'un simple contact du téléphone"}</Label>
-              <Input type="url" value={value.lien} maxLength={300} placeholder="https://… (site, avis Google, Instagram, vCard…)"
-                onChange={(e) => set("lien", e.target.value)} />
-            </div>
+
           </div>
         </Section>
 
@@ -397,6 +395,40 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
             </div>
           </Section>
         )}
+
+        <Section titre="Ce qui s'ouvre au scan">
+          <div className="grid gap-2 sm:grid-cols-2">
+            {([["carte", "Ma carte de contact", "Une page à ton nom avec « Ajouter aux contacts », appel, site, avis… (recommandé)"],
+               ["lien", "Un lien de mon choix", "Ton site, ta page d'avis Google, ton Instagram…"]] as const).map(([m, t, d]) => (
+              <button key={m} type="button" onClick={() => onChange({ ...value, contact: { ...value.contact, mode: m } })}
+                className={`rounded-md border p-3 text-left text-xs hover:bg-accent ${value.contact.mode === m ? "border-primary ring-2 ring-primary" : ""}`}>
+                <span className="block text-sm font-semibold">{t}</span><span className="text-muted-foreground">{d}</span>
+              </button>
+            ))}
+          </div>
+          {value.contact.mode === "lien" ? (
+            <Input type="url" value={value.lien} maxLength={300} placeholder="https://…" onChange={(e) => set("lien", e.target.value)} />
+          ) : (
+            <div className="grid gap-4 md:grid-cols-[1fr_220px]">
+              <div className="grid gap-2 sm:grid-cols-2">
+                {([["telephone", "Téléphone", "tel"], ["email", "Email", "email"], ["site", "Site web", "url"], ["adresse", "Adresse", "text"],
+                   ["avis", "Lien avis Google", "url"], ["rdv", "Prise de rendez-vous", "url"], ["instagram", "Instagram (@pseudo)", "text"],
+                   ["facebook", "Facebook", "text"], ["linkedin", "LinkedIn", "text"], ["tiktok", "TikTok", "text"]] as const).map(([k, l, t]) => (
+                  <Input key={k} type={t} placeholder={l} value={value.contact.profil[k]} maxLength={200}
+                    onChange={(e) => onChange({ ...value, contact: { ...value.contact, profil: { ...value.contact.profil, [k]: e.target.value } as Profil } })} />
+                ))}
+                <Input className="sm:col-span-2" placeholder="Petit message (optionnel)" value={value.contact.profil.message} maxLength={240}
+                  onChange={(e) => onChange({ ...value, contact: { ...value.contact, profil: { ...value.contact.profil, message: e.target.value } } })} />
+                <p className="text-xs text-muted-foreground sm:col-span-2">Le nom, le métier, le téléphone, la couleur et le logo reprennent ceux de ta carte : complète seulement le reste.</p>
+              </div>
+              <div className="mx-auto h-[420px] w-[210px] overflow-hidden rounded-[28px] border-[6px] border-neutral-800 bg-neutral-800 shadow-xl">
+                <div className="h-full overflow-y-auto rounded-[22px] [&_*]:pointer-events-none">
+                  <CarteContact apercu p={profilEffectif(value)} vcfHref="#" />
+                </div>
+              </div>
+            </div>
+          )}
+        </Section>
 
         {problemes.length > 0 && (
           <ul className="space-y-1 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">

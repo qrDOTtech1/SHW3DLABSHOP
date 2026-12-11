@@ -8,7 +8,7 @@ import { Badge, Button, Card, CardContent, CardHeader, CardTitle, StatusBadge } 
 import { PhotoPanel } from "./photo-panel";
 import { RefundButton } from "./refund-button";
 import { nfcConfigSchema } from "@/lib/nfc-catalog";
-import { changerDestination } from "../../liens/actions";
+import { changerDestination, prolongerCarte } from "../../liens/actions";
 
 /** La commande stocke le réglage moteur + la config d'origine (_config) pour ré-afficher l'aperçu. */
 function rebuildCfg(j: Record<string, unknown>) {
@@ -187,7 +187,22 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
                 <input name="url" defaultValue={l.url} className="h-8 min-w-60 flex-1 rounded-md border border-input bg-background px-2" />
                 <Button size="sm" variant="outline">Changer la destination</Button>
                 <span className="text-muted-foreground">{l.clics} scan(s)</span>
+                <span className="w-full text-muted-foreground">
+                  {l.mode === "carte" ? "Carte de contact" : "Redirection"} ·{" "}
+                  {l.modifiableJusquau ? `modifiable par le client jusqu'au ${l.modifiableJusquau.toLocaleDateString("fr-FR")}` : "fixée à la commande"}
+                  {" · "}<a href={`/r/${l.code}`} target="_blank" rel="noreferrer" className="underline">voir</a>
+                </span>
               </form>
+            ))}
+            {liens.map((l) => (
+              <div key={`p-${l.id}`} className="flex flex-wrap gap-2">
+                {[1, 12].map((m) => (
+                  <form key={m} action={prolongerCarte}>
+                    <input type="hidden" name="id" value={l.id} /><input type="hidden" name="mois" value={m} />
+                    <Button size="sm" variant="outline">Prolonger de {m} mois</Button>
+                  </form>
+                ))}
+              </div>
             ))}
           </CardContent>
         </Card>

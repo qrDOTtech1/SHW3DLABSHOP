@@ -158,3 +158,24 @@ describe("gamme : paliers de prix", () => {
     expect(supplement(c)).toBeGreaterThanOrEqual(300);
   });
 });
+
+describe("carte de contact numérique", () => {
+  it("fiche contact (vCard) : nom, métier, téléphone, réseaux", async () => {
+    const { vcard, profilSchema } = await import("@/lib/contact");
+    const v = vcard(profilSchema.parse({ nom: "Léa Martin", metier: "Coiffeuse", telephone: "06 12 34 56 78", instagram: "@lea", site: "https://lea.fr" }));
+    expect(v).toContain("BEGIN:VCARD");
+    expect(v).toContain("N:Martin;Léa;;;");
+    expect(v).toContain("TEL;TYPE=CELL,VOICE:0612345678");
+    expect(v).toContain("https://instagram.com/lea");
+    expect(v.trim().endsWith("END:VCARD")).toBe(true);
+  });
+  it("les champs vides reprennent les textes et la couleur de la carte", async () => {
+    const { profilEffectif } = await import("@/lib/nfc-catalog");
+    const cfg = { ...defaultConfig("carte", "avocat"), ligne3: "04 78 00 00 00" };
+    const p = profilEffectif(cfg);
+    expect(p.nom).toBe(cfg.nom);
+    expect(p.metier).toBe(cfg.ligne2);
+    expect(p.telephone).toBe("04 78 00 00 00");
+    expect(p.couleur).toMatch(/^#[0-9a-f]{6}$/i);
+  });
+});

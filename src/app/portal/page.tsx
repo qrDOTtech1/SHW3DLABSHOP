@@ -5,6 +5,9 @@ import { formatCents, formatDateTime } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, StatusBadge } from "@/components/ui";
 import { portalSignOut, setPortalConsent } from "./actions";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { CarteContactForm } from "./carte-contact-form";
+import { profilSchema } from "@/lib/contact";
+import { formatEuros } from "@/lib/utils";
 
 function loyaltyLabel(completed: number, isVip: boolean) {
   if (isVip) return { label: "Client VIP ⭐", variant: "success" };
@@ -48,6 +51,10 @@ export default async function PortalPage() {
   ]);
 
   const tz = settings?.timezone ?? "Europe/Paris";
+  const cartes = await db.shortLink.findMany({
+    where: { bookingId: { in: bookings.map((b) => b.id) } }, orderBy: { createdAt: "desc" },
+  });
+  const tarif = (bookingId: string | null) => bookings.find((b) => b.id === bookingId)?.service.contactAbonnementCents ?? null;
   const upcoming = bookings.filter((b) => ["pending", "confirmed"].includes(b.status));
   const past = bookings.filter((b) => !["pending", "confirmed"].includes(b.status));
   const completedCount = bookings.filter((b) => b.status === "completed").length;
@@ -138,6 +145,39 @@ export default async function PortalPage() {
                   </figure>
                 ))}
               </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {cartes.length > 0 && (
+          <Card>
+            <CardHeader><CardTitle>Mes cartes de contact</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              {cartes.map((c) => {
+                const modifiable = c.modifiableJusquau && c.modifiableJusquau > now;
+                const p = profilSchema.safeParse(c.profil);
+                return (
+                  <div key={c.id} className="space-y-2 rounded-md border p-3 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <a href={`/r/${c.code}`} target="_blank" rel="noreferrer" className="font-medium underline">shw3d.pro/r/{c.code}</a>
+                      <span className="text-xs text-muted-foreground">{c.clics} scan(s)</span>
+                    </div>
+                    {modifiable ? (
+                      <>
+                        <p className="text-xs text-muted-foreground">Modifiable jusqu&apos;au {formatDateTime(c.modifiableJusquau!.toISOString(), tz)}</p>
+                        <CarteContactForm id={c.id} mode={c.mode} url={c.url} profil={p.success ? p.data : profilSchema.parse({})} />
+                      </>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        Ta carte reste en ligne et fonctionne toujours.{" "}
+                        {c.modifiableJusquau
+                          ? <>Pour la modifier à nouveau et suivre les scans : {tarif(c.bookingId) ? `${formatEuros(tarif(c.bookingId)!)}/mois` : "option de suivi"}, sans engagement — réponds à l&apos;email de ta commande ou écris-nous.</>
+                          : <>Elle a été réglée à la commande ; pour un changement, réponds à l&apos;email de ta commande.</>}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
             </CardContent>
           </Card>
         )}

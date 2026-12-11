@@ -16,7 +16,7 @@ export type Product = {
   id: string; name: string; description: string | null; category: string; with_nfc: boolean;
   price_cents: number; compare_at_cents: number | null; lead_days: number; image_url: string | null; addons: Addon[];
   price_tiers: unknown; couleurs_max: number; surface_imposee: string | null; logo_client: boolean; noms_multiples: boolean;
-  sans_abonnement?: boolean;
+  sans_abonnement?: boolean; contact_mois?: number | null; contact_abonnement?: number | null;
   pack_contents: { objet: NfcObjet; sansNfc?: boolean; quantite: number; libelle?: string }[] | null;
 };
 
@@ -113,6 +113,11 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                     {remise > 0 && <span className="text-sm text-muted-foreground line-through">{formatCents(p.compare_at_cents!)}</span>}
                   </p>
                   {p.sans_abonnement && <p className="mt-1 text-xs font-medium text-emerald-600">Sans abonnement</p>}
+                  {p.contact_mois ? (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Carte de contact modifiable : {p.contact_mois} mois offerts{p.contact_abonnement ? `, puis ${formatEuros(p.contact_abonnement)}/mois sans engagement` : ""}
+                    </p>
+                  ) : null}
                   {paliers(p.price_tiers).length > 0 && (
                     <p className="mt-1 text-xs font-semibold text-primary">{paliers(p.price_tiers).map(libellePalier).join(" · ")}</p>
                   )}

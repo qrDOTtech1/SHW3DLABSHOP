@@ -47,7 +47,7 @@ export default async function ServicesPage() {
                   price_cents: s.priceCents, duration_minutes: s.durationMinutes,
                   deposit_required: s.depositRequired, deposit_type: s.depositType,
                   deposit_value: s.depositValue, is_active: s.isActive,
-                  rebook_after_days: s.rebookAfterDays, image_url: s.imageUrl, with_nfc: s.withNfc, compare_at_cents: s.compareAtCents, sans_abonnement: s.sansAbonnement,
+                  rebook_after_days: s.rebookAfterDays, image_url: s.imageUrl, with_nfc: s.withNfc, compare_at_cents: s.compareAtCents, sans_abonnement: s.sansAbonnement, contact_mois: s.contactMoisInclus, contact_abonnement: s.contactAbonnementCents,
                   paliers: Array.isArray(s.priceTiers) ? (s.priceTiers as { min: number; unitCents: number; lot?: boolean }[])
                     .map((t) => `${t.min}=${(t.unitCents / 100).toFixed(2).replace(".", ",")}${t.lot ? " lot" : ""}`).join(", ") : "",
                 }} />

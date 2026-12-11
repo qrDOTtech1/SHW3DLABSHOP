@@ -17,3 +17,16 @@ export async function changerDestination(fd: FormData) {
   await db.shortLink.update({ where: { id }, data: { url } });
   if (l.bookingId) revalidatePath(`/dashboard/bookings/${l.bookingId}`);
 }
+
+/** Prolonge la période où le client peut modifier sa carte de contact (abonnement payé à part). */
+export async function prolongerCarte(fd: FormData) {
+  const ctx = await requireBusiness();
+  const id = String(fd.get("id")), mois = Math.max(1, Math.min(36, Number(fd.get("mois")) || 1));
+  const l = await db.shortLink.findUnique({ where: { id } });
+  if (!l?.bookingId) return;
+  const b = await db.booking.findFirst({ where: { id: l.bookingId, businessId: ctx.business.id }, select: { id: true } });
+  if (!b) return;
+  const depart = l.modifiableJusquau && l.modifiableJusquau > new Date() ? l.modifiableJusquau : new Date();
+  await db.shortLink.update({ where: { id }, data: { modifiableJusquau: new Date(depart.getTime() + mois * 30.44 * 86400_000) } });
+  revalidatePath(`/dashboard/bookings/${l.bookingId}`);
+}

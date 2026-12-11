@@ -253,6 +253,10 @@ model Service {
   // « Sans abonnement » n'est affiché QUE sur les produits qui le sont vraiment (les formules NFC avec gestion du
   // lien / suivi pourront avoir un abonnement)
   sansAbonnement   Boolean  @default(false) @map("sans_abonnement")
+  // carte de contact numérique (page ouverte au scan) : mois de modification inclus (null = fixée à la commande),
+  // puis option mensuelle (centimes) pour continuer à la modifier et voir les scans
+  contactMoisInclus      Int? @map("contact_mois_inclus")
+  contactAbonnementCents Int? @map("contact_abonnement_cents")
   code             String?
   createdAt        DateTime @default(now()) @map("created_at")
 
@@ -610,6 +614,11 @@ model ShortLink {
   id        String   @id @default(uuid())
   code      String   @unique
   url       String
+  /// "lien" = redirection vers url ; "carte" = carte de contact numérique (profil) avec « Ajouter aux contacts »
+  mode      String   @default("lien")
+  profil    Json?
+  /// jusqu'à quand le client peut modifier sa carte (null = jamais : fixée à la commande)
+  modifiableJusquau DateTime? @map("modifiable_jusquau")
   bookingId String?  @map("booking_id")
   clics     Int      @default(0)
   createdAt DateTime @default(now()) @map("created_at")

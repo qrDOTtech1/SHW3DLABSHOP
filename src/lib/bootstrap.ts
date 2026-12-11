@@ -9,6 +9,7 @@ type Article = {
   code: string; name: string; category: "nfc" | "keychain" | "card_holder" | "pack"; withNfc: boolean; priceCents: number;
   compareAtCents?: number; description: string; priceTiers?: { min: number; unitCents: number; lot?: boolean }[];
   couleursMax?: number; surfaceImposee?: string; logoClient?: boolean; nomsMultiples?: boolean; sansAbonnement?: boolean;
+  contactMoisInclus?: number; contactAbonnementCents?: number;
   packContents?: { objet: string; sansNfc?: boolean; quantite: number; surface?: string; libelle: string }[];
   addons?: { name: string; priceCents: number }[];
 };
@@ -18,18 +19,18 @@ const CATALOGUE: Article[] = [
     description: "Pour démarrer, sans NFC : un modèle métier, 1 ou 2 couleurs, ton nom, ton métier, ton téléphone et un QR vers ton site, Instagram ou Google. Carte plate qui glisse dans un portefeuille." },
   { code: "carte-nfc-essentiel", name: "Carte NFC Essentiel", category: "nfc", withNfc: true, priceCents: 1500, couleursMax: 1, sansAbonnement: true,
     description: "Carte une couleur avec puce NFC intégrée et programmée : le téléphone ouvre ton lien d'un geste. QR de secours au dos." },
-  { code: "carte-nfc-pro", name: "Carte NFC Pro", category: "nfc", withNfc: true, priceCents: 2500, logoClient: true, nomsMultiples: true,
+  { code: "carte-nfc-pro", contactMoisInclus: 3, contactAbonnementCents: 290, name: "Carte NFC Pro", category: "nfc", withNfc: true, priceCents: 2500, logoClient: true, nomsMultiples: true,
     priceTiers: [{ min: 4, unitCents: 1900 }],
     description: "Notre carte phare : 2 couleurs, modèle métier personnalisé, TON logo, NFC + QR. On t'envoie la photo avant l'impression, une retouche offerte. Équipe : 19 € la carte dès 4, un nom par carte." },
-  { code: "porte-cle-nfc", name: "Porte-clé NFC", category: "keychain", withNfc: true, priceCents: 1500,
+  { code: "porte-cle-nfc", contactMoisInclus: 3, contactAbonnementCents: 290, name: "Porte-clé NFC", category: "keychain", withNfc: true, priceCents: 1500,
     description: "Le même design en porte-clé (9 formes), puce NFC, nom gravé. Toujours sur toi." },
-  { code: "presentoir-avis", name: "Présentoir NFC « Avis Google »", category: "card_holder", withNfc: true, priceCents: 2900,
+  { code: "presentoir-avis", contactMoisInclus: 3, contactAbonnementCents: 290, name: "Présentoir NFC « Avis Google »", category: "card_holder", withNfc: true, priceCents: 2900,
     description: "Pour le comptoir : tes cartes à portée de main, et ton client pose son téléphone pour tomber sur ta page d'avis Google (ou Instagram, ou ta prise de rendez-vous)." },
-  { code: "pack-lancement", name: "Pack Lancement", category: "pack", withNfc: true, priceCents: 3900, compareAtCents: 7400, logoClient: true,
+  { code: "pack-lancement", contactMoisInclus: 3, contactAbonnementCents: 290, name: "Pack Lancement", category: "pack", withNfc: true, priceCents: 3900, compareAtCents: 7400, logoClient: true,
     packContents: [{ objet: "carte", quantite: 1, libelle: "1 carte NFC Pro" },
       { objet: "carte", sansNfc: true, quantite: 10, surface: "lisse", libelle: "10 cartes QR assorties" }],
     description: "L'entrée idéale : tu gardes la carte NFC sur toi et tu distribues les cartes QR, au même design." },
-  { code: "pack-artisan", name: "Pack Artisan ★", category: "pack", withNfc: true, priceCents: 6900, compareAtCents: 11800, logoClient: true,
+  { code: "pack-artisan", contactMoisInclus: 6, contactAbonnementCents: 290, name: "Pack Artisan ★", category: "pack", withNfc: true, priceCents: 6900, compareAtCents: 11800, logoClient: true,
     packContents: [{ objet: "carte", quantite: 1, libelle: "1 carte NFC Pro" }, { objet: "porte_cle", quantite: 1, libelle: "1 porte-clé NFC" },
       { objet: "support", quantite: 1, libelle: "1 présentoir « Avis Google »" },
       { objet: "carte", sansNfc: true, quantite: 10, surface: "lisse", libelle: "10 cartes QR" }],
@@ -67,6 +68,10 @@ async function alignerVersionPrecedente(businessId: string) {
   });
   // « Sans abonnement » (colonne ajoutée après coup) : posée sur les produits de la gamme concernés, s'ils ont gardé
   // leur description d'origine (donc jamais retouchés dans le back-office)
+  for (const a of CATALOGUE.filter((x) => x.contactMoisInclus)) {   // tarif de la carte de contact (colonnes ajoutées après coup)
+    await db.service.updateMany({ where: { businessId, code: a.code, description: a.description, contactMoisInclus: null },
+      data: { contactMoisInclus: a.contactMoisInclus, contactAbonnementCents: a.contactAbonnementCents ?? null } });
+  }
   for (const a of CATALOGUE.filter((x) => x.sansAbonnement)) {
     await db.service.updateMany({ where: { businessId, code: a.code, description: a.description, sansAbonnement: false }, data: { sansAbonnement: true } });
   }
@@ -89,6 +94,7 @@ export async function ensureNfcPack(businessId: string) {
       priceTiers: p.priceTiers ?? undefined, couleursMax: p.couleursMax ?? 2, surfaceImposee: p.surfaceImposee ?? null,
       logoClient: Boolean(p.logoClient), nomsMultiples: Boolean(p.nomsMultiples), packContents: p.packContents ?? undefined,
       sansAbonnement: Boolean(p.sansAbonnement),
+      contactMoisInclus: p.contactMoisInclus ?? null, contactAbonnementCents: p.contactAbonnementCents ?? null,
     } });
     if (p.addons?.length) {
       await db.serviceAddon.createMany({ data: p.addons.map((a) => ({ businessId, serviceId: s.id, name: a.name, priceCents: a.priceCents })) });

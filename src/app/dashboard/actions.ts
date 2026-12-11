@@ -38,6 +38,8 @@ export async function upsertService(_prev: ActionState, formData: FormData): Pro
     imageUrl: parsed.data.image_url || null,
     withNfc: parsed.data.with_nfc,
     sansAbonnement: parsed.data.sans_abonnement,
+    contactMoisInclus: parsed.data.contact_mois ? Number(parsed.data.contact_mois) : null,
+    contactAbonnementCents: parsed.data.contact_abonnement_euros ? Math.round(Number(parsed.data.contact_abonnement_euros) * 100) : null,
     // « 10=4,90 lot, 25=3,96 lot, 4=19 » -> [{min, unitCents, lot}]
     priceTiers: (parsed.data.paliers ?? "").split(",").map((x) => x.trim()).filter(Boolean).map((x) => {
       const m = x.match(/^(\d+)\s*=\s*([\d.,]+)\s*(lot)?$/i);

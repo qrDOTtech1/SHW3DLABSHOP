@@ -2,6 +2,7 @@ import { z } from "zod";
 import MOTEUR from "@/lib/nfc-moteur.json";            // exporté du moteur 3DLAB : tools/exporter_catalogue_moteur.py
 import NOMS_CLES from "@/lib/nfc-noms-cles.json";
 import { COULEURS, couleurParId, couleurProche, supplementCouleurs, type Couleur } from "@/lib/nfc-couleurs";
+import { contactSchema, type Profil } from "@/lib/contact";
 
 /**
  * Configurateur de cartes / porte-clés / porte-cartes NFC (ou QR seul). Tout vient du moteur SHW 3DLAB :
@@ -65,6 +66,8 @@ export const nfcConfigSchema = z.object({
   logoId: z.string().uuid().optional(),                // logo du client (carte Pro), fichier envoyé à /api/upload
   logoMethode: z.enum(["auto", "seuil", "transparence", "couleurs", "silhouette", "traits"]).default("auto"),
   logoInverse: z.boolean().default(false),
+  // ce qui s'ouvre au scan : carte de contact numérique (défaut) ou lien
+  contact: contactSchema.default({ mode: "carte", profil: {} }),
 });
 
 /** Méthodes de vectorisation du moteur 3DLAB (atelier/noyau/image2d.py), expliquées au client. */
@@ -97,6 +100,8 @@ export function defaultConfig(objet: NfcObjet, modeleKey = "mecanique", sansNfc 
     format: "eu", forme: d.forme && d.forme in FORMES ? d.forme : "capsule", pastille: "rond25", qr: sansNfc,
     fond: couleurProche(m.couleurs[0][1]).id, accent: couleurProche(m.couleurs[1][1]).id, sansNfc,
     surface: "originale", unicolore: false, noms: [], logoMethode: "auto", logoInverse: false,
+    contact: { mode: "carte", profil: { nom: "", metier: "", entreprise: "", telephone: "", email: "", site: "", adresse: "",
+      instagram: "", facebook: "", linkedin: "", tiktok: "", avis: "", rdv: "", message: "", couleur: "#ff6410" } },
   };
 }
 
@@ -253,4 +258,16 @@ export function productImage(category: string, imageUrl: string | null): string 
   if (category === "pack") return "/nfc-photos/carte-mecanique-situation.jpg";
   const o = objetOf(category);
   return o ? vignetteModele(o, o === "support" ? "tech" : o === "porte_cle" ? "mecanique" : "avocat") : null;
+}
+
+/** Carte de contact effective : les champs vides reprennent les textes, la couleur et le logo de l'objet. */
+export function profilEffectif(cfg: NfcConfig): Profil {
+  const p = cfg.contact.profil, { accent, fond } = couleurs(cfg);
+  const tel = /^[+\d][\d .\-()]{7,}$/.test(cfg.ligne3) ? cfg.ligne3 : "";
+  const teinte = accent.hex.toLowerCase() === "#f4f2ee" || accent.hex.toLowerCase() === "#ffffff" ? fond.hex : accent.hex;
+  return {
+    ...p, nom: p.nom || cfg.nom, metier: p.metier || cfg.ligne2, telephone: p.telephone || tel,
+    site: p.site || (cfg.contact.mode === "carte" && /^https?:\/\//.test(cfg.lien) && !cfg.lien.includes("shw3d.pro") ? cfg.lien : ""),
+    couleur: p.couleur && p.couleur !== "#ff6410" ? p.couleur : teinte, logoId: p.logoId ?? cfg.logoId,
+  };
 }

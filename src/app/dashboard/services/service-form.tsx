@@ -7,7 +7,7 @@ type Service = {
   id: string; name: string; description: string | null; category: string;
   price_cents: number; duration_minutes: number; deposit_required: boolean;
   deposit_type: string; deposit_value: number; is_active: boolean;
-  rebook_after_days: number | null; image_url?: string | null; with_nfc?: boolean; compare_at_cents?: number | null; paliers?: string; sans_abonnement?: boolean;
+  rebook_after_days: number | null; image_url?: string | null; with_nfc?: boolean; compare_at_cents?: number | null; paliers?: string; sans_abonnement?: boolean; contact_mois?: number | null; contact_abonnement?: number | null;
 };
 
 export function ServiceForm({ service, onDone }: { service?: Service; onDone?: () => void }) {
@@ -78,6 +78,12 @@ export function ServiceForm({ service, onDone }: { service?: Service; onDone?: (
         <Label>Paliers de prix (optionnel)</Label>
         <Input name="paliers" defaultValue={service?.paliers ?? ""} placeholder="10=4,90 lot, 25=3,96 lot   ou   4=19" />
         <p className="text-xs text-muted-foreground">quantité=prix unitaire ; « lot » affiche « les 10 : 49 € ».</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-1.5"><Label>Carte de contact : mois modifiables offerts</Label>
+          <Input name="contact_mois" type="number" min={0} max={120} defaultValue={service?.contact_mois ?? ""} placeholder="vide = fixée à la commande" /></div>
+        <div className="space-y-1.5"><Label>puis prix par mois (€)</Label>
+          <Input name="contact_abonnement_euros" type="number" min={0} step="0.01" defaultValue={service?.contact_abonnement ? service.contact_abonnement / 100 : ""} placeholder="2,90" /></div>
       </div>
       <div className="flex items-center gap-2">
         <input id={`abo-${service?.id ?? "new"}`} type="checkbox" name="sans_abonnement" defaultChecked={service?.sans_abonnement ?? false} />
