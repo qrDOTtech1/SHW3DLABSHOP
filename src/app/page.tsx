@@ -7,6 +7,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { PageView } from "@/components/page-view";
 import { Bandeau, CommentCaMarche, Confiance, FAQ } from "@/components/confiance";
 import { jsonLd, ORGANISATION } from "@/lib/seo";
+import { Difference } from "@/components/difference";
 import { METIERS } from "@/lib/metiers";
 import { FabriqueEnFrance } from "@/components/fabrique-en-france";
 import { MODELES, productImage, vignetteModele } from "@/lib/nfc-catalog";
@@ -22,7 +23,7 @@ export default async function Home() {
     db.service.findMany({
       where: { isActive: true, business: { slug: shopSlug } }, take: 24,
       select: { id: true, name: true, description: true, category: true, priceCents: true, compareAtCents: true,
-        imageUrl: true, withNfc: true, code: true },
+        imageUrl: true, withNfc: true, code: true, biTag: true },
     }),
     db.offer.findMany({ where: { isActive: true, business: { slug: shopSlug } }, orderBy: { sortOrder: "asc" }, select: { id: true, label: true } }),
   ]);
@@ -86,6 +87,8 @@ export default async function Home() {
         </div>
       </section>
 
+      <div className="mx-auto w-full max-w-6xl px-4 pt-12"><Difference biTagDispo={products.some((p) => p.biTag)}
+        biTagHref={`/boutique`} /></div>
       <div className="mx-auto w-full max-w-6xl px-4 pt-10"><CommentCaMarche /></div>
 
       <section id="produits" className="border-b bg-muted/30">

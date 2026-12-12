@@ -9,7 +9,7 @@ type Article = {
   code: string; name: string; category: "nfc" | "keychain" | "card_holder" | "pack"; withNfc: boolean; priceCents: number;
   compareAtCents?: number; description: string; priceTiers?: { min: number; unitCents: number; lot?: boolean }[];
   couleursMax?: number; surfaceImposee?: string; logoClient?: boolean; nomsMultiples?: boolean; sansAbonnement?: boolean;
-  contactMoisInclus?: number; contactAbonnementCents?: number;
+  contactMoisInclus?: number; contactAbonnementCents?: number; biTag?: boolean; inactif?: boolean;
   packContents?: { objet: string; sansNfc?: boolean; quantite: number; surface?: string; libelle: string }[];
   addons?: { name: string; priceCents: number }[];
 };
@@ -24,6 +24,12 @@ const CATALOGUE: Article[] = [
     description: "Notre carte phare : 2 couleurs, modèle métier personnalisé, VOTRE logo, NFC + QR. Nous vous envoyons la photo avant l'impression, une retouche offerte. Équipe : 19 € la carte dès 4, un nom par carte." },
   { code: "porte-cle-nfc", contactMoisInclus: 3, contactAbonnementCents: 290, name: "Porte-clé NFC", category: "keychain", withNfc: true, priceCents: 1500,
     description: "Le même design en porte-clé (9 formes), puce NFC, nom gravé. Toujours sur vous." },
+  { code: "carte-bi-tag", biTag: true, inactif: true, contactMoisInclus: 3, contactAbonnementCents: 290, logoClient: true,
+    name: "Carte Bi Tag", category: "nfc", withNfc: true, priceCents: 2900,
+    description: "Deux puces, deux liens : un côté pour enregistrer votre contact, l'autre pour laisser un avis. Une seule carte, deux gestes." },
+  { code: "porte-cle-bi-tag", biTag: true, inactif: true, contactMoisInclus: 3, contactAbonnementCents: 290,
+    name: "Porte-clé Bi Tag", category: "keychain", withNfc: true, priceCents: 2200,
+    description: "Le porte-clé à deux faces : « Mon contact » d'un côté, « Laissez un avis » de l'autre." },
   { code: "presentoir-avis", contactMoisInclus: 3, contactAbonnementCents: 290, name: "Présentoir NFC « Avis Google »", category: "card_holder", withNfc: true, priceCents: 2900,
     description: "Pour le comptoir : vos cartes à portée de main, et votre client pose son téléphone pour tomber sur votre page d'avis Google (ou Instagram, ou votre prise de rendez-vous)." },
   { code: "pack-lancement", contactMoisInclus: 3, contactAbonnementCents: 290, name: "Pack Lancement", category: "pack", withNfc: true, priceCents: 3900, compareAtCents: 7400, logoClient: true,
@@ -109,6 +115,7 @@ export async function ensureNfcPack(businessId: string) {
       logoClient: Boolean(p.logoClient), nomsMultiples: Boolean(p.nomsMultiples), packContents: p.packContents ?? undefined,
       sansAbonnement: Boolean(p.sansAbonnement),
       contactMoisInclus: p.contactMoisInclus ?? null, contactAbonnementCents: p.contactAbonnementCents ?? null,
+      biTag: Boolean(p.biTag), isActive: !p.inactif,       // inactif : à activer dans l'admin une fois validé en vrai
     } });
     if (p.addons?.length) {
       await db.serviceAddon.createMany({ data: p.addons.map((a) => ({ businessId, serviceId: s.id, name: a.name, priceCents: a.priceCents })) });

@@ -7,7 +7,7 @@ type Service = {
   id: string; name: string; description: string | null; category: string;
   price_cents: number; duration_minutes: number; deposit_required: boolean;
   deposit_type: string; deposit_value: number; is_active: boolean;
-  rebook_after_days: number | null; image_url?: string | null; with_nfc?: boolean; compare_at_cents?: number | null; paliers?: string; sans_abonnement?: boolean; contact_mois?: number | null; contact_abonnement?: number | null;
+  rebook_after_days: number | null; image_url?: string | null; with_nfc?: boolean; compare_at_cents?: number | null; paliers?: string; sans_abonnement?: boolean; bi_tag?: boolean; contact_mois?: number | null; contact_abonnement?: number | null;
 };
 
 export function ServiceForm({ service, onDone }: { service?: Service; onDone?: () => void }) {
@@ -88,6 +88,10 @@ export function ServiceForm({ service, onDone }: { service?: Service; onDone?: (
       <div className="flex items-center gap-2">
         <input id={`abo-${service?.id ?? "new"}`} type="checkbox" name="sans_abonnement" defaultChecked={service?.sans_abonnement ?? false} />
         <Label htmlFor={`abo-${service?.id ?? "new"}`}>Afficher « Sans abonnement » (seulement si ce produit n&apos;en a vraiment aucun)</Label>
+      </div>
+      <div className="flex items-center gap-2">
+        <input id={`bitag-${service?.id ?? "new"}`} type="checkbox" name="bi_tag" defaultChecked={service?.bi_tag ?? false} />
+        <Label htmlFor={`bitag-${service?.id ?? "new"}`}>Bi Tag : 2 puces, un lien par face (recto contact, verso avis)</Label>
       </div>
       <div className="flex items-center gap-2">
         <input id={`nfc-${service?.id ?? "new"}`} type="checkbox" name="with_nfc" defaultChecked={service?.with_nfc ?? true} />

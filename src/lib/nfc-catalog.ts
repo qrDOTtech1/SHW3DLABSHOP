@@ -59,6 +59,11 @@ export const nfcConfigSchema = z.object({
   fond: z.string().refine((k) => Boolean(couleurParId(k)), "Couleur inconnue"),
   accent: z.string().refine((k) => Boolean(couleurParId(k)), "Couleur inconnue"),
   sansNfc: z.boolean().default(false),
+  // gamme Bi Tag : 2 puces, un lien par face (recto = lien principal / carte de contact, verso = lienVerso)
+  biTag: z.boolean().default(false),
+  lienVerso: z.string().trim().max(300).default(""),
+  appelRecto: z.string().trim().max(40).default("Mon contact"),
+  appelVerso: z.string().trim().max(40).default("Laissez un avis"),
   // surface : originale (relief du modèle), lisse (tout gravé, carte plate), carbone (recto contre plateau carbone)
   surface: z.enum(["originale", "lisse", "carbone"]).default("originale"),
   unicolore: z.boolean().default(false),               // produit « 1 couleur » : le décor prend la couleur du fond
@@ -100,6 +105,7 @@ export function defaultConfig(objet: NfcObjet, modeleKey = "mecanique", sansNfc 
     format: "eu", forme: d.forme && d.forme in FORMES ? d.forme : "capsule", pastille: "rond25", qr: sansNfc,
     fond: couleurProche(m.couleurs[0][1]).id, accent: couleurProche(m.couleurs[1][1]).id, sansNfc,
     surface: "originale", unicolore: false, noms: [], logoMethode: "auto", logoInverse: false,
+    biTag: false, lienVerso: "", appelRecto: "Mon contact", appelVerso: "Laissez un avis",
     contact: { mode: "carte", profil: { nom: "", metier: "", entreprise: "", telephone: "", email: "", site: "", adresse: "",
       instagram: "", facebook: "", linkedin: "", tiktok: "", avis: "", rdv: "", message: "", couleur: "" } },
   };
@@ -171,6 +177,7 @@ export function legibilite(cfg: NfcConfig): string[] {
   if (n >= 3 && cfg.ligne3 && !L.l3.ok) out.push("La ligne 3 est trop longue.");
   const p = PASTILLES[cfg.pastille], { w, h } = dims(cfg);
   if (!cfg.sansNfc && p.taille + 6 > Math.min(w, h)) out.push("Puce trop grande pour cette forme : choisissez-en une plus petite.");
+  if (cfg.biTag && !/^https?:\/\/\S{3,}$/.test(cfg.lienVerso)) out.push("Indiquez le lien de la face verso (par exemple votre page d'avis Google).");
   return out;
 }
 
@@ -189,6 +196,7 @@ export function summarize(cfg: NfcConfig): string {
     cfg.lien && `Lien : ${cfg.lien}`, `Police : ${POLICES[cfg.police].nom}`, `Picto : ${PICTOS[cfg.picto]}`,
     cfg.unicolore ? `Couleur : ${fond.nom}` : `Couleurs : ${fond.nom} / ${accent.nom}`, `Surface : ${SURFACES[cfg.surface].nom}`,
     !cfg.sansNfc && `Puce : ${PASTILLES[cfg.pastille].nom}`, cfg.qr && "QR code", cfg.logoId && "Logo du client",
+    cfg.biTag && `Bi Tag : recto « ${cfg.appelRecto} », verso « ${cfg.appelVerso} » → ${cfg.lienVerso}`,
     cfg.noms.length > 0 && `Noms : ${cfg.noms.join(", ")}`,
   ].filter(Boolean).join(" · ").slice(0, 500);
 }
@@ -211,6 +219,7 @@ export function toEngineSettings(cfg: NfcConfig) {
     finition: cfg.surface === "originale" ? "modele" : "grave",
     face_plateau: cfg.surface === "carbone" && cfg.objet === "carte",
     noms: cfg.noms,
+    ...(cfg.biTag && !cfg.sansNfc ? { bi_tag: true, lien_verso: cfg.lienVerso, appel_recto: cfg.appelRecto, appel_verso: cfg.appelVerso } : {}),
     ...(cfg.logoId ? { logo: "image", logo_picto: "", logo_upload: cfg.logoId, logo_methode: cfg.logoMethode,
       logo_inverser: cfg.logoInverse ? 1 : 0 } : {}),
   };
@@ -239,7 +248,7 @@ export function libraryPhotos(cfg: NfcConfig): Partial<Record<Vue, string>> | nu
   const d = defaultConfig(cfg.objet, cfg.modele, cfg.sansNfc);
   const memeDesign = d.nom === cfg.nom && d.ligne2 === cfg.ligne2 && d.ligne3 === cfg.ligne3 && d.picto === cfg.picto
     && d.police === cfg.police && (cfg.objet !== "porte_cle" || d.forme === cfg.forme) && cfg.format === "eu"
-    && cfg.surface === "originale" && !cfg.unicolore && !cfg.logoId && cfg.noms.length === 0;   // le QR est au dos : pas sur les photos
+    && cfg.surface === "originale" && !cfg.unicolore && !cfg.logoId && cfg.noms.length === 0 && !cfg.biTag;   // le QR est au dos : pas sur les photos
   if (!memeDesign) return null;
   const base = `/nfc-photos/${cfg.objet}-${cfg.modele}`;
   if (cfg.fond === d.fond && cfg.accent === d.accent) return Object.fromEntries(VUES.filter((v) => v !== "dos").map((v) => [v, `${base}-${v}.jpg`]));

@@ -472,6 +472,20 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
 
           {onglet === "scan" && (
             <>
+              {value.biTag && (
+                <div className="space-y-2 rounded-lg border border-primary/40 p-3">
+                  <p className="text-sm font-semibold">Bi Tag : deux puces, deux liens</p>
+                  <p className="text-xs text-muted-foreground">Le recto ouvre ce que vous réglez plus bas. Le verso ouvre un second lien, le plus souvent votre page d&apos;avis Google.</p>
+                  <Input type="url" placeholder="Lien du verso : https://g.page/r/…/review" value={value.lienVerso} maxLength={300}
+                    onChange={(e) => set("lienVerso", e.target.value)} />
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1"><Label className="text-xs">Phrase du recto</Label>
+                      <Input value={value.appelRecto} maxLength={40} onChange={(e) => set("appelRecto", e.target.value)} /></div>
+                    <div className="space-y-1"><Label className="text-xs">Phrase du verso</Label>
+                      <Input value={value.appelVerso} maxLength={40} onChange={(e) => set("appelVerso", e.target.value)} /></div>
+                  </div>
+                </div>
+              )}
               <Pastilles valeur={value.contact.mode} onChange={(m) => onChange({ ...value, contact: { ...value.contact, mode: m } })}
                 items={[["carte", "Ma carte de contact"], ["lien", "Un lien"]]} />
               {value.contact.mode === "lien" ? (

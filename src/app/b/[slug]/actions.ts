@@ -54,7 +54,7 @@ export async function createPublicOrder(slug: string, input: unknown) {
   const expectedObjet = service.category === "pack" ? "carte" : objetOf(service.category);
   let configJson: (ReturnType<typeof toEngineSettings> & { _config: unknown; _renderHash: string }) | undefined;
   let personalization = d.personalization || null;
-  let codeCourt: string | null = null;
+  let codeCourt: string | null = null, codeVerso: string | null = null;
   if (expectedObjet) {
     if (!d.config) return { error: "Configurez votre carte avant de commander." };
     if (d.config.objet !== expectedObjet) return { error: "Configuration incompatible avec ce produit." };
@@ -85,6 +85,11 @@ export async function createPublicOrder(slug: string, input: unknown) {
         });
         codeCourt = court.split("/r/")[1] ?? null;
         d.config = { ...d.config, lien: court };
+        if (d.config.biTag && !d.config.sansNfc) {             // Bi Tag : la puce du verso a aussi son lien court (modifiable)
+          const verso = await creerLienCourt(d.config.lienVerso, null, { mode: "lien" });
+          codeVerso = verso.split("/r/")[1] ?? null;
+          d.config = { ...d.config, lienVerso: verso };
+        }
       } catch (e) { console.error("[liens] lien court impossible", e); }
     }
     const engine = {
@@ -198,6 +203,7 @@ export async function createPublicOrder(slug: string, input: unknown) {
   });
 
   if (codeCourt) await db.shortLink.update({ where: { code: codeCourt }, data: { bookingId: order.id } }).catch(() => null);
+  if (codeVerso) await db.shortLink.update({ where: { code: codeVerso }, data: { bookingId: order.id } }).catch(() => null);
   const trackUrl = appUrl(`/cancel/${order.publicCancelToken}`);
   await db.event.create({ data: { type: "commande", produit: service.id, modele: d.config?.modele ?? null,
     objet: d.config?.objet ?? null, valeur: total } }).catch(() => null);

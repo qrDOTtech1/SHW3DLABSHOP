@@ -28,6 +28,7 @@ export async function upsertService(_prev: ActionState, formData: FormData): Pro
     is_active: raw.is_active === "on" || raw.is_active === "true",
     with_nfc: raw.with_nfc === "on" || raw.with_nfc === "true",
     sans_abonnement: raw.sans_abonnement === "on" || raw.sans_abonnement === "true",
+    bi_tag: raw.bi_tag === "on" || raw.bi_tag === "true",
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
@@ -38,6 +39,7 @@ export async function upsertService(_prev: ActionState, formData: FormData): Pro
     imageUrl: parsed.data.image_url || null,
     withNfc: parsed.data.with_nfc,
     sansAbonnement: parsed.data.sans_abonnement,
+    biTag: parsed.data.bi_tag,
     contactMoisInclus: parsed.data.contact_mois ? Number(parsed.data.contact_mois) : null,
     contactAbonnementCents: parsed.data.contact_abonnement_euros ? Math.round(Number(parsed.data.contact_abonnement_euros) * 100) : null,
     // « 10=4,90 lot, 25=3,96 lot, 4=19 » -> [{min, unitCents, lot}]

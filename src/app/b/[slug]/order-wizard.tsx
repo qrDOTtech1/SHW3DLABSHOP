@@ -17,7 +17,7 @@ export type Product = {
   id: string; name: string; description: string | null; category: string; with_nfc: boolean;
   price_cents: number; compare_at_cents: number | null; lead_days: number; image_url: string | null; addons: Addon[];
   price_tiers: unknown; couleurs_max: number; surface_imposee: string | null; logo_client: boolean; noms_multiples: boolean;
-  sans_abonnement?: boolean; contact_mois?: number | null; contact_abonnement?: number | null;
+  sans_abonnement?: boolean; bi_tag?: boolean; contact_mois?: number | null; contact_abonnement?: number | null;
   pack_contents: { objet: NfcObjet; sansNfc?: boolean; quantite: number; libelle?: string }[] | null;
 };
 
@@ -31,7 +31,7 @@ function configPour(p: Product, avant: NfcConfig | null, modeleDefaut = "mecaniq
   const base = avant && avant.objet === o ? { ...avant, qr: !p.with_nfc ? true : avant.qr }
     : { ...defaultConfig(o, avant?.modele ?? modeleDefaut, !p.with_nfc), qr: o === "carte" };   // cartes NFC : QR de secours au dos
   return {
-    ...base, sansNfc: !p.with_nfc, unicolore: p.couleurs_max <= 1,
+    ...base, sansNfc: !p.with_nfc, unicolore: p.couleurs_max <= 1, biTag: Boolean(p.bi_tag) && p.with_nfc,
     surface: (p.surface_imposee as NfcConfig["surface"]) ?? (base.surface === "carbone" && o !== "carte" ? "originale" : base.surface),
     logoId: p.logo_client ? base.logoId : undefined, noms: p.noms_multiples ? base.noms : [],
   };
@@ -115,6 +115,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                 className={`relative overflow-hidden rounded-lg border bg-background text-left transition hover:-translate-y-0.5 hover:shadow-md `}>
                 {remise > 0 && <span className="absolute left-2 top-2 z-10 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">−{remise} %</span>}
                 {!p.with_nfc && objetOf(p.category) && <span className="absolute right-2 top-2 z-10 rounded-full bg-black/75 px-2 py-0.5 text-[11px] font-semibold text-white">QR code</span>}
+                {p.bi_tag && <span className="absolute right-2 top-2 z-10 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">Bi Tag · 2 liens</span>}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {img && <img src={img} alt={p.name} className="aspect-[4/3] w-full bg-white object-cover" loading="lazy" />}
                 <div className="p-3">

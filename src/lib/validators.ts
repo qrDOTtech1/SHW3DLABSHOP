@@ -27,6 +27,7 @@ export const serviceSchema = z.object({
   image_url: z.string().url("URL d'image invalide").optional().or(z.literal("")),
   with_nfc: z.coerce.boolean(),
   sans_abonnement: z.coerce.boolean(),
+  bi_tag: z.coerce.boolean(),
   contact_mois: z.coerce.number().int().min(0).max(120).optional().or(z.literal("")),
   contact_abonnement_euros: z.coerce.number().min(0).max(1000).optional().or(z.literal("")),
   paliers: z.string().max(200).optional().or(z.literal("")),
