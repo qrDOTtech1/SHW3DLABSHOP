@@ -4,8 +4,7 @@ import { Input, Label, Textarea } from "@/components/ui";
 import { track } from "@/lib/track";
 import {
   FORMATS, FORMES, METHODES_LOGO, MODELES, PASTILLES, PICTOS, POLICES, SUPPLEMENT_CARBONE, SURFACES, VUES, VUE_LABEL, applyModele, couleurs, legibilite,
-  libraryPhotos, lignesImprimees, profilEffectif, vignetteModele, type NfcConfig, type Vue,
-} from "@/lib/nfc-catalog";
+  libraryPhotos, lignesImprimees, profilEffectif, vignetteModele, type NfcConfig, type Vue, MODELES_SPECIAUX, SUPPLEMENT_LED } from "@/lib/nfc-catalog";
 import { COULEURS, FINITIONS, pastilleCss, type Finition } from "@/lib/nfc-couleurs";
 import { formatCents } from "@/lib/utils";
 import { CarteContact } from "@/components/carte-contact";
@@ -183,7 +182,7 @@ function Couleurs({ valeur, onChange }: { valeur: string; onChange: (id: string)
 
 /* ───────────── configurateur ───────────── */
 
-export type OptionsProduit = { surfaceImposee?: string | null; unicolore?: boolean; logoClient?: boolean; contactModifiable?: boolean };
+export type OptionsProduit = { surfaceImposee?: string | null; unicolore?: boolean; logoClient?: boolean; contactModifiable?: boolean; braille?: boolean; led?: boolean };
 
 const CONSEILS_LOGO = [
   "Le mieux : un PNG au fond transparent, ou un logo sur un fond blanc uni.",
@@ -356,7 +355,7 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
         <div className="space-y-5 py-5">
           {onglet === "modele" && (
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {Object.entries(MODELES).map(([k, m]) => (
+              {Object.entries(MODELES).filter(([k]) => !MODELES_SPECIAUX.includes(k)).map(([k, m]) => (
                 <button key={k} type="button" title={m.nom}
                   onClick={() => { onChange(applyModele(value, k)); track("modele", { modele: k, objet: value.objet }); }}
                   className={`overflow-hidden rounded-md border bg-white text-left transition hover:opacity-100 ${value.modele === k ? "border-primary ring-2 ring-primary" : "opacity-85"}`}>
@@ -438,6 +437,26 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
                 </div>
               )}
 
+              {options.led && !value.sansNfc && !value.biTag && (
+                <div className="space-y-2"><Label>Puce lumineuse <span className="font-normal text-muted-foreground">+{formatCents(SUPPLEMENT_LED)}</span></Label>
+                  <div><Pastilles valeur={value.lumiere} onChange={(k) => onChange({ ...value, lumiere: k, ...(k === "fine" ? { fond: "blanc" } : {}) })}
+                    items={[["aucune", "Sans"], ["fine", "Lueur à travers la carte"], ["ajouree", "Ondes ajourées"]]} /></div>
+                  {value.lumiere !== "aucune" && <p className="text-xs text-muted-foreground">
+                    Une petite LED s&apos;allume quand un téléphone s&apos;approche, sans pile.{value.lumiere === "fine" ? " Elle se voit à travers un fond clair." : " Les ondes sont ouvertes : la lumière passe directement."}</p>}
+                </div>
+              )}
+
+              {options.braille && value.objet !== "support" && (
+                <div className="space-y-2">
+                  <label className="flex items-center gap-2 text-sm font-medium">
+                    <input type="checkbox" checked={value.braille} onChange={(e) => set("braille", e.target.checked)} />
+                    Nom en braille <span className="font-normal text-muted-foreground">(offert)</span>
+                  </label>
+                  {value.braille && <Input placeholder={`Texte en braille (par défaut : ${value.nom})`} maxLength={30}
+                    value={value.brailleTexte} onChange={(e) => set("brailleTexte", e.target.value)} />}
+                </div>
+              )}
+
               {!value.sansNfc && (
                 <details className="rounded-md border px-3 py-2 text-sm">
                   <summary className="cursor-pointer text-muted-foreground">Plus d&apos;options</summary>
@@ -445,7 +464,7 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
                     <label className="flex items-center justify-between gap-3">Puce NFC
                       <select value={value.pastille} onChange={(e) => set("pastille", e.target.value)}
                         className="h-8 max-w-[60%] rounded-md border border-input bg-background px-2 text-xs">
-                        {Object.entries(PASTILLES).map(([k, p]) => <option key={k} value={k}>{p.nom}</option>)}
+                        {Object.entries(PASTILLES).filter(([k]) => k !== "led").map(([k, p]) => <option key={k} value={k}>{p.nom}</option>)}
                       </select>
                     </label>
                     {value.objet === "carte" && (

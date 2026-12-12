@@ -766,6 +766,251 @@
     "largeur": 85.0,
     "hauteur": 55.0
    }
+  },
+  "recto_verso": {
+   "nom": "NFC recto / verso (2 liens)",
+   "idee": "Une pastille par face, séparées par un écran alu : recto = contact, verso = avis.",
+   "couleurs": [
+    [
+     "Noir",
+     "#1d1d1f"
+    ],
+    [
+     "Orange SHWork",
+     "#ff6410"
+    ]
+   ],
+   "exemple": {
+    "nom": "Camille Durand",
+    "ligne2": "Artisan",
+    "ligne3": "06 00 00 00 00"
+   },
+   "carte": {
+    "police": "segoe_gras",
+    "logo": "aucun",
+    "picto": "",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 3,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   },
+   "porte_cle": {
+    "police": "bebas",
+    "logo": "aucun",
+    "picto": "",
+    "forme": "capsule",
+    "texte_face": "recto",
+    "texte_lignes": 0,
+    "largeur": 70,
+    "hauteur": 36
+   },
+   "support": {
+    "police": "bebas",
+    "logo": "aucun",
+    "picto": "",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   }
+  },
+  "outil_aimant": {
+   "nom": "Carte-aimant (frigo) · plombier, dépannage",
+   "idee": "4 aimants noyés : le client la colle sur son frigo, elle y reste des années.",
+   "couleurs": [
+    [
+     "Blanc",
+     "#f4f2ee"
+    ],
+    [
+     "Bleu",
+     "#1f6feb"
+    ]
+   ],
+   "exemple": {
+    "nom": "Durand Plomberie",
+    "ligne2": "Dépannage 7j/7",
+    "ligne3": "06 00 00 00 00"
+   },
+   "carte": {
+    "police": "segoe_gras",
+    "logo": "picto",
+    "picto": "goutte",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 3,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   },
+   "porte_cle": {
+    "police": "bebas",
+    "logo": "shwork",
+    "picto": "",
+    "forme": "capsule",
+    "texte_face": "recto",
+    "texte_lignes": 1,
+    "largeur": 66.0,
+    "hauteur": 34.0
+   },
+   "support": {
+    "police": "bebas",
+    "logo": "shwork",
+    "picto": "",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   }
+  },
+  "outil_peigne": {
+   "nom": "Carte-peigne · coiffeur, barbier",
+   "idee": "Le bas de la carte est un vrai peigne : le client la garde dans sa poche.",
+   "couleurs": [
+    [
+     "Noir",
+     "#1d1d1f"
+    ],
+    [
+     "Or soie",
+     "#c9a227"
+    ]
+   ],
+   "exemple": {
+    "nom": "Atelier Léa",
+    "ligne2": "Coiffure · Barbier",
+    "ligne3": "06 00 00 00 00"
+   },
+   "carte": {
+    "police": "georgia_italique",
+    "logo": "picto",
+    "picto": "ciseaux",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 3,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   },
+   "porte_cle": {
+    "police": "bebas",
+    "logo": "shwork",
+    "picto": "",
+    "forme": "capsule",
+    "texte_face": "recto",
+    "texte_lignes": 1,
+    "largeur": 66.0,
+    "hauteur": 34.0
+   },
+   "support": {
+    "police": "bebas",
+    "logo": "shwork",
+    "picto": "",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   }
+  },
+  "outil_regle": {
+   "nom": "Carte-règle · bâtiment, architecte",
+   "idee": "Règle graduée de 7 cm sur le bord du haut : la carte qu'on sort sur le chantier.",
+   "couleurs": [
+    [
+     "Jaune chantier",
+     "#f5c400"
+    ],
+    [
+     "Noir",
+     "#1d1d1f"
+    ]
+   ],
+   "exemple": {
+    "nom": "Durand Rénovation",
+    "ligne2": "Menuiserie",
+    "ligne3": "06 00 00 00 00"
+   },
+   "carte": {
+    "police": "segoe_gras",
+    "logo": "picto",
+    "picto": "equerre",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 3,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   },
+   "porte_cle": {
+    "police": "bebas",
+    "logo": "shwork",
+    "picto": "",
+    "forme": "capsule",
+    "texte_face": "recto",
+    "texte_lignes": 1,
+    "largeur": 66.0,
+    "hauteur": 34.0
+   },
+   "support": {
+    "police": "bebas",
+    "logo": "shwork",
+    "picto": "",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   }
+  },
+  "outil_jauge": {
+   "nom": "Carte-jauge · garage, mécanique",
+   "idee": "Trous de contrôle Ø3 à Ø10 : vis, forets, axes, dans la boîte à outils.",
+   "couleurs": [
+    [
+     "Gris anthracite",
+     "#3a3d42"
+    ],
+    [
+     "Orange",
+     "#f26b1d"
+    ]
+   ],
+   "exemple": {
+    "nom": "Garage Lefèvre",
+    "ligne2": "Mécanique",
+    "ligne3": "05 00 00 00 00"
+   },
+   "carte": {
+    "police": "segoe_gras",
+    "logo": "picto",
+    "picto": "garage",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 3,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   },
+   "porte_cle": {
+    "police": "bebas",
+    "logo": "shwork",
+    "picto": "",
+    "forme": "capsule",
+    "texte_face": "recto",
+    "texte_lignes": 1,
+    "largeur": 66.0,
+    "hauteur": 34.0
+   },
+   "support": {
+    "police": "bebas",
+    "logo": "shwork",
+    "picto": "",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   }
   }
  },
  "formats": {
@@ -916,6 +1161,12 @@
   },
   "jeton25": {
    "nom": "Jeton PVC Ø25 × 1",
+   "forme": "rond",
+   "taille": 25.0,
+   "epaisseur": 1.0
+  },
+  "led": {
+   "nom": "NFC à LED (« LED detector » NTAG213, mesure-la)",
    "forme": "rond",
    "taille": 25.0,
    "epaisseur": 1.0

@@ -17,7 +17,7 @@ export type Product = {
   id: string; name: string; description: string | null; category: string; with_nfc: boolean;
   price_cents: number; compare_at_cents: number | null; lead_days: number; image_url: string | null; addons: Addon[];
   price_tiers: unknown; couleurs_max: number; surface_imposee: string | null; logo_client: boolean; noms_multiples: boolean;
-  sans_abonnement?: boolean; bi_tag?: boolean; contact_mois?: number | null; contact_abonnement?: number | null;
+  sans_abonnement?: boolean; bi_tag?: boolean; outil?: string | null; option_braille?: boolean; option_led?: boolean; contact_mois?: number | null; contact_abonnement?: number | null;
   pack_contents: { objet: NfcObjet; sansNfc?: boolean; quantite: number; libelle?: string }[] | null;
 };
 
@@ -28,10 +28,14 @@ function objetProduit(p: Product): NfcObjet | null {
 function configPour(p: Product, avant: NfcConfig | null, modeleDefaut = "mecanique"): NfcConfig | null {
   const o = objetProduit(p);
   if (!o) return null;
-  const base = avant && avant.objet === o ? { ...avant, qr: !p.with_nfc ? true : avant.qr }
+  if (p.outil && o === "carte") modeleDefaut = `outil_${p.outil}`;                 // carte-outil : son modèle
+  else if (avant && avant.modele.startsWith("outil_")) avant = null;
+  const base = avant && avant.objet === o && avant.modele === (p.outil ? `outil_${p.outil}` : avant.modele) ? { ...avant, qr: !p.with_nfc ? true : avant.qr }
     : { ...defaultConfig(o, avant?.modele ?? modeleDefaut, !p.with_nfc), qr: o === "carte" };   // cartes NFC : QR de secours au dos
   return {
     ...base, sansNfc: !p.with_nfc, unicolore: p.couleurs_max <= 1, biTag: Boolean(p.bi_tag) && p.with_nfc,
+    outil: (p.outil && o === "carte" ? p.outil : "aucun") as NfcConfig["outil"],
+    braille: p.option_braille ? base.braille : false, lumiere: p.option_led ? base.lumiere : "aucune",
     surface: (p.surface_imposee as NfcConfig["surface"]) ?? (base.surface === "carbone" && o !== "carte" ? "originale" : base.surface),
     logoId: p.logo_client ? base.logoId : undefined, noms: p.noms_multiples ? base.noms : [],
   };
@@ -171,7 +175,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                 {product.pack_contents ? ` (${product.pack_contents.map((x) => x.libelle ?? `${x.quantite} × ${OBJETS[x.objet]}`).join(", ")})` : ""}.</p>
             )}
             {objet && cfg ? <NfcConfigurator value={cfg} onChange={setCfg}
-              options={{ surfaceImposee: product.surface_imposee, unicolore: product.couleurs_max <= 1, logoClient: product.logo_client, contactModifiable: Boolean(product.contact_mois) }} />
+              options={{ surfaceImposee: product.surface_imposee, unicolore: product.couleurs_max <= 1, logoClient: product.logo_client, contactModifiable: Boolean(product.contact_mois), braille: product.option_braille, led: product.option_led }} />
               : <p className="text-xs text-muted-foreground">Indiquez votre personnalisation (texte, couleur…) à l&apos;étape suivante.</p>}
             {product.addons.length > 0 && (
               <div className="space-y-2">

@@ -64,6 +64,10 @@ export const nfcConfigSchema = z.object({
   lienVerso: z.string().trim().max(300).default(""),
   appelRecto: z.string().trim().max(40).default("Mon contact"),
   appelVerso: z.string().trim().max(40).default("Laissez un avis"),
+  outil: z.enum(["aucun", "aimant", "peigne", "regle", "jauge"]).default("aucun"),   // imposé par le produit
+  braille: z.boolean().default(false),
+  brailleTexte: z.string().trim().max(30).default(""),
+  lumiere: z.enum(["aucune", "fine", "ajouree"]).default("aucune"),
   // surface : originale (relief du modèle), lisse (tout gravé, carte plate), carbone (recto contre plateau carbone)
   surface: z.enum(["originale", "lisse", "carbone"]).default("originale"),
   unicolore: z.boolean().default(false),               // produit « 1 couleur » : le décor prend la couleur du fond
@@ -106,6 +110,7 @@ export function defaultConfig(objet: NfcObjet, modeleKey = "mecanique", sansNfc 
     fond: couleurProche(m.couleurs[0][1]).id, accent: couleurProche(m.couleurs[1][1]).id, sansNfc,
     surface: "originale", unicolore: false, noms: [], logoMethode: "auto", logoInverse: false,
     biTag: false, lienVerso: "", appelRecto: "Mon contact", appelVerso: "Laissez un avis",
+    outil: "aucun", braille: false, brailleTexte: "", lumiere: "aucune",
     contact: { mode: "carte", profil: { nom: "", metier: "", entreprise: "", telephone: "", email: "", site: "", adresse: "",
       instagram: "", facebook: "", linkedin: "", tiktok: "", avis: "", rdv: "", message: "", couleur: "" } },
   };
@@ -177,6 +182,10 @@ export function legibilite(cfg: NfcConfig): string[] {
   if (n >= 3 && cfg.ligne3 && !L.l3.ok) out.push("La ligne 3 est trop longue.");
   const p = PASTILLES[cfg.pastille], { w, h } = dims(cfg);
   if (!cfg.sansNfc && p.taille + 6 > Math.min(w, h)) out.push("Puce trop grande pour cette forme : choisissez-en une plus petite.");
+  if (cfg.lumiere === "fine") {          // la lueur traverse 0,4 mm de filament : il faut un fond clair
+    const h = couleurs(cfg).fond.hex.replace("#", ""), [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+    if (0.299 * r + 0.587 * g + 0.114 * b < 170) out.push("La lueur traverse le filament : choisissez un fond blanc ou clair, ou les ondes ajourées.");
+  }
   if (cfg.biTag && !/^https?:\/\/\S{3,}$/.test(cfg.lienVerso)) out.push("Indiquez le lien de la face verso (par exemple votre page d'avis Google).");
   return out;
 }
@@ -184,7 +193,8 @@ export function legibilite(cfg: NfcConfig): string[] {
 /* ───────────── prix, résumé, export moteur ───────────── */
 
 export function supplement(cfg: NfcConfig): number {
-  return supplementCouleurs(cfg.fond, cfg.unicolore ? cfg.fond : cfg.accent) + (cfg.surface === "carbone" ? SUPPLEMENT_CARBONE : 0);
+  return supplementCouleurs(cfg.fond, cfg.unicolore ? cfg.fond : cfg.accent) + (cfg.surface === "carbone" ? SUPPLEMENT_CARBONE : 0)
+    + (cfg.lumiere !== "aucune" && !cfg.sansNfc ? SUPPLEMENT_LED : 0);
 }
 
 export function summarize(cfg: NfcConfig): string {
@@ -196,6 +206,8 @@ export function summarize(cfg: NfcConfig): string {
     cfg.lien && `Lien : ${cfg.lien}`, `Police : ${POLICES[cfg.police].nom}`, `Picto : ${PICTOS[cfg.picto]}`,
     cfg.unicolore ? `Couleur : ${fond.nom}` : `Couleurs : ${fond.nom} / ${accent.nom}`, `Surface : ${SURFACES[cfg.surface].nom}`,
     !cfg.sansNfc && `Puce : ${PASTILLES[cfg.pastille].nom}`, cfg.qr && "QR code", cfg.logoId && "Logo du client",
+    cfg.outil !== "aucun" && `Outil : ${cfg.outil}`, cfg.braille && `Braille : ${cfg.brailleTexte || cfg.nom}`,
+    cfg.lumiere !== "aucune" && `Puce lumineuse (${cfg.lumiere === "fine" ? "lueur à travers le filament" : "ondes ajourées"})`,
     cfg.biTag && `Bi Tag : recto « ${cfg.appelRecto} », verso « ${cfg.appelVerso} » → ${cfg.lienVerso}`,
     cfg.noms.length > 0 && `Noms : ${cfg.noms.join(", ")}`,
   ].filter(Boolean).join(" · ").slice(0, 500);
@@ -219,6 +231,10 @@ export function toEngineSettings(cfg: NfcConfig) {
     finition: cfg.surface === "originale" ? "modele" : "grave",
     face_plateau: cfg.surface === "carbone" && cfg.objet === "carte",
     noms: cfg.noms,
+    ...(cfg.outil !== "aucun" && cfg.objet === "carte" ? { outil: cfg.outil } : {}),
+    ...(cfg.braille && cfg.objet !== "support" ? { braille: 1, braille_texte: cfg.brailleTexte } : {}),
+    ...(cfg.lumiere !== "aucune" && !cfg.sansNfc && !cfg.biTag ? { lumiere: cfg.lumiere, nfc_modele: "led",
+      nfc_forme: PASTILLES.led.forme, nfc_taille: PASTILLES.led.taille, nfc_epaisseur: PASTILLES.led.epaisseur } : {}),
     ...(cfg.biTag && !cfg.sansNfc ? { bi_tag: true, lien_verso: cfg.lienVerso, appel_recto: cfg.appelRecto, appel_verso: cfg.appelVerso } : {}),
     ...(cfg.logoId ? { logo: "image", logo_picto: "", logo_upload: cfg.logoId, logo_methode: cfg.logoMethode,
       logo_inverser: cfg.logoInverse ? 1 : 0 } : {}),
@@ -248,7 +264,7 @@ export function libraryPhotos(cfg: NfcConfig): Partial<Record<Vue, string>> | nu
   const d = defaultConfig(cfg.objet, cfg.modele, cfg.sansNfc);
   const memeDesign = d.nom === cfg.nom && d.ligne2 === cfg.ligne2 && d.ligne3 === cfg.ligne3 && d.picto === cfg.picto
     && d.police === cfg.police && (cfg.objet !== "porte_cle" || d.forme === cfg.forme) && cfg.format === "eu"
-    && cfg.surface === "originale" && !cfg.unicolore && !cfg.logoId && cfg.noms.length === 0 && !cfg.biTag;   // le QR est au dos : pas sur les photos
+    && cfg.surface === "originale" && !cfg.unicolore && !cfg.logoId && cfg.noms.length === 0 && !cfg.biTag && !cfg.braille && cfg.lumiere === "aucune" && cfg.outil === "aucun";   // le QR est au dos : pas sur les photos
   if (!memeDesign) return null;
   const base = `/nfc-photos/${cfg.objet}-${cfg.modele}`;
   if (cfg.fond === d.fond && cfg.accent === d.accent) return Object.fromEntries(VUES.filter((v) => v !== "dos").map((v) => [v, `${base}-${v}.jpg`]));
@@ -280,3 +296,7 @@ export function profilEffectif(cfg: NfcConfig): Profil {
     couleur: p.couleur || teinte, logoId: p.logoId ?? cfg.logoId,
   };
 }
+
+/** Modèles réservés à un produit (cartes-outils, recto / verso) : absents du choix de modèle général. */
+export const MODELES_SPECIAUX = ["recto_verso", "outil_aimant", "outil_peigne", "outil_regle", "outil_jauge"];
+export const SUPPLEMENT_LED = 400;
