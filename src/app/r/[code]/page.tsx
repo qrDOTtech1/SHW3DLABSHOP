@@ -26,7 +26,8 @@ export default async function LienCourt({ params }: { params: Promise<{ code: st
   if (l.mode !== "carte" || !p.success) redirect(l.url);
   return (
     <main className="mx-auto min-h-screen max-w-md">
-      <CarteContact p={p.data} vcfHref={`/r/${code}/vcf`} logoSrc={p.data.logoId ? `/r/${code}/logo` : null} />
+      <CarteContact p={p.data} vcfHref={`/r/${code}/vcf`} logoSrc={p.data.logoId ? `/r/${code}/image/logo` : null}
+        photoSrc={p.data.photoId ? `/r/${code}/image/photo` : null} couvertureSrc={p.data.couvertureId ? `/r/${code}/image/couverture` : null} />
     </main>
   );
 }

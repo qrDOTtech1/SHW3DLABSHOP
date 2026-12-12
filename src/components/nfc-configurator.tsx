@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { Input, Label } from "@/components/ui";
+import { Input, Label, Textarea } from "@/components/ui";
 import { track } from "@/lib/track";
 import {
   FORMATS, FORMES, METHODES_LOGO, MODELES, PASTILLES, PICTOS, POLICES, SUPPLEMENT_CARBONE, SURFACES, VUES, VUE_LABEL, applyModele, couleurs, legibilite,
@@ -87,7 +87,7 @@ function Photos({ cfg, valide }: { cfg: NfcConfig; valide: boolean }) {
         className="group relative block w-full overflow-hidden rounded-lg border bg-white" aria-label="Agrandir la photo">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img key={photos[v]} src={photos[v]} alt={`${MODELES[cfg.modele].nom} — ${VUE_LABEL[v]}`}
-          className={`aspect-[4/3] w-full object-cover transition-opacity duration-300 ${rendu.etat === "attente" ? "opacity-70" : ""}`} />
+          className={`aspect-[4/3] max-h-[34vh] w-full object-contain transition-opacity duration-300 lg:max-h-none lg:object-cover ${rendu.etat === "attente" ? "opacity-70" : ""}`} />
         {rendu.etat === "attente" && (
           <span className="absolute right-2 top-2 h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-hidden />
         )}
@@ -95,7 +95,7 @@ function Photos({ cfg, valide }: { cfg: NfcConfig; valide: boolean }) {
           Agrandir ⤢
         </span>
       </button>
-      <div className="mt-2 grid grid-cols-6 gap-1.5">
+      <div className="mt-2 hidden grid-cols-6 gap-1.5 sm:grid">
         {vues.map((x) => (
           <button key={x} type="button" onClick={() => { setVue(x); track("vue_photo", { detail: x }); }}
             className={`overflow-hidden rounded-md border bg-white ${x === v ? "ring-2 ring-primary" : "opacity-80 hover:opacity-100"}`}
@@ -183,7 +183,7 @@ function Couleurs({ valeur, onChange }: { valeur: string; onChange: (id: string)
 
 /* ───────────── configurateur ───────────── */
 
-export type OptionsProduit = { surfaceImposee?: string | null; unicolore?: boolean; logoClient?: boolean };
+export type OptionsProduit = { surfaceImposee?: string | null; unicolore?: boolean; logoClient?: boolean; contactModifiable?: boolean };
 
 const CONSEILS_LOGO = [
   "Le mieux : un PNG au fond transparent, ou un logo sur un fond blanc uni.",
@@ -231,7 +231,7 @@ function AideLogo({ methode, inverse, onChange, onClose }: {
   );
 }
 
-function Logo({ value, onChange }: { value?: string; onChange: (id: string | undefined) => void }) {
+function Logo({ value, onChange, onApercu }: { value?: string; onChange: (id: string | undefined) => void; onApercu?: (u: string | null) => void }) {
   const [etat, setEtat] = React.useState<string | null>(null);
   const [apercu, setApercu] = React.useState<string | null>(null);
   async function envoyer(f: File) {
@@ -240,7 +240,7 @@ function Logo({ value, onChange }: { value?: string; onChange: (id: string | und
     const r = await fetch("/api/upload", { method: "POST", body: fd });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { setEtat(j.error ?? "Envoi impossible"); return; }
-    setApercu(URL.createObjectURL(f)); setEtat(null); onChange(j.id);
+    const u = URL.createObjectURL(f); setApercu(u); onApercu?.(u); setEtat(null); onChange(j.id);
   }
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -248,7 +248,7 @@ function Logo({ value, onChange }: { value?: string; onChange: (id: string | und
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={apercu} alt="Votre logo" className="h-14 w-14 rounded border bg-white object-contain p-1" />
-          <button type="button" className="text-xs underline" onClick={() => { onChange(undefined); setApercu(null); }}>Retirer le logo</button>
+          <button type="button" className="text-xs underline" onClick={() => { onChange(undefined); setApercu(null); onApercu?.(null); }}>Retirer le logo</button>
         </>
       ) : (
         <label className="cursor-pointer rounded-md border border-dashed px-4 py-3 text-sm hover:bg-accent">
@@ -283,6 +283,48 @@ function Pastilles<T extends string>({ items, valeur, onChange }: { items: [T, s
   );
 }
 
+/** Photo de profil / image de fond : réduite dans le navigateur (JPEG) avant l'envoi. */
+async function reduire(f: File, max: number): Promise<File> {
+  const img = await createImageBitmap(f);
+  const k = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  const b: Blob = await new Promise((ok) => c.toBlob((x) => ok(x!), "image/jpeg", 0.85));
+  return new File([b], "image.jpg", { type: "image/jpeg" });
+}
+
+function ImageCarte({ titre, aide, max, rond, apercu, onChange }: {
+  titre: string; aide: string; max: number; rond?: boolean; apercu?: string | null; onChange: (id: string | undefined, url: string | null) => void;
+}) {
+  const [etat, setEtat] = React.useState<string | null>(null);
+  async function envoyer(f: File) {
+    setEtat("Envoi…");
+    try {
+      const petit = await reduire(f, max);
+      const fd = new FormData(); fd.append("fichier", petit);
+      const r = await fetch("/api/upload", { method: "POST", body: fd });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { setEtat(j.error ?? "Envoi impossible"); return; }
+      setEtat(null); onChange(j.id, URL.createObjectURL(petit));
+    } catch { setEtat("Image illisible"); }
+  }
+  return (
+    <div className="flex items-center gap-3">
+      <label className={`flex h-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden border border-dashed bg-muted/40 text-[10px] text-muted-foreground hover:bg-accent ${rond ? "w-14 rounded-full" : "w-24 rounded-md"}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {apercu ? <img src={apercu} alt="" className="h-full w-full object-cover" /> : "Ajouter"}
+        <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) envoyer(f); }} />
+      </label>
+      <div className="min-w-0 text-xs">
+        <p className="text-sm font-medium">{titre}</p>
+        <p className="text-muted-foreground">{etat ?? aide}</p>
+        {apercu && <button type="button" className="underline" onClick={() => onChange(undefined, null)}>Retirer</button>}
+      </div>
+    </div>
+  );
+}
+
 export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcConfig; onChange: (c: NfcConfig) => void; options?: OptionsProduit }) {
   const set = <K extends keyof NfcConfig>(k: K, v: NfcConfig[K]) => onChange({ ...value, [k]: v });
   const [aide, setAide] = React.useState(false);
@@ -293,11 +335,13 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
   const estCle = value.objet === "porte_cle";
   const iOnglet = ONGLETS.findIndex(([k]) => k === onglet);
   const aller = (o: Onglet) => { setOnglet(o); track("onglet", { detail: o }); };
+  const [images, setImages] = React.useState<{ logo?: string | null; photo?: string | null; couverture?: string | null }>({});
+  const eff = profilEffectif(value);
   const profil = (k: keyof Profil, v: string) => onChange({ ...value, contact: { ...value.contact, profil: { ...value.contact.profil, [k]: v } as Profil } });
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]" id="configurateur">
-      <div className="sticky top-0 z-10 -mx-4 bg-background px-4 pb-2 lg:top-2 lg:mx-0 lg:self-start lg:px-0">
+      <div className={`${onglet === "scan" ? "hidden lg:block" : "sticky top-0 z-10"} -mx-4 bg-background px-4 pb-2 lg:sticky lg:top-2 lg:mx-0 lg:self-start lg:px-0`}>
         <Photos cfg={value} valide={problemes.length === 0} />
       </div>
 
@@ -351,7 +395,8 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
 
               {options.logoClient && (
                 <div className="space-y-2"><Label>Votre logo</Label>
-                  <Logo value={value.logoId} onChange={(id) => onChange({ ...value, logoId: id, logoMethode: "auto", logoInverse: false })} />
+                  <Logo value={value.logoId} onApercu={(u) => setImages((x) => ({ ...x, logo: u }))}
+                    onChange={(id) => onChange({ ...value, logoId: id, logoMethode: "auto", logoInverse: false })} />
                   {value.logoId && (
                     <button type="button" className="text-xs font-medium text-primary underline" onClick={() => setAide(true)}>Votre logo ne rend pas bien ?</button>
                   )}
@@ -434,27 +479,55 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
                   <Input type="url" value={value.lien} maxLength={300} placeholder="https://votre-site.fr" onChange={(e) => set("lien", e.target.value)} />
                   <p className="text-xs text-muted-foreground">Site, page d&apos;avis Google, Instagram…</p></div>
               ) : (
-                <div className="grid gap-5 sm:grid-cols-[1fr_190px]">
+                <div className="space-y-4">
+                <p className="rounded-md bg-muted px-3 py-2 text-xs">
+                  {options.contactModifiable
+                    ? "Rien n'est figé : vous pourrez modifier cette page à tout moment depuis votre espace client, même après réception de la carte."
+                    : "Cette page est enregistrée telle quelle à la commande. Pour pouvoir la modifier ensuite, choisissez la NFC Pro ou un pack."}
+                </p>
+                <div className="grid gap-5 sm:grid-cols-[1fr_220px]">
                   <div className="space-y-2">
-                    <p className="text-xs text-muted-foreground">Nom, métier, téléphone et couleurs viennent de votre carte. Ajoutez le reste.</p>
+                    <ImageCarte titre="Photo de profil" aide="Votre visage ou votre logo." max={600} rond apercu={images.photo}
+                      onChange={(id, url) => { setImages((x) => ({ ...x, photo: url })); onChange({ ...value, contact: { ...value.contact, profil: { ...value.contact.profil, photoId: id } } }); }} />
+                    <ImageCarte titre="Image de fond" aide="Votre salon, votre atelier, une réalisation." max={1400} apercu={images.couverture}
+                      onChange={(id, url) => { setImages((x) => ({ ...x, couverture: url })); onChange({ ...value, contact: { ...value.contact, profil: { ...value.contact.profil, couvertureId: id } } }); }} />
+                    <p className="pt-2 text-xs font-medium text-muted-foreground">Couleur de la page</p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button type="button" onClick={() => profil("couleur", "")}
+                        className={`rounded-full border px-2.5 py-1 text-[11px] ${!value.contact.profil.couleur ? "border-primary ring-2 ring-primary" : ""}`}>Comme ma carte</button>
+                      {["#1d1d1f", "#3a3d42", "#1f2a44", "#2541b2", "#0f766e", "#2f5d3a", "#7a1f2b", "#c2410c", "#b8860b", "#9d174d", "#6d28d9", "#8b5e3c"].map((c) => (
+                        <button key={c} type="button" aria-label={c} onClick={() => profil("couleur", c)} style={{ background: c }}
+                          className={`h-7 w-7 rounded-full border ${value.contact.profil.couleur === c ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`} />
+                      ))}
+                    </div>
+                    <p className="pt-2 text-xs font-medium text-muted-foreground">Identité</p>
+                    {([["nom", "Nom"], ["metier", "Métier ou titre"], ["entreprise", "Entreprise"], ["telephone", "Téléphone"]] as const).map(([k, l]) => (
+                      <Input key={k} placeholder={eff[k] ? `${l} : ${eff[k]}` : l} value={value.contact.profil[k]} maxLength={80} onChange={(e) => profil(k, e.target.value)} />
+                    ))}
+                    <p className="pt-2 text-xs font-medium text-muted-foreground">Coordonnées et liens</p>
                     {([["email", "Email", "email"], ["site", "Site web", "url"], ["adresse", "Adresse", "text"], ["avis", "Lien avis Google", "url"],
                        ["rdv", "Prise de rendez-vous", "url"], ["instagram", "Instagram", "text"]] as const).map(([k, l, t]) => (
                       <Input key={k} type={t} placeholder={l} value={value.contact.profil[k]} maxLength={200} onChange={(e) => profil(k, e.target.value)} />
                     ))}
+                    <Textarea placeholder="Quelques mots sur vous (affichés sous votre nom)" rows={2} maxLength={240}
+                      value={value.contact.profil.message} onChange={(e) => profil("message", e.target.value)} />
                     <details className="text-sm">
-                      <summary className="cursor-pointer text-muted-foreground">Autres réseaux et message</summary>
+                      <summary className="cursor-pointer text-muted-foreground">Autres réseaux</summary>
                       <div className="mt-2 space-y-2">
-                        {([["facebook", "Facebook"], ["linkedin", "LinkedIn"], ["tiktok", "TikTok"], ["message", "Petit message"]] as const).map(([k, l]) => (
+                        {([["facebook", "Facebook"], ["linkedin", "LinkedIn"], ["tiktok", "TikTok"]] as const).map(([k, l]) => (
                           <Input key={k} placeholder={l} value={value.contact.profil[k]} maxLength={240} onChange={(e) => profil(k, e.target.value)} />
                         ))}
                       </div>
                     </details>
                   </div>
-                  <div className="mx-auto h-[380px] w-[190px] overflow-hidden rounded-[26px] border-[6px] border-neutral-800 bg-neutral-800 shadow-xl">
-                    <div className="h-full overflow-y-auto rounded-[20px] [&_*]:pointer-events-none">
-                      <CarteContact apercu p={profilEffectif(value)} vcfHref="#" />
+                  <div className="mx-auto h-[460px] w-[220px] overflow-hidden rounded-[26px] border-[6px] border-neutral-800 bg-neutral-800 shadow-xl">
+                    <div className="h-full overflow-y-auto overflow-x-hidden rounded-[20px] [scrollbar-width:none]">
+                      <div className="w-[360px] origin-top-left scale-[0.5778] [&_*]:pointer-events-none" style={{ marginBottom: "-42%" }}>
+                        <CarteContact apercu p={eff} vcfHref="#" logoSrc={images.logo} photoSrc={images.photo} couvertureSrc={images.couverture} />
+                      </div>
                     </div>
                   </div>
+                </div>
                 </div>
               )}
             </>

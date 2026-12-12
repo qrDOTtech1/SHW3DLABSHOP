@@ -170,7 +170,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                 {product.pack_contents ? ` (${product.pack_contents.map((x) => x.libelle ?? `${x.quantite} × ${OBJETS[x.objet]}`).join(", ")})` : ""}.</p>
             )}
             {objet && cfg ? <NfcConfigurator value={cfg} onChange={setCfg}
-              options={{ surfaceImposee: product.surface_imposee, unicolore: product.couleurs_max <= 1, logoClient: product.logo_client }} />
+              options={{ surfaceImposee: product.surface_imposee, unicolore: product.couleurs_max <= 1, logoClient: product.logo_client, contactModifiable: Boolean(product.contact_mois) }} />
               : <p className="text-xs text-muted-foreground">Indiquez votre personnalisation (texte, couleur…) à l&apos;étape suivante.</p>}
             {product.addons.length > 0 && (
               <div className="space-y-2">

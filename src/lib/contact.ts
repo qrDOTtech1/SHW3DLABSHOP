@@ -17,8 +17,10 @@ export const profilSchema = z.object({
   avis: url,                                            // page d'avis Google
   rdv: url,                                             // prise de rendez-vous
   message: z.string().trim().max(240).default(""),
-  couleur: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#ff6410"),
+  couleur: z.string().regex(/^(#[0-9a-fA-F]{6})?$/).default(""),   // vide = couleurs de la carte
   logoId: z.string().uuid().optional(),
+  photoId: z.string().uuid().optional(),                 // photo de profil
+  couvertureId: z.string().uuid().optional(),            // image de fond (bandeau du haut)
 });
 export type Profil = z.infer<typeof profilSchema>;
 

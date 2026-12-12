@@ -101,7 +101,7 @@ export function defaultConfig(objet: NfcObjet, modeleKey = "mecanique", sansNfc 
     fond: couleurProche(m.couleurs[0][1]).id, accent: couleurProche(m.couleurs[1][1]).id, sansNfc,
     surface: "originale", unicolore: false, noms: [], logoMethode: "auto", logoInverse: false,
     contact: { mode: "carte", profil: { nom: "", metier: "", entreprise: "", telephone: "", email: "", site: "", adresse: "",
-      instagram: "", facebook: "", linkedin: "", tiktok: "", avis: "", rdv: "", message: "", couleur: "#ff6410" } },
+      instagram: "", facebook: "", linkedin: "", tiktok: "", avis: "", rdv: "", message: "", couleur: "" } },
   };
 }
 
@@ -268,6 +268,6 @@ export function profilEffectif(cfg: NfcConfig): Profil {
   return {
     ...p, nom: p.nom || cfg.nom, metier: p.metier || cfg.ligne2, telephone: p.telephone || tel,
     site: p.site || (cfg.contact.mode === "carte" && /^https?:\/\//.test(cfg.lien) && !cfg.lien.includes("shw3d.pro") ? cfg.lien : ""),
-    couleur: p.couleur && p.couleur !== "#ff6410" ? p.couleur : teinte, logoId: p.logoId ?? cfg.logoId,
+    couleur: p.couleur || teinte, logoId: p.logoId ?? cfg.logoId,
   };
 }
