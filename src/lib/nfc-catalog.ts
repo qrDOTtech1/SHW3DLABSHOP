@@ -278,8 +278,19 @@ export function vignetteModele(objet: NfcObjet, modele: string): string {
 }
 
 /** Image d'un produit : celle de l'atelier, sinon la photo moteur des produits configurables. */
-export function productImage(category: string, imageUrl: string | null): string | null {
+/** Photo propre à chaque produit du catalogue (sinon une photo par type d'objet). */
+const PHOTO_PRODUIT: Record<string, string> = {
+  "carte-nfc-pro": "carte-avocat-trois_quarts", "carte-nfc-essentiel": "carte-tech-trois_quarts",
+  "carte-qr": "carte-commerce-dessus", "porte-cle-nfc": "porte_cle-coiffure-trois_quarts",
+  "presentoir-avis": "support-restaurant-trois_quarts", "pack-lancement": "carte-mecanique-situation",
+  "pack-artisan": "carte-btp-situation", "carte-bi-tag": "bitag-carte-verso", "porte-cle-bi-tag": "bitag-porte-cle-verso",
+  "carte-aimantee": "carte-outil_aimant-trois_quarts", "carte-regle": "carte-outil_regle-trois_quarts",
+  "carte-peigne": "carte-outil_peigne-trois_quarts", "carte-jauge": "carte-outil_jauge-trois_quarts",
+};
+
+export function productImage(category: string, imageUrl: string | null, code?: string | null): string | null {
   if (imageUrl) return imageUrl;
+  if (code && PHOTO_PRODUIT[code]) return `/nfc-photos/${PHOTO_PRODUIT[code]}.jpg`;
   if (category === "pack") return "/nfc-photos/carte-mecanique-situation.jpg";
   const o = objetOf(category);
   return o ? vignetteModele(o, o === "support" ? "tech" : o === "porte_cle" ? "mecanique" : "avocat") : null;

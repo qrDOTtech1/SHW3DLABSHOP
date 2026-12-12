@@ -82,7 +82,7 @@ export default async function PublicShopPage({ params, searchParams }: {
     select: { id: true, label: true, kind: true, serviceId: true, minQuantity: true, minTotalCents: true, discountPercent: true, giftLabel: true },
   });
   // ordre de la gamme (code stable du catalogue), puis par catégorie
-  const ORDRE_CODES = ["pack-artisan", "carte-nfc-pro", "pack-lancement", "carte-nfc-essentiel", "carte-qr", "porte-cle-nfc", "presentoir-avis"];
+  const ORDRE_CODES = ["pack-artisan", "carte-nfc-pro", "carte-bi-tag", "pack-lancement", "carte-nfc-essentiel", "carte-qr", "porte-cle-nfc", "porte-cle-bi-tag", "carte-aimantee", "carte-peigne", "carte-regle", "carte-jauge", "presentoir-avis"];
   const ordre = (s: { code: string | null; category: string }) => {
     const i = s.code ? ORDRE_CODES.indexOf(s.code) : -1;
     return i >= 0 ? i : 10 + (({ nfc: 0, keychain: 1, card_holder: 2, pack: 3 } as Record<string, number>)[s.category] ?? 5);
@@ -145,7 +145,7 @@ export default async function PublicShopPage({ params, searchParams }: {
             id: s.id, name: s.name, description: s.description, category: s.category, with_nfc: s.withNfc,
             price_cents: s.priceCents, compare_at_cents: s.compareAtCents, lead_days: Math.max(1, Math.round(s.durationMinutes / 1440)),
             image_url: s.imageUrl, price_tiers: s.priceTiers, couleurs_max: s.couleursMax, surface_imposee: s.surfaceImposee,
-            logo_client: s.logoClient, noms_multiples: s.nomsMultiples, sans_abonnement: s.sansAbonnement, bi_tag: s.biTag, outil: s.outil, option_braille: s.optionBraille, option_led: s.optionLed,
+            logo_client: s.logoClient, noms_multiples: s.nomsMultiples, sans_abonnement: s.sansAbonnement, bi_tag: s.biTag, code: s.code, outil: s.outil, option_braille: s.optionBraille, option_led: s.optionLed,
             contact_mois: s.contactMoisInclus, contact_abonnement: s.contactAbonnementCents,
             pack_contents: (s.packContents as Product["pack_contents"]) ?? null,
             addons: s.addons.map((a) => ({ id: a.id, name: a.name, price_cents: a.priceCents })),

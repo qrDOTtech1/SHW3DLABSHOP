@@ -17,7 +17,7 @@ export type Product = {
   id: string; name: string; description: string | null; category: string; with_nfc: boolean;
   price_cents: number; compare_at_cents: number | null; lead_days: number; image_url: string | null; addons: Addon[];
   price_tiers: unknown; couleurs_max: number; surface_imposee: string | null; logo_client: boolean; noms_multiples: boolean;
-  sans_abonnement?: boolean; bi_tag?: boolean; outil?: string | null; option_braille?: boolean; option_led?: boolean; contact_mois?: number | null; contact_abonnement?: number | null;
+  sans_abonnement?: boolean; bi_tag?: boolean; code?: string | null; outil?: string | null; option_braille?: boolean; option_led?: boolean; contact_mois?: number | null; contact_abonnement?: number | null;
   pack_contents: { objet: NfcObjet; sansNfc?: boolean; quantite: number; libelle?: string }[] | null;
 };
 
@@ -112,7 +112,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
         <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {products.length === 0 && <p className="text-sm text-muted-foreground">Aucun produit disponible pour le moment.</p>}
           {products.map((p) => {
-            const img = productImage(p.category, p.image_url);
+            const img = productImage(p.category, p.image_url, p.code);
             const remise = p.compare_at_cents && p.compare_at_cents > p.price_cents ? Math.round(100 - (p.price_cents * 100) / p.compare_at_cents) : 0;
             return (
               <button key={p.id} id={`produit-${p.id}`} type="button" onClick={() => pick(p)}

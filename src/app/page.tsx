@@ -15,7 +15,7 @@ import { MODELES, productImage, vignetteModele } from "@/lib/nfc-catalog";
 export const dynamic = "force-dynamic";
 
 const ORDRE: Record<string, number> = { nfc: 0, keychain: 1, card_holder: 2 };
-const ORDRE_CODES = ["pack-artisan", "carte-nfc-pro", "pack-lancement", "carte-nfc-essentiel", "carte-qr", "porte-cle-nfc", "presentoir-avis"];
+const ORDRE_CODES = ["pack-artisan", "carte-nfc-pro", "carte-bi-tag", "pack-lancement", "carte-nfc-essentiel", "carte-qr", "porte-cle-nfc", "porte-cle-bi-tag", "carte-aimantee", "carte-peigne", "carte-regle", "carte-jauge", "presentoir-avis"];
 
 export default async function Home() {
   const shopSlug = process.env.SHOP_SLUG?.trim() || "shw-3dlab";
@@ -99,7 +99,7 @@ export default async function Home() {
           ) : (
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {tries.map((p) => {
-                const img = productImage(p.category, p.imageUrl);
+                const img = productImage(p.category, p.imageUrl, p.code);
                 const remise = p.compareAtCents && p.compareAtCents > p.priceCents ? Math.round(100 - (p.priceCents * 100) / p.compareAtCents) : 0;
                 return (
                   <Link key={p.id} href={`/boutique?p=${p.id}`}
