@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Logo } from "@/components/logo";
+import { SiteFooter, SiteHeader } from "@/components/site";
 import { Bandeau } from "@/components/confiance";
 import { METIERS, metierParSlug } from "@/lib/metiers";
 import { jsonLd, prixMini, SITE } from "@/lib/seo";
@@ -39,13 +39,10 @@ export default async function PageMetier({ params }: { params: Promise<{ metier:
     ],
   };
   return (
-    <main className="min-h-screen">
+    <main className="flex min-h-screen flex-col">
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(produit)} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(fil)} />
-      <header className="border-b"><div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-        <Link href="/"><Logo size={28} tagline /></Link>
-        <Link href={lien} className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Créer ma carte</Link>
-      </div></header>
+      <SiteHeader />
 
       <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 lg:grid-cols-2">
         <div>
@@ -92,6 +89,7 @@ export default async function PageMetier({ params }: { params: Promise<{ metier:
           ))}
         </div>
       </section>
+      <SiteFooter />
     </main>
   );
 }

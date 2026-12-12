@@ -54,6 +54,23 @@ export function CommentCaMarche() {
   );
 }
 
+/** Questions fréquentes seules. */
+export function Faq() {
+  return (
+    <div className="mx-auto mt-12 max-w-3xl">
+      <h2 className="text-center text-xl font-bold">Questions fréquentes</h2>
+      <div className="mt-4 divide-y rounded-lg border bg-background">
+        {FAQ.map(([q, r]) => (
+          <details key={q} className="group p-4">
+            <summary className="cursor-pointer list-none font-medium">{q}<span className="float-right text-muted-foreground group-open:rotate-45">+</span></summary>
+            <p className="mt-2 text-sm text-muted-foreground">{r}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function Confiance({ compact = false }: { compact?: boolean }) {
   return (
     <section className="mt-10 space-y-10">

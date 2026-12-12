@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Logo } from "@/components/logo";
+import { SiteFooter, SiteHeader } from "@/components/site";
 import { METIERS } from "@/lib/metiers";
 
 export const metadata: Metadata = {
@@ -11,11 +11,8 @@ export const metadata: Metadata = {
 
 export default function Metiers() {
   return (
-    <main className="min-h-screen">
-      <header className="border-b"><div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-        <Link href="/"><Logo size={28} tagline /></Link>
-        <Link href="/boutique" className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Créer ma carte</Link>
-      </div></header>
+    <main className="flex min-h-screen flex-col">
+      <SiteHeader />
       <section className="mx-auto max-w-6xl px-4 py-10">
         <h1 className="text-3xl font-black tracking-tight">Cartes de visite NFC par métier</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">Chaque modèle part d&apos;un design pensé pour votre activité. Vous changez ensuite le texte, la police, les couleurs et le logo.</p>
@@ -29,6 +26,7 @@ export default function Metiers() {
           ))}
         </div>
       </section>
+      <SiteFooter />
     </main>
   );
 }

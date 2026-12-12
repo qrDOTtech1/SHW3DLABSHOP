@@ -11,9 +11,9 @@ const LIGNES: [string, string, string][] = [
   ["Ce qui s'ouvre", "Une redirection", "Une page de contact à votre nom, avec « Ajouter aux contacts »"],
 ];
 
-export function Difference({ biTagDispo, biTagHref }: { biTagDispo: boolean; biTagHref: string }) {
+/** Comparatif complet carte PVC / SHW3D. */
+export function Comparatif() {
   return (
-    <section className="space-y-10">
       <div>
         <h2 className="text-center text-2xl font-black tracking-tight">Pas une carte PVC de plus</h2>
         <p className="mx-auto mt-2 max-w-2xl text-center text-muted-foreground">
@@ -32,7 +32,12 @@ export function Difference({ biTagDispo, biTagHref }: { biTagDispo: boolean; biT
           ))}
         </div>
       </div>
+  );
+}
 
+/** Présentation de la gamme Bi Tag. */
+export function BiTag({ biTagDispo, biTagHref, lien = "Voir la gamme Bi Tag" }: { biTagDispo: boolean; biTagHref: string; lien?: string }) {
+  return (
       <div className="grid items-center gap-8 rounded-2xl border p-6 lg:grid-cols-2 lg:p-10">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-primary">Nouveau · Gamme Bi Tag</p>
@@ -47,7 +52,7 @@ export function Difference({ biTagDispo, biTagHref }: { biTagDispo: boolean; biT
             <li className="flex gap-2"><Check className="h-4 w-4 text-primary" />En carte ou en porte-clé</li>
           </ul>
           {biTagDispo
-            ? <Link href={biTagHref} className="mt-6 inline-block rounded-md bg-primary px-5 py-2.5 font-semibold text-primary-foreground">Voir la gamme Bi Tag</Link>
+            ? <Link href={biTagHref} className="mt-6 inline-block rounded-md bg-primary px-5 py-2.5 font-semibold text-primary-foreground">{lien}</Link>
             : <p className="mt-6 inline-block rounded-md border px-4 py-2 text-sm text-muted-foreground">Bientôt disponible</p>}
         </div>
         <div className="grid grid-cols-2 gap-3">
@@ -57,6 +62,5 @@ export function Difference({ biTagDispo, biTagHref }: { biTagDispo: boolean; biT
           ))}
         </div>
       </div>
-    </section>
   );
 }

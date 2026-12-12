@@ -1,16 +1,14 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { formatCents } from "@/lib/utils";
+import { formatEuros } from "@/lib/utils";
 import { Button } from "@/components/ui";
-import { Logo } from "@/components/logo";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { SiteFooter, SiteHeader } from "@/components/site";
 import { PageView } from "@/components/page-view";
-import { Bandeau, CommentCaMarche, Confiance, FAQ } from "@/components/confiance";
+import { Bandeau, CommentCaMarche, FAQ, Faq } from "@/components/confiance";
 import { jsonLd, ORGANISATION } from "@/lib/seo";
-import { Difference } from "@/components/difference";
+import { BiTag } from "@/components/difference";
 import { METIERS } from "@/lib/metiers";
-import { FabriqueEnFrance } from "@/components/fabrique-en-france";
-import { MODELES, productImage, vignetteModele } from "@/lib/nfc-catalog";
+import { productImage, vignetteModele } from "@/lib/nfc-catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +30,9 @@ export default async function Home() {
     return i >= 0 ? i : 10 + (ORDRE[p.category] ?? 9);
   };
   const tries = [...products].sort((a, b) => rang(a) - rang(b));
+  const VEDETTES = ["carte-nfc-pro", "carte-bi-tag", "pack-artisan", "porte-cle-nfc"];
+  const vedettes = [...VEDETTES.map((c) => products.find((p) => p.code === c)).filter((p): p is (typeof products)[number] => Boolean(p)),
+    ...tries.filter((p) => !VEDETTES.includes(p.code ?? ""))].slice(0, 4);
   const aPartirDe = products.length ? Math.min(...products.map((p) => p.priceCents)) : null;
 
   return (
@@ -40,82 +41,64 @@ export default async function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ORGANISATION)} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd({ "@context": "https://schema.org", "@type": "FAQPage",
         mainEntity: FAQ.map(([q, r]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: r } })) })} />
-      <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-          <Link href="/"><Logo size={30} tagline /></Link>
-          <nav className="flex items-center gap-2">
-            <Link href="#produits" className="hidden text-sm text-muted-foreground hover:text-foreground sm:block">Produits</Link>
-            <Link href="/boutique/portail" className="hidden text-sm text-muted-foreground hover:text-foreground sm:block">Mes commandes</Link>
-            <Link href="/configurateur"><Button size="sm">Créer ma carte</Button></Link>
-            <ThemeToggle />
-          </nav>
-        </div>
-        {offers.length > 0 && (
-          <div className="bg-primary py-1.5 text-center text-xs font-semibold text-primary-foreground">
-            {offers.map((o) => o.label).join("  ·  ")}
-          </div>
-        )}
-      </header>
+      <SiteHeader bandeau={offers.length ? offers.map((o) => o.label).join("  ·  ") : null} />
 
+      {/* 1. La promesse */}
       <section className="border-b">
         <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 lg:grid-cols-2 lg:py-16">
           <div>
-            <h1 className="text-4xl font-black tracking-tight sm:text-5xl">
-              La carte de visite qu&apos;on garde.
-            </h1>
+            <h1 className="text-4xl font-black tracking-tight sm:text-5xl">La carte de visite qu&apos;on garde.</h1>
             <p className="mt-4 text-lg text-muted-foreground">
               Fabriquée à votre nom. Votre client pose son téléphone dessus et votre carte de contact s&apos;ouvre.
               Vous voyez votre carte sous tous les angles avant de la commander.
             </p>
             <div className="[&>div]:justify-start"><Bandeau /></div>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/configurateur"><Button size="lg" className="text-base">Créer ma carte NFC</Button></Link>
-              <Link href="#produits"><Button size="lg" variant="outline" className="text-base">Voir la gamme et les packs</Button></Link>
+              <Link href="/boutique"><Button size="lg" className="text-base">Créer ma carte</Button></Link>
+              <Link href="/pourquoi-shw3d"><Button size="lg" variant="outline" className="text-base">Pourquoi SHW3D</Button></Link>
             </div>
-            <p className="mt-4 text-sm text-muted-foreground">
-              {aPartirDe ? <>À partir de <b className="text-foreground">{formatCents(aPartirDe)}</b></> : null}
-            </p>
+            {aPartirDe ? <p className="mt-4 text-sm text-muted-foreground">À partir de <b className="text-foreground">{formatEuros(aPartirDe)}</b></p> : null}
           </div>
           <div className="grid grid-cols-2 gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/nfc-photos/carte-avocat-face.jpg" alt="Carte de visite NFC" className="col-span-2 aspect-[4/3] w-full rounded-xl border bg-white object-cover shadow-lg" />
+            <img src="/nfc-photos/carte-avocat-face.jpg" alt="Carte de visite NFC en relief" className="col-span-2 aspect-[4/3] w-full rounded-xl border bg-white object-cover shadow-lg" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/nfc-photos/porte_cle-mecanique-trois_quarts.jpg" alt="Porte-clé NFC" className="aspect-[4/3] w-full rounded-xl border bg-white object-cover" />
+            <img src="/nfc-photos/bitag-carte-verso.jpg" alt="Carte Bi Tag, verso « Laissez un avis »" className="aspect-[4/3] w-full rounded-xl border bg-white object-cover" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/nfc-photos/support-tech-trois_quarts.jpg" alt="Porte-cartes" className="aspect-[4/3] w-full rounded-xl border bg-white object-cover" />
+            <img src="/nfc-photos/porte_cle-coiffure-trois_quarts.jpg" alt="Porte-clé NFC" className="aspect-[4/3] w-full rounded-xl border bg-white object-cover" />
           </div>
         </div>
       </section>
 
-      <div className="mx-auto w-full max-w-6xl px-4 pt-12"><Difference biTagDispo={products.some((p) => p.biTag)}
-        biTagHref={`/boutique`} /></div>
-      <div className="mx-auto w-full max-w-6xl px-4 pt-10"><CommentCaMarche /></div>
-
+      {/* 2. Les incontournables */}
       <section id="produits" className="border-b bg-muted/30">
         <div className="mx-auto max-w-6xl px-4 py-12">
-          <h2 className="text-2xl font-bold tracking-tight">Nos produits</h2>
-          {tries.length === 0 ? (
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h2 className="text-2xl font-bold tracking-tight">Les incontournables</h2>
+            <Link href="/boutique" className="text-sm font-medium text-primary hover:underline">Toute la gamme ({products.length} produits) →</Link>
+          </div>
+          {vedettes.length === 0 ? (
             <p className="mt-4 text-muted-foreground">La boutique ouvre très bientôt.</p>
           ) : (
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {tries.map((p) => {
+              {vedettes.map((p) => {
                 const img = productImage(p.category, p.imageUrl, p.code);
                 const remise = p.compareAtCents && p.compareAtCents > p.priceCents ? Math.round(100 - (p.priceCents * 100) / p.compareAtCents) : 0;
                 return (
                   <Link key={p.id} href={`/boutique?p=${p.id}`}
                     className="group relative overflow-hidden rounded-xl border bg-background transition hover:-translate-y-0.5 hover:shadow-lg">
                     {remise > 0 && <span className="absolute left-2 top-2 z-10 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">−{remise} %</span>}
-                    {!p.withNfc && ORDRE[p.category] !== undefined && <span className="absolute right-2 top-2 z-10 rounded-full bg-black/75 px-2 py-0.5 text-[11px] font-semibold text-white">QR code</span>}
-                    {img ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={img} alt={p.name} className="aspect-[4/3] w-full bg-white object-cover transition group-hover:scale-[1.02]" loading="lazy" />
-                    ) : <div className="aspect-[4/3] w-full bg-muted" />}
+                    {p.biTag && <span className="absolute right-2 top-2 z-10 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">Nouveau</span>}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {img ? <img src={img} alt={p.name} className="aspect-[4/3] w-full bg-white object-cover transition group-hover:scale-[1.02]" loading="lazy" />
+                      : <div className="aspect-[4/3] w-full bg-muted" />}
                     <div className="p-3">
                       <p className="font-medium leading-tight">{p.name}</p>
                       <p className="mt-1 flex items-baseline gap-2">
-                        <span className="text-lg font-bold">{formatCents(p.priceCents)}</span>
-                        {remise > 0 && <span className="text-sm text-muted-foreground line-through">{formatCents(p.compareAtCents!)}</span>}
+                        <span className="text-lg font-bold">{formatEuros(p.priceCents)}</span>
+                        {remise > 0 && <span className="text-sm text-muted-foreground line-through">{formatEuros(p.compareAtCents!)}</span>}
                       </p>
+                      {p.description && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{p.description}</p>}
                       <p className="mt-2 text-sm font-medium text-primary">Personnaliser →</p>
                     </div>
                   </Link>
@@ -126,49 +109,51 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="border-b">
-        <div className="mx-auto max-w-6xl px-4 py-12">
-          <h2 className="text-2xl font-bold tracking-tight">Un modèle pour chaque métier</h2>
-          <p className="mt-1 text-muted-foreground">Partez d&apos;un modèle et changez ce que vous voulez : texte, police, pictogramme, couleurs.</p>
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {Object.entries(MODELES).slice(0, 10).map(([k, m]) => (
-              <Link key={k} href="/configurateur" className="group overflow-hidden rounded-lg border bg-background">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={vignetteModele("carte", k)} alt={m.nom} className="aspect-[4/3] w-full bg-white object-cover transition group-hover:scale-[1.03]" loading="lazy" />
-                <p className="p-2 text-xs font-medium">{m.nom}</p>
-              </Link>
-            ))}
-          </div>
-        </div>
+      {/* 3. Teaser Bi Tag */}
+      <section className="mx-auto w-full max-w-6xl px-4 pt-12">
+        <BiTag biTagDispo={products.some((p) => p.biTag)} biTagHref="/bi-tag" lien="Découvrir le Bi Tag" />
       </section>
 
-      <div className="mx-auto w-full max-w-6xl px-4 pb-12">
-        <Confiance />
-        <section className="mt-10">
-          <h2 className="text-center text-xl font-bold">Un modèle pour chaque métier</h2>
-          <div className="mt-4 flex flex-wrap justify-center gap-2 text-sm">
-            {METIERS.map((m) => (
-              <Link key={m.slug} href={`/cartes-nfc/${m.slug}`} className="rounded-full border px-3 py-1 hover:bg-accent">{m.nom}</Link>
-            ))}
-          </div>
-        </section>
+      {/* 4. Pourquoi SHW3D, en 3 points */}
+      <section className="mx-auto w-full max-w-6xl px-4 pt-12">
+        <h2 className="text-center text-2xl font-black tracking-tight">Pas une carte PVC de plus</h2>
+        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          {[["Un objet, pas un rectangle imprimé", "Textes et logo en relief, plus de 70 teintes, finitions mates, soie ou pailletées."],
+            ["Fabriqué en France, à la commande", "Chaque pièce est vérifiée et photographiée avant l'envoi."],
+            ["Une vraie page de contact", "Au scan, une page à votre nom avec « Ajouter aux contacts », pas une simple redirection."]].map(([t, d]) => (
+            <div key={t} className="rounded-xl border p-5"><p className="font-semibold">{t}</p><p className="mt-1 text-sm text-muted-foreground">{d}</p></div>
+          ))}
+        </div>
+        <p className="mt-4 text-center"><Link href="/pourquoi-shw3d" className="text-sm font-medium text-primary hover:underline">Le comparatif complet →</Link></p>
+      </section>
+
+      {/* 5. Comment ça marche */}
+      <div className="mx-auto w-full max-w-6xl px-4 pt-12"><CommentCaMarche /></div>
+
+      {/* 6. Métiers + FAQ + appel final */}
+      <section className="mx-auto w-full max-w-6xl px-4 pb-12">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 className="text-2xl font-bold tracking-tight">Un modèle pour chaque métier</h2>
+          <Link href="/cartes-nfc" className="text-sm font-medium text-primary hover:underline">Tous les métiers →</Link>
+        </div>
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {METIERS.slice(0, 10).map((m) => (
+            <Link key={m.slug} href={`/cartes-nfc/${m.slug}`} className="group overflow-hidden rounded-lg border bg-background">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={vignetteModele("carte", m.modele)} alt={m.titre} className="aspect-[4/3] w-full bg-white object-cover transition group-hover:scale-[1.03]" loading="lazy" />
+              <p className="p-2 text-xs font-medium">{m.nom}</p>
+            </Link>
+          ))}
+        </div>
+        <Faq />
         <div className="mt-10 rounded-2xl bg-primary p-8 text-center text-primary-foreground">
           <p className="text-2xl font-black">Votre carte en deux minutes</p>
           <p className="mt-1 opacity-90">Choisissez un modèle, mettez votre nom, regardez le résultat sous tous les angles.</p>
-          <Link href="/configurateur" className="mt-5 inline-block"><Button size="lg" variant="secondary" className="text-base">Commencer</Button></Link>
+          <Link href="/boutique" className="mt-5 inline-block"><Button size="lg" variant="secondary" className="text-base">Commencer</Button></Link>
         </div>
-      </div>
+      </section>
 
-      <footer className="border-t">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1">SHW3D — Boutique officielle · <FabriqueEnFrance /></span>
-          <span className="flex gap-3">
-            <Link href="/legal/cgv" className="underline">CGV</Link>
-            <Link href="/legal/mentions-legales" className="underline">Mentions légales</Link>
-            <Link href="/legal/confidentialite" className="underline">Confidentialité</Link>
-          </span>
-        </div>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }
