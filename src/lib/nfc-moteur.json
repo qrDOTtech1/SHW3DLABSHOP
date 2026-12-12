@@ -1011,6 +1011,104 @@
     "largeur": 85.0,
     "hauteur": 55.0
    }
+  },
+  "outil_pied": {
+   "nom": "Carte pied à coulisse · garage, mécanique",
+   "idee": "Un vrai pied à coulisse 0-45 mm au 1/10, curseur imprimé en place.",
+   "couleurs": [
+    [
+     "Gris anthracite",
+     "#3a3d42"
+    ],
+    [
+     "Orange",
+     "#f26b1d"
+    ]
+   ],
+   "exemple": {
+    "nom": "Garage Lefèvre",
+    "ligne2": "05 00 00 00 00",
+    "ligne3": ""
+   },
+   "carte": {
+    "police": "segoe_gras",
+    "logo": "picto",
+    "picto": "garage",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   },
+   "porte_cle": {
+    "police": "bebas",
+    "logo": "shwork",
+    "picto": "",
+    "forme": "capsule",
+    "texte_face": "recto",
+    "texte_lignes": 1,
+    "largeur": 66.0,
+    "hauteur": 34.0
+   },
+   "support": {
+    "police": "bebas",
+    "logo": "shwork",
+    "picto": "",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   }
+  },
+  "outil_denudeur": {
+   "nom": "Carte dénudeur · électricien",
+   "idee": "Trous de 1,5 à 6 mm² et lame noyée : on tourne la carte autour du fil, la gaine part.",
+   "couleurs": [
+    [
+     "Blanc",
+     "#f4f2ee"
+    ],
+    [
+     "Bleu",
+     "#1f6feb"
+    ]
+   ],
+   "exemple": {
+    "nom": "Martin Électricité",
+    "ligne2": "06 00 00 00 00",
+    "ligne3": ""
+   },
+   "carte": {
+    "police": "segoe_gras",
+    "logo": "picto",
+    "picto": "eclair",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   },
+   "porte_cle": {
+    "police": "bebas",
+    "logo": "shwork",
+    "picto": "",
+    "forme": "capsule",
+    "texte_face": "recto",
+    "texte_lignes": 1,
+    "largeur": 66.0,
+    "hauteur": 34.0
+   },
+   "support": {
+    "police": "bebas",
+    "logo": "shwork",
+    "picto": "",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   }
   }
  },
  "formats": {

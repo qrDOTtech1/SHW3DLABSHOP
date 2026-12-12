@@ -31,6 +31,7 @@ export async function upsertService(_prev: ActionState, formData: FormData): Pro
     bi_tag: raw.bi_tag === "on" || raw.bi_tag === "true",
     option_braille: raw.option_braille === "on",
     option_led: raw.option_led === "on",
+    option_grattoir: raw.option_grattoir === "on",
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
@@ -45,6 +46,7 @@ export async function upsertService(_prev: ActionState, formData: FormData): Pro
     outil: parsed.data.outil || null,
     optionBraille: parsed.data.option_braille,
     optionLed: parsed.data.option_led,
+    optionGrattoir: parsed.data.option_grattoir,
     contactMoisInclus: parsed.data.contact_mois ? Number(parsed.data.contact_mois) : null,
     contactAbonnementCents: parsed.data.contact_abonnement_euros ? Math.round(Number(parsed.data.contact_abonnement_euros) * 100) : null,
     // « 10=4,90 lot, 25=3,96 lot, 4=19 » -> [{min, unitCents, lot}]

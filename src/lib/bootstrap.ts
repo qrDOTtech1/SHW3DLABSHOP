@@ -42,6 +42,12 @@ const CATALOGUE: Article[] = [
   { code: "carte-jauge", outil: "jauge", contactMoisInclus: 3, contactAbonnementCents: 290,
     name: "Carte NFC jauge", category: "nfc", withNfc: true, priceCents: 1900,
     description: "Une jauge de perçage de 3 à 10 mm numérotée : la carte des artisans et des mécaniciens." },
+  { code: "carte-pied", outil: "pied", contactMoisInclus: 3, contactAbonnementCents: 290,
+    name: "Carte NFC pied à coulisse", category: "nfc", withNfc: true, priceCents: 2500,
+    description: "Un vrai pied à coulisse de 0 à 45 mm au dixième, imprimé en place avec son curseur. La carte qu'on sort de la poche à l'atelier." },
+  { code: "carte-denudeur", outil: "denudeur", contactMoisInclus: 3, contactAbonnementCents: 290,
+    name: "Carte NFC dénudeur", category: "nfc", withNfc: true, priceCents: 2500,
+    description: "Pour les électriciens : quatre calibres de 1,5 à 6 mm² et une lame de cutter noyée, accessible seulement dans les trous." },
   { code: "presentoir-avis", contactMoisInclus: 3, contactAbonnementCents: 290, name: "Présentoir NFC « Avis Google »", category: "card_holder", withNfc: true, priceCents: 2900,
     description: "Pour le comptoir : vos cartes à portée de main, et votre client pose son téléphone pour tomber sur votre page d'avis Google (ou Instagram, ou votre prise de rendez-vous)." },
   { code: "pack-lancement", contactMoisInclus: 3, contactAbonnementCents: 290, name: "Pack Lancement", category: "pack", withNfc: true, priceCents: 3900, compareAtCents: 7400, logoClient: true,
@@ -129,7 +135,8 @@ export async function ensureNfcPack(businessId: string) {
       contactMoisInclus: p.contactMoisInclus ?? null, contactAbonnementCents: p.contactAbonnementCents ?? null,
       biTag: Boolean(p.biTag), outil: p.outil ?? null, isActive: !p.inactif,
       optionBraille: p.category === "nfc" || p.category === "keychain",
-      optionLed: (p.category === "nfc" || p.category === "keychain") && p.withNfc && !p.biTag,       // inactif : à activer dans l'admin une fois validé en vrai
+      optionLed: (p.category === "nfc" || p.category === "keychain") && p.withNfc && !p.biTag,
+      optionGrattoir: p.category === "nfc",       // inactif : à activer dans l'admin une fois validé en vrai
     } });
     if (p.addons?.length) {
       await db.serviceAddon.createMany({ data: p.addons.map((a) => ({ businessId, serviceId: s.id, name: a.name, priceCents: a.priceCents })) });

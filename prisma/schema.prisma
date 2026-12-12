@@ -257,6 +257,7 @@ model Service {
   outil            String?                              // carte-outil : aimant | peigne | regle | jauge
   optionBraille    Boolean  @default(false) @map("option_braille")
   optionLed        Boolean  @default(false) @map("option_led")
+  optionGrattoir   Boolean  @default(false) @map("option_grattoir")
   // carte de contact numérique (page ouverte au scan) : mois de modification inclus (null = fixée à la commande),
   // puis option mensuelle (centimes) pour continuer à la modifier et voir les scans
   contactMoisInclus      Int? @map("contact_mois_inclus")

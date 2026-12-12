@@ -7,7 +7,7 @@ type Service = {
   id: string; name: string; description: string | null; category: string;
   price_cents: number; duration_minutes: number; deposit_required: boolean;
   deposit_type: string; deposit_value: number; is_active: boolean;
-  rebook_after_days: number | null; image_url?: string | null; with_nfc?: boolean; compare_at_cents?: number | null; paliers?: string; sans_abonnement?: boolean; bi_tag?: boolean; outil?: string | null; option_braille?: boolean; option_led?: boolean; contact_mois?: number | null; contact_abonnement?: number | null;
+  rebook_after_days: number | null; image_url?: string | null; with_nfc?: boolean; compare_at_cents?: number | null; paliers?: string; sans_abonnement?: boolean; bi_tag?: boolean; outil?: string | null; option_braille?: boolean; option_led?: boolean; option_grattoir?: boolean; contact_mois?: number | null; contact_abonnement?: number | null;
 };
 
 export function ServiceForm({ service, onDone }: { service?: Service; onDone?: () => void }) {
@@ -95,10 +95,12 @@ export function ServiceForm({ service, onDone }: { service?: Service; onDone?: (
           <select name="outil" defaultValue={service?.outil ?? ""} className="h-8 rounded-md border border-input bg-background px-2 text-xs">
             <option value="">Aucune</option><option value="aimant">Aimantée (4 aimants Ø10×1)</option><option value="peigne">Peigne</option>
             <option value="regle">Règle 7 cm</option><option value="jauge">Jauge de perçage</option>
+            <option value="pied">Pied à coulisse</option><option value="denudeur">Dénudeur (lame de cutter 9 mm)</option>
           </select>
         </label>
         <label className="flex items-center gap-2"><input type="checkbox" name="option_braille" defaultChecked={service?.option_braille ?? false} />Proposer le nom en braille (offert)</label>
         <label className="flex items-center gap-2"><input type="checkbox" name="option_led" defaultChecked={service?.option_led ?? false} />Proposer la puce lumineuse (LED)</label>
+        <label className="flex items-center gap-2"><input type="checkbox" name="option_grattoir" defaultChecked={service?.option_grattoir ?? false} />Proposer le bord gratte-givre (cartes)</label>
       </div>
       <div className="flex items-center gap-2">
         <input id={`bitag-${service?.id ?? "new"}`} type="checkbox" name="bi_tag" defaultChecked={service?.bi_tag ?? false} />

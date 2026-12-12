@@ -17,9 +17,27 @@ export type Product = {
   id: string; name: string; description: string | null; category: string; with_nfc: boolean;
   price_cents: number; compare_at_cents: number | null; lead_days: number; image_url: string | null; addons: Addon[];
   price_tiers: unknown; couleurs_max: number; surface_imposee: string | null; logo_client: boolean; noms_multiples: boolean;
-  sans_abonnement?: boolean; bi_tag?: boolean; code?: string | null; outil?: string | null; option_braille?: boolean; option_led?: boolean; contact_mois?: number | null; contact_abonnement?: number | null;
+  sans_abonnement?: boolean; bi_tag?: boolean; code?: string | null; outil?: string | null; option_braille?: boolean; option_led?: boolean; option_grattoir?: boolean; contact_mois?: number | null; contact_abonnement?: number | null;
   pack_contents: { objet: NfcObjet; sansNfc?: boolean; quantite: number; libelle?: string }[] | null;
 };
+
+const FAMILLES = [["tout", "Tout"], ["cartes", "Cartes"], ["bitag", "Bi Tag"], ["porte_cle", "Porte-clés"], ["outils", "Cartes-outils"],
+  ["presentoirs", "Présentoirs"], ["packs", "Packs"]] as const;
+type Famille = (typeof FAMILLES)[number][0];
+function familleDe(p: Product): Famille {
+  if (p.bi_tag) return "bitag";
+  if (p.outil) return "outils";
+  if (p.category === "pack") return "packs";
+  if (p.category === "keychain") return "porte_cle";
+  if (p.category === "card_holder") return "presentoirs";
+  return "cartes";
+}
+
+const CHOIX_CARTE = [
+  ["carte-qr", "Carte QR", "Pour distribuer en nombre", "QR code imprimé, sans puce. Se scanne avec l'appareil photo."],
+  ["carte-nfc-essentiel", "NFC Essentiel", "Pour démarrer avec le NFC", "Une couleur, puce NFC et QR de secours au dos."],
+  ["carte-nfc-pro", "NFC Pro", "La plus complète", "Deux couleurs, votre logo, carte de contact modifiable."],
+] as const;
 
 function objetProduit(p: Product): NfcObjet | null {
   return p.category === "pack" ? "carte" : objetOf(p.category);
@@ -35,7 +53,7 @@ function configPour(p: Product, avant: NfcConfig | null, modeleDefaut = "mecaniq
   return {
     ...base, sansNfc: !p.with_nfc, unicolore: p.couleurs_max <= 1, biTag: Boolean(p.bi_tag) && p.with_nfc,
     outil: (p.outil && o === "carte" ? p.outil : "aucun") as NfcConfig["outil"],
-    braille: p.option_braille ? base.braille : false, lumiere: p.option_led ? base.lumiere : "aucune",
+    grattoir: p.option_grattoir ? base.grattoir : false, braille: p.option_braille ? base.braille : false, lumiere: p.option_led ? base.lumiere : "aucune",
     surface: (p.surface_imposee as NfcConfig["surface"]) ?? (base.surface === "carbone" && o !== "carte" ? "originale" : base.surface),
     logoId: p.logo_client ? base.logoId : undefined, noms: p.noms_multiples ? base.noms : [],
   };
@@ -56,6 +74,9 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [etape, setEtape] = React.useState<1 | 2>(1);
+  const [famille, setFamille] = React.useState<Famille>("tout");
+  const familles = FAMILLES.filter(([f]) => f === "tout" || products.some((p) => familleDe(p) === f));
+  const visibles = products.filter((p) => famille === "tout" || familleDe(p) === famille);
   const objet = product ? objetProduit(product) : null;
   const fermer = () => { setProduct(null); setEtape(1); };
 
@@ -107,11 +128,37 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
 
   return (
     <div className="space-y-5">
+      <div className="flex gap-1 overflow-x-auto border-b [scrollbar-width:none]">
+        {familles.map(([f, l]) => (
+          <button key={f} type="button" onClick={() => { setFamille(f); track("famille", { detail: f }); }}
+            className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm ${famille === f ? "border-primary font-semibold" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+            {l}
+          </button>
+        ))}
+      </div>
+
+      {(famille === "tout" || famille === "cartes") && CHOIX_CARTE.every(([c]) => products.some((p) => p.code === c)) && (
+        <div className="rounded-xl border p-4">
+          <p className="text-sm font-semibold">Quelle carte choisir ?</p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-3">
+            {CHOIX_CARTE.map(([c, nom, pour, quoi]) => {
+              const p = products.find((x) => x.code === c)!;
+              return (
+                <button key={c} type="button" onClick={() => pick(p)} className="rounded-lg bg-muted/50 p-3 text-left hover:bg-accent">
+                  <span className="flex items-baseline justify-between"><span className="font-semibold">{nom}</span><span className="font-bold">{formatEuros(p.price_cents)}</span></span>
+                  <span className="block text-xs font-medium text-primary">{pour}</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">{quoi}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <Card>
-        <CardHeader><CardTitle className="text-base">Choisissez votre produit</CardTitle></CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <CardContent className="grid gap-3 pt-6 sm:grid-cols-2 lg:grid-cols-3">
           {products.length === 0 && <p className="text-sm text-muted-foreground">Aucun produit disponible pour le moment.</p>}
-          {products.map((p) => {
+          {visibles.map((p) => {
             const img = productImage(p.category, p.image_url, p.code);
             const remise = p.compare_at_cents && p.compare_at_cents > p.price_cents ? Math.round(100 - (p.price_cents * 100) / p.compare_at_cents) : 0;
             return (
@@ -175,7 +222,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                 {product.pack_contents ? ` (${product.pack_contents.map((x) => x.libelle ?? `${x.quantite} × ${OBJETS[x.objet]}`).join(", ")})` : ""}.</p>
             )}
             {objet && cfg ? <NfcConfigurator value={cfg} onChange={setCfg}
-              options={{ surfaceImposee: product.surface_imposee, unicolore: product.couleurs_max <= 1, logoClient: product.logo_client, contactModifiable: Boolean(product.contact_mois), braille: product.option_braille, led: product.option_led }} />
+              options={{ surfaceImposee: product.surface_imposee, unicolore: product.couleurs_max <= 1, logoClient: product.logo_client, contactModifiable: Boolean(product.contact_mois), braille: product.option_braille, led: product.option_led, grattoir: product.option_grattoir }} />
               : <p className="text-xs text-muted-foreground">Indiquez votre personnalisation (texte, couleur…) à l&apos;étape suivante.</p>}
             {product.addons.length > 0 && (
               <div className="space-y-2">

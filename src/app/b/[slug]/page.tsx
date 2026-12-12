@@ -5,7 +5,8 @@ import { OrderWizard, type Product } from "./order-wizard";
 import { Logo } from "@/components/logo";
 import { FabriqueEnFrance } from "@/components/fabrique-en-france";
 import { PageView } from "@/components/page-view";
-import { Bandeau, CommentCaMarche, Confiance } from "@/components/confiance";
+import { Confiance } from "@/components/confiance";
+import { SiteFooter, SiteHeader } from "@/components/site";
 
 export const metadata = {
   title: "Boutique : cartes NFC, QR, porte-clés et présentoirs",
@@ -69,7 +70,7 @@ export default async function PublicShopPage({ params, searchParams }: {
     select: {
       id: true, name: true, description: true, category: true, priceCents: true,
       durationMinutes: true, imageUrl: true, withNfc: true, compareAtCents: true, priceTiers: true, couleursMax: true,
-      surfaceImposee: true, logoClient: true, nomsMultiples: true, packContents: true, code: true, sansAbonnement: true, biTag: true, outil: true, optionBraille: true, optionLed: true, contactMoisInclus: true, contactAbonnementCents: true,
+      surfaceImposee: true, logoClient: true, nomsMultiples: true, packContents: true, code: true, sansAbonnement: true, biTag: true, outil: true, optionBraille: true, optionLed: true, optionGrattoir: true, contactMoisInclus: true, contactAbonnementCents: true,
       addons: {
         where: { isActive: true }, orderBy: { createdAt: "asc" },
         select: { id: true, name: true, priceCents: true },
@@ -82,60 +83,21 @@ export default async function PublicShopPage({ params, searchParams }: {
     select: { id: true, label: true, kind: true, serviceId: true, minQuantity: true, minTotalCents: true, discountPercent: true, giftLabel: true },
   });
   // ordre de la gamme (code stable du catalogue), puis par catégorie
-  const ORDRE_CODES = ["pack-artisan", "carte-nfc-pro", "carte-bi-tag", "pack-lancement", "carte-nfc-essentiel", "carte-qr", "porte-cle-nfc", "porte-cle-bi-tag", "carte-aimantee", "carte-peigne", "carte-regle", "carte-jauge", "presentoir-avis"];
+  const ORDRE_CODES = ["pack-artisan", "carte-nfc-pro", "carte-bi-tag", "pack-lancement", "carte-nfc-essentiel", "carte-qr", "porte-cle-nfc", "porte-cle-bi-tag", "carte-aimantee", "carte-peigne", "carte-regle", "carte-jauge", "carte-pied", "carte-denudeur", "presentoir-avis"];
   const ordre = (s: { code: string | null; category: string }) => {
     const i = s.code ? ORDRE_CODES.indexOf(s.code) : -1;
     return i >= 0 ? i : 10 + (({ nfc: 0, keychain: 1, card_holder: 2, pack: 3 } as Record<string, number>)[s.category] ?? 5);
   };
 
   return (
-    <main className="min-h-screen bg-muted/40">
+    <main className="flex min-h-screen flex-col">
       <PageView />
-      <header className="border-b bg-background">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-          <Link href="/"><Logo size={28} tagline /></Link>
-          <Link href={`/b/${business.slug}/portail`} className="text-sm text-muted-foreground hover:underline">Mes commandes</Link>
-        </div>
-      </header>
-      {business.coverPhotoUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={business.coverPhotoUrl} alt="" className="h-40 w-full object-cover sm:h-56" />
-      )}
-      <div className="mx-auto max-w-5xl px-4 py-8">
-        <header className={`mb-6 text-center ${business.coverPhotoUrl ? "-mt-14" : ""}`}>
-          {business.logoUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={business.logoUrl} alt={business.name}
-              className="mx-auto mb-3 h-16 w-16 rounded-full border-4 border-background object-cover shadow-sm" />
-          )}
-          <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
-            Cartes NFC et QR <span className="whitespace-nowrap">·</span> <FabriqueEnFrance />
-          </h1>
-          <p className="mx-auto mt-2 max-w-xl text-muted-foreground">Fabriquées à la commande, à votre nom.</p>
-          <Bandeau />
+      <SiteHeader bandeau={offers.length ? offers.map((o) => o.label).join("  ·  ") : null} />
+      <div className="mx-auto max-w-6xl px-4 py-8">
+        <header className="mb-6">
+          <h1 className="text-3xl font-black tracking-tight sm:text-4xl">La gamme</h1>
+          <p className="mt-1 text-muted-foreground">Choisissez un produit : vous le personnalisez ensuite et voyez les photos du vôtre avant de commander.</p>
         </header>
-
-        {shopPhotos.length > 0 && (
-          <section className="mb-8">
-            <div className="grid grid-cols-4 gap-2">
-              {shopPhotos.map((p) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img key={p.id} src={`/api/business-photos/${p.id}`} alt={p.caption ?? "Atelier"}
-                  className="aspect-square w-full rounded-md border object-cover" loading="lazy" />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {offers.length > 0 && (
-          <div className="mb-5 flex flex-wrap justify-center gap-2">
-            {offers.map((o) => (
-              <span key={o.id} className="rounded-full border border-primary/40 px-3 py-1 text-xs font-semibold text-primary">{o.label}</span>
-            ))}
-          </div>
-        )}
-
-        <CommentCaMarche />
 
         <OrderWizard
           slug={business.slug}
@@ -145,7 +107,7 @@ export default async function PublicShopPage({ params, searchParams }: {
             id: s.id, name: s.name, description: s.description, category: s.category, with_nfc: s.withNfc,
             price_cents: s.priceCents, compare_at_cents: s.compareAtCents, lead_days: Math.max(1, Math.round(s.durationMinutes / 1440)),
             image_url: s.imageUrl, price_tiers: s.priceTiers, couleurs_max: s.couleursMax, surface_imposee: s.surfaceImposee,
-            logo_client: s.logoClient, noms_multiples: s.nomsMultiples, sans_abonnement: s.sansAbonnement, bi_tag: s.biTag, code: s.code, outil: s.outil, option_braille: s.optionBraille, option_led: s.optionLed,
+            logo_client: s.logoClient, noms_multiples: s.nomsMultiples, sans_abonnement: s.sansAbonnement, bi_tag: s.biTag, code: s.code, outil: s.outil, option_braille: s.optionBraille, option_led: s.optionLed, option_grattoir: s.optionGrattoir,
             contact_mois: s.contactMoisInclus, contact_abonnement: s.contactAbonnementCents,
             pack_contents: (s.packContents as Product["pack_contents"]) ?? null,
             addons: s.addons.map((a) => ({ id: a.id, name: a.name, price_cents: a.priceCents })),
@@ -182,6 +144,7 @@ export default async function PublicShopPage({ params, searchParams }: {
           {" · "}<Link href="/legal/confidentialite" className="underline">Confidentialité</Link>
         </p>
       </div>
+      <SiteFooter />
     </main>
   );
 }

@@ -4,7 +4,7 @@ import { Input, Label, Textarea } from "@/components/ui";
 import { track } from "@/lib/track";
 import {
   FORMATS, FORMES, METHODES_LOGO, MODELES, PASTILLES, PICTOS, POLICES, SUPPLEMENT_CARBONE, SURFACES, VUES, VUE_LABEL, applyModele, couleurs, legibilite,
-  libraryPhotos, lignesImprimees, profilEffectif, vignetteModele, type NfcConfig, type Vue, MODELES_SPECIAUX, SUPPLEMENT_LED } from "@/lib/nfc-catalog";
+  libraryPhotos, lignesImprimees, profilEffectif, vignetteModele, type NfcConfig, type Vue, MODELES_SPECIAUX, SUPPLEMENT_GRATTOIR, SUPPLEMENT_LED } from "@/lib/nfc-catalog";
 import { COULEURS, FINITIONS, pastilleCss, type Finition } from "@/lib/nfc-couleurs";
 import { formatCents } from "@/lib/utils";
 import { CarteContact } from "@/components/carte-contact";
@@ -182,7 +182,7 @@ function Couleurs({ valeur, onChange }: { valeur: string; onChange: (id: string)
 
 /* ───────────── configurateur ───────────── */
 
-export type OptionsProduit = { surfaceImposee?: string | null; unicolore?: boolean; logoClient?: boolean; contactModifiable?: boolean; braille?: boolean; led?: boolean };
+export type OptionsProduit = { surfaceImposee?: string | null; unicolore?: boolean; logoClient?: boolean; contactModifiable?: boolean; braille?: boolean; led?: boolean; grattoir?: boolean };
 
 const CONSEILS_LOGO = [
   "Le mieux : un PNG au fond transparent, ou un logo sur un fond blanc uni.",
@@ -444,6 +444,13 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
                   {value.lumiere !== "aucune" && <p className="text-xs text-muted-foreground">
                     Une petite LED s&apos;allume quand un téléphone s&apos;approche, sans pile.{value.lumiere === "fine" ? " Elle se voit à travers un fond clair." : " Les ondes sont ouvertes : la lumière passe directement."}</p>}
                 </div>
+              )}
+
+              {options.grattoir && value.objet === "carte" && (
+                <label className="flex items-center gap-2 text-sm font-medium">
+                  <input type="checkbox" checked={value.grattoir} onChange={(e) => set("grattoir", e.target.checked)} />
+                  Bord gratte-givre <span className="font-normal text-muted-foreground">+{formatCents(SUPPLEMENT_GRATTOIR)} · un bord biseauté pour le pare-brise</span>
+                </label>
               )}
 
               {options.braille && value.objet !== "support" && (

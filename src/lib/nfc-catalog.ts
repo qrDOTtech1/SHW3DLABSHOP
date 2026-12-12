@@ -64,7 +64,8 @@ export const nfcConfigSchema = z.object({
   lienVerso: z.string().trim().max(300).default(""),
   appelRecto: z.string().trim().max(40).default("Mon contact"),
   appelVerso: z.string().trim().max(40).default("Laissez un avis"),
-  outil: z.enum(["aucun", "aimant", "peigne", "regle", "jauge"]).default("aucun"),   // imposé par le produit
+  outil: z.enum(["aucun", "aimant", "peigne", "regle", "jauge", "pied", "denudeur"]).default("aucun"),
+  grattoir: z.boolean().default(false),          // bord long biseauté gratte-givre   // imposé par le produit
   braille: z.boolean().default(false),
   brailleTexte: z.string().trim().max(30).default(""),
   lumiere: z.enum(["aucune", "fine", "ajouree"]).default("aucune"),
@@ -110,7 +111,7 @@ export function defaultConfig(objet: NfcObjet, modeleKey = "mecanique", sansNfc 
     fond: couleurProche(m.couleurs[0][1]).id, accent: couleurProche(m.couleurs[1][1]).id, sansNfc,
     surface: "originale", unicolore: false, noms: [], logoMethode: "auto", logoInverse: false,
     biTag: false, lienVerso: "", appelRecto: "Mon contact", appelVerso: "Laissez un avis",
-    outil: "aucun", braille: false, brailleTexte: "", lumiere: "aucune",
+    outil: "aucun", grattoir: false, braille: false, brailleTexte: "", lumiere: "aucune",
     contact: { mode: "carte", profil: { nom: "", metier: "", entreprise: "", telephone: "", email: "", site: "", adresse: "",
       instagram: "", facebook: "", linkedin: "", tiktok: "", avis: "", rdv: "", message: "", couleur: "" } },
   };
@@ -194,7 +195,8 @@ export function legibilite(cfg: NfcConfig): string[] {
 
 export function supplement(cfg: NfcConfig): number {
   return supplementCouleurs(cfg.fond, cfg.unicolore ? cfg.fond : cfg.accent) + (cfg.surface === "carbone" ? SUPPLEMENT_CARBONE : 0)
-    + (cfg.lumiere !== "aucune" && !cfg.sansNfc ? SUPPLEMENT_LED : 0);
+    + (cfg.lumiere !== "aucune" && !cfg.sansNfc ? SUPPLEMENT_LED : 0)
+    + (cfg.grattoir && cfg.objet === "carte" ? SUPPLEMENT_GRATTOIR : 0);
 }
 
 export function summarize(cfg: NfcConfig): string {
@@ -206,7 +208,7 @@ export function summarize(cfg: NfcConfig): string {
     cfg.lien && `Lien : ${cfg.lien}`, `Police : ${POLICES[cfg.police].nom}`, `Picto : ${PICTOS[cfg.picto]}`,
     cfg.unicolore ? `Couleur : ${fond.nom}` : `Couleurs : ${fond.nom} / ${accent.nom}`, `Surface : ${SURFACES[cfg.surface].nom}`,
     !cfg.sansNfc && `Puce : ${PASTILLES[cfg.pastille].nom}`, cfg.qr && "QR code", cfg.logoId && "Logo du client",
-    cfg.outil !== "aucun" && `Outil : ${cfg.outil}`, cfg.braille && `Braille : ${cfg.brailleTexte || cfg.nom}`,
+    cfg.outil !== "aucun" && `Outil : ${cfg.outil}`, cfg.grattoir && "Bord gratte-givre", cfg.braille && `Braille : ${cfg.brailleTexte || cfg.nom}`,
     cfg.lumiere !== "aucune" && `Puce lumineuse (${cfg.lumiere === "fine" ? "lueur à travers le filament" : "ondes ajourées"})`,
     cfg.biTag && `Bi Tag : recto « ${cfg.appelRecto} », verso « ${cfg.appelVerso} » → ${cfg.lienVerso}`,
     cfg.noms.length > 0 && `Noms : ${cfg.noms.join(", ")}`,
@@ -232,6 +234,7 @@ export function toEngineSettings(cfg: NfcConfig) {
     face_plateau: cfg.surface === "carbone" && cfg.objet === "carte",
     noms: cfg.noms,
     ...(cfg.outil !== "aucun" && cfg.objet === "carte" ? { outil: cfg.outil } : {}),
+    ...(cfg.grattoir && cfg.objet === "carte" ? { grattoir: 1 } : {}),
     ...(cfg.braille && cfg.objet !== "support" ? { braille: 1, braille_texte: cfg.brailleTexte } : {}),
     ...(cfg.lumiere !== "aucune" && !cfg.sansNfc && !cfg.biTag ? { lumiere: cfg.lumiere, nfc_modele: "led",
       nfc_forme: PASTILLES.led.forme, nfc_taille: PASTILLES.led.taille, nfc_epaisseur: PASTILLES.led.epaisseur } : {}),
@@ -309,5 +312,6 @@ export function profilEffectif(cfg: NfcConfig): Profil {
 }
 
 /** Modèles réservés à un produit (cartes-outils, recto / verso) : absents du choix de modèle général. */
-export const MODELES_SPECIAUX = ["recto_verso", "outil_aimant", "outil_peigne", "outil_regle", "outil_jauge"];
+export const MODELES_SPECIAUX = ["recto_verso", "outil_aimant", "outil_peigne", "outil_regle", "outil_jauge", "outil_pied", "outil_denudeur"];
+export const SUPPLEMENT_GRATTOIR = 200;
 export const SUPPLEMENT_LED = 400;
