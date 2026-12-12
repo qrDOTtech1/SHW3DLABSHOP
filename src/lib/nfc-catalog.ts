@@ -289,6 +289,7 @@ const PHOTO_PRODUIT: Record<string, string> = {
   "pack-artisan": "carte-btp-situation", "carte-bi-tag": "bitag-carte-verso", "porte-cle-bi-tag": "bitag-porte-cle-verso",
   "carte-aimantee": "carte-outil_aimant-trois_quarts", "carte-regle": "carte-outil_regle-trois_quarts",
   "carte-peigne": "carte-outil_peigne-trois_quarts", "carte-jauge": "carte-outil_jauge-trois_quarts",
+  "carte-pied": "carte-outil_pied-trois_quarts", "carte-denudeur": "carte-outil_denudeur-trois_quarts",
 };
 
 export function productImage(category: string, imageUrl: string | null, code?: string | null): string | null {
