@@ -85,7 +85,7 @@ export default async function Home() {
                 const img = productImage(p.category, p.imageUrl, p.code);
                 const remise = p.compareAtCents && p.compareAtCents > p.priceCents ? Math.round(100 - (p.priceCents * 100) / p.compareAtCents) : 0;
                 return (
-                  <Link key={p.id} href={`/boutique?p=${p.id}`}
+                  <Link key={p.id} href={p.code ? `/produits/${p.code}` : `/boutique?p=${p.id}`}
                     className="group relative overflow-hidden rounded-xl border bg-background transition hover:-translate-y-0.5 hover:shadow-lg">
                     {remise > 0 && <span className="absolute left-2 top-2 z-10 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">−{remise} %</span>}
                     {p.biTag && <span className="absolute right-2 top-2 z-10 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">Nouveau</span>}

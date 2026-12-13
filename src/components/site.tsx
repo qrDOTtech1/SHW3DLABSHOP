@@ -4,7 +4,7 @@ import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { FabriqueEnFrance } from "@/components/fabrique-en-france";
 
-const MENU = [["/boutique", "Gamme"], ["/bi-tag", "Bi Tag"], ["/cartes-nfc", "Métiers"], ["/pourquoi-shw3d", "Pourquoi SHW3D"]] as const;
+const MENU = [[`/b/${process.env.SHOP_SLUG?.trim() || "shw-3dlab"}`, "Gamme"], ["/bi-tag", "Bi Tag"], ["/cartes-nfc", "Métiers"], ["/pourquoi-shw3d", "Pourquoi SHW3D"]] as const;
 
 /** En-tête commun du site (accueil, pages Bi Tag, Pourquoi, Métiers). */
 export function SiteHeader({ bandeau }: { bandeau?: string | null }) {
@@ -17,7 +17,7 @@ export function SiteHeader({ bandeau }: { bandeau?: string | null }) {
             <Link key={href} href={href} className="hidden text-sm text-muted-foreground hover:text-foreground md:block">{l}</Link>
           ))}
           <Link href="/boutique/portail" className="hidden text-sm text-muted-foreground hover:text-foreground lg:block">Mes commandes</Link>
-          <Link href="/boutique"><Button size="sm">Créer ma carte</Button></Link>
+          <Link href={MENU[0][0]}><Button size="sm">Créer ma carte</Button></Link>
           <ThemeToggle />
         </nav>
       </div>
@@ -39,6 +39,7 @@ export function SiteFooter() {
         </div>
         <div className="flex flex-col gap-1.5 text-muted-foreground">
           {MENU.map(([href, l]) => <Link key={href} href={href} className="hover:text-foreground">{l}</Link>)}
+          <Link href="/guides" className="hover:text-foreground">Guides</Link>
           <Link href="/boutique/portail" className="hover:text-foreground">Mes commandes</Link>
         </div>
         <div className="flex flex-col gap-1.5 text-muted-foreground">

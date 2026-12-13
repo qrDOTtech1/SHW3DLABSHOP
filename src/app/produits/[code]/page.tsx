@@ -1,0 +1,87 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { SiteFooter, SiteHeader } from "@/components/site";
+import { Bandeau } from "@/components/confiance";
+import { Button } from "@/components/ui";
+import { objetOf, productImage } from "@/lib/nfc-catalog";
+import { jsonLd, SHOP_SLUG, SITE } from "@/lib/seo";
+import { formatEuros } from "@/lib/utils";
+
+export const revalidate = 600;
+
+async function produit(code: string) {
+  if (!/^[a-z0-9-]{2,40}$/.test(code)) return null;
+  return db.service.findFirst({
+    where: { code, isActive: true, business: { slug: SHOP_SLUG } },
+    select: { id: true, code: true, name: true, description: true, priceCents: true, compareAtCents: true, category: true,
+      imageUrl: true, withNfc: true, biTag: true, outil: true, sansAbonnement: true, contactMoisInclus: true,
+      contactAbonnementCents: true, durationMinutes: true, logoClient: true, optionBraille: true, optionLed: true },
+  }).catch(() => null);
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
+  const p = await produit((await params).code);
+  if (!p) return {};
+  const desc = `${p.name} à ${formatEuros(p.priceCents)} : ${p.description ?? ""}`.slice(0, 158);
+  const img = productImage(p.category, p.imageUrl, p.code) ?? undefined;
+  return { title: `${p.name} — ${formatEuros(p.priceCents)}`, description: desc, alternates: { canonical: `/produits/${p.code}` },
+    openGraph: { title: p.name, description: desc, images: img ? [img] : [] } };
+}
+
+export default async function PageProduit({ params }: { params: Promise<{ code: string }> }) {
+  const p = await produit((await params).code);
+  if (!p) notFound();
+  const img = productImage(p.category, p.imageUrl, p.code);
+  const objet = objetOf(p.category);
+  const jours = Math.max(1, Math.round(p.durationMinutes / 1440));
+  const points = [
+    p.biTag ? "Deux puces NFC : un lien par face (contact au recto, avis au verso)" : p.withNfc ? "Puce NFC intégrée et programmée : s'ouvre d'un simple contact" : "QR code imprimé : se scanne avec l'appareil photo",
+    p.logoClient && "Votre logo en relief",
+    "Textes, police, couleurs et finitions au choix (plus de 70 teintes)",
+    p.contactMoisInclus ? `Carte de contact modifiable : ${p.contactMoisInclus} mois offerts${p.contactAbonnementCents ? `, puis ${formatEuros(p.contactAbonnementCents)}/mois sans engagement` : ""}` : "Page de contact incluse, réglée à la commande, sans abonnement",
+    p.optionBraille && "Nom en braille offert, sur demande",
+    p.optionLed && "Option puce lumineuse",
+    `Fabriqué en France à la commande, expédié sous ~${jours} jours`,
+  ].filter(Boolean) as string[];
+  const schema = {
+    "@context": "https://schema.org", "@type": "Product", name: p.name, sku: p.code, description: p.description ?? p.name,
+    brand: { "@type": "Brand", name: "SHW3D" }, countryOfOrigin: "FR", ...(img ? { image: [SITE + img] } : {}),
+    offers: { "@type": "Offer", price: (p.priceCents / 100).toFixed(2), priceCurrency: "EUR", availability: "https://schema.org/InStock",
+      url: `${SITE}/produits/${p.code}`, seller: { "@type": "Organization", name: "SHW3D" } },
+  };
+  const fil = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Accueil", item: SITE },
+    { "@type": "ListItem", position: 2, name: "La gamme", item: `${SITE}/b/${SHOP_SLUG}` },
+    { "@type": "ListItem", position: 3, name: p.name, item: `${SITE}/produits/${p.code}` } ] };
+  return (
+    <main className="flex min-h-screen flex-col">
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(schema)} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(fil)} />
+      <SiteHeader />
+      <section className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 lg:grid-cols-2">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {img && <img src={img} alt={p.name} className="w-full rounded-xl border bg-white" />}
+        <div>
+          <nav className="text-xs text-muted-foreground"><Link href={`/b/${SHOP_SLUG}`} className="hover:underline">La gamme</Link> › {p.name}</nav>
+          <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">{p.name}</h1>
+          <p className="mt-3 flex items-baseline gap-3">
+            <span className="text-3xl font-bold">{formatEuros(p.priceCents)}</span>
+            {p.compareAtCents && p.compareAtCents > p.priceCents && <span className="text-muted-foreground line-through">{formatEuros(p.compareAtCents)}</span>}
+            {p.sansAbonnement && <span className="text-sm font-medium text-emerald-600">Sans abonnement</span>}
+          </p>
+          {p.description && <p className="mt-4 text-lg text-muted-foreground">{p.description}</p>}
+          <ul className="mt-5 space-y-2 text-sm">
+            {points.map((x) => <li key={x} className="flex gap-2"><span className="text-primary">✓</span>{x}</li>)}
+          </ul>
+          <div className="[&>div]:justify-start"><Bandeau /></div>
+          <Link href={`/boutique?p=${p.id}`} className="mt-6 inline-block"><Button size="lg" className="text-base">
+            {objet || p.category === "pack" ? "Personnaliser le mien" : "Commander"}</Button></Link>
+          <p className="mt-2 text-xs text-muted-foreground">Vous voyez les photos de votre objet sous tous les angles avant de payer.</p>
+        </div>
+      </section>
+      <SiteFooter />
+    </main>
+  );
+}
