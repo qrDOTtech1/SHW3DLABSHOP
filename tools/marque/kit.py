@@ -141,6 +141,15 @@ def kit_patriote(out, sil, let, slo, msil, mlet):
     enregistrer(og, d / "web" / "partage-og-tricolore-1200x630.png")
 
 
+def logos_web_patriote(msil, mlet, trois_d):
+    """Logo du site en version Patriot (affiche certains jours) : public/brand/shw3d-patriot(-sombre).svg."""
+    clair = [(msil, NOIR)] + par_lettre(mlet, 1, 3) + [(trois_d, NOIR)]
+    sombre = par_lettre(mlet, 1, 3, BLEU_VIF) + [(trois_d, BLANC)]
+    (BRAND / "shw3d-patriot.svg").write_text(G.svg(clair), encoding="utf-8")
+    (BRAND / "shw3d-patriot-sombre.svg").write_text(G.svg(sombre), encoding="utf-8")
+    print("   public/brand/shw3d-patriot(-sombre).svg")
+
+
 def enregistrer(im, chemin):
     chemin.parent.mkdir(parents=True, exist_ok=True)
     (im.convert("RGB") if chemin.suffix == ".jpg" else im).save(chemin, quality=92, optimize=True)
@@ -210,6 +219,7 @@ def main():
     coller(sig, [(sil, NOIR), (let, ORANGE), (slo, G.GRIS)], 300, 80, hauteur=120)
     enregistrer(sig, out / "5-email" / "signature-600x160.png")
     kit_patriote(out, sil, let, slo, msil, mlet)
+    logos_web_patriote(msil, mlet, trois_d)
     print("Kit :", out)
 
 

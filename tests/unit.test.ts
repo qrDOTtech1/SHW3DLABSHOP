@@ -179,3 +179,12 @@ describe("carte de contact numérique", () => {
     expect(p.couleur).toMatch(/^#[0-9a-f]{6}$/i);
   });
 });
+
+describe("logo patriot", () => {
+  it("bleu blanc rouge le 14 juillet, pas un jour ordinaire", async () => {
+    const { logoPatriot } = await import("@/lib/patriot");
+    expect(logoPatriot(new Date("2027-07-14T12:00:00+02:00"))).toBe(true);
+    expect(logoPatriot(new Date("2027-11-11T09:00:00+01:00"))).toBe(true);
+    expect(logoPatriot(new Date("2027-03-03T12:00:00+01:00"))).toBe(false);
+  });
+});
