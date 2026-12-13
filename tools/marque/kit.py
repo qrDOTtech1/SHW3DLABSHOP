@@ -65,6 +65,82 @@ def slogan(hauteur_cap):
     return [(a, BLANC), (b, ORANGE)]
 
 
+BLEU, ROUGE = "#0055A4", "#EF4135"          # drapeau francais (bleu, blanc, rouge)
+BLEU_VIF = "#2F6FE6"                          # le meme bleu, eclairci pour rester lisible sur fond sombre
+
+
+def par_lettre(g, n_bleu, n_blanc, bleu=None):
+    """Decoupe un trace en formes triees de gauche a droite : n_bleu premieres en bleu, n_blanc suivantes en blanc, le reste en rouge."""
+    formes = sorted(getattr(g, "geoms", [g]), key=lambda p: p.centroid.x)     # centre : les lettres penchees se chevauchent
+    return [(unary_union(formes[:n_bleu]), bleu or BLEU), (unary_union(formes[n_bleu:n_bleu + n_blanc]), BLANC),
+            (unary_union(formes[n_bleu + n_blanc:]), ROUGE)]
+
+
+def slogan_tricolore(hauteur_cap, bleu=None):
+    mots = [G.texte_incline(m, hauteur_cap) for m in ("Super", "High", "Work")]
+    x, out = None, []
+    for m, c in zip(mots, (bleu or BLEU_VIF, BLANC, ROUGE)):
+        if x is not None:
+            m = affinity.translate(m, x + hauteur_cap * 0.36 - m.bounds[0], out[0][0].bounds[1] - m.bounds[1])
+        out.append((m, c)); x = m.bounds[2]
+    return out
+
+
+def fond_tricolore(W, H):
+    """Fond sombre, traits bleus a gauche et rouges a droite."""
+    im = fond(W, H, traits=False)
+    calque = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    dc = ImageDraw.Draw(calque)
+    e, dec = max(2, H // 120), H * 0.22
+    for x, a in [(0.02, 150), (0.055, 90), (0.085, 50), (0.895, 50), (0.925, 90), (0.96, 150)]:
+        x0 = int(W * x - (dec if x > 0.5 else 0))
+        r, g, b = (47, 111, 230) if x < 0.5 else (239, 65, 53)
+        dc.polygon([(x0, H), (x0 + e * 3, H), (x0 + e * 3 + dec, 0), (x0 + dec, 0)], fill=(r, g, b, a))
+    im.alpha_composite(calque)
+    return im
+
+
+def kit_patriote(out, sil, let, slo, msil, mlet):
+    """Patriot kit : la meme marque en bleu, blanc, rouge (S bleu, H blanc, W / Work rouge)."""
+    d = out / "6-patriot-kit"
+    shwork = par_lettre(let, 1, 3, BLEU_VIF)       # S | H (3 morceaux) | W o r k  (sur fond sombre)
+    shw = par_lettre(mlet, 1, 3, BLEU_VIF)
+    shwork_c, shw_c = par_lettre(let, 1, 3), par_lettre(mlet, 1, 3)   # bleu du drapeau sur fond clair
+    txt = slogan_tricolore(200)
+    logos = {
+        "shwork-tricolore-sombre": shwork + [(slo, BLANC)],
+        "shwork-tricolore-clair": [(sil, NOIR)] + shwork_c + [(slo, G.GRIS)],
+        "shw-tricolore-sombre": shw, "shw-tricolore-clair": [(msil, NOIR)] + shw_c,
+        "super-high-work-tricolore": txt,
+    }
+    for nom, c in logos.items():
+        enregistrer(G.png(c, 3000, marge=40), d / "logos" / f"{nom}-HD.png")
+    im = Image.new("RGBA", (800, 800), NOIR)
+    coller(im, shw, 400, 400, largeur=520)
+    enregistrer(im, d / "reseaux" / "avatar-shw-tricolore-800.png")
+    im = Image.new("RGBA", (800, 800), (0, 0, 0, 0))   # drapeau en trois bandes, lettres noires
+    dr = ImageDraw.Draw(im)
+    for i, c in enumerate((BLEU, BLANC, ROUGE)):
+        dr.rectangle((i * 800 // 3, 0, (i + 1) * 800 // 3, 800), fill=c)
+    coller(im, [(mlet, NOIR)], 400, 400, largeur=520)
+    enregistrer(im, d / "reseaux" / "avatar-shw-drapeau-800.png")
+    fil = Image.new("RGBA", (150, 150), (0, 0, 0, 0))
+    coller(fil, shw, 75, 75, largeur=130)
+    enregistrer(fil, d / "reseaux" / "youtube-filigrane-tricolore-150.png")
+    yt = fond_tricolore(2560, 1440)
+    coller(yt, txt, 1280, 720, largeur=1300)
+    enregistrer(yt, d / "bannieres" / "youtube-banniere-tricolore-2560x1440.png")
+    for nom, W, H, larg in (("facebook-couverture", 1640, 624, 1000), ("linkedin-banniere", 1584, 396, 900),
+                            ("x-twitter-banniere", 1500, 500, 900), ("twitch-banniere", 1200, 480, 760)):
+        im = fond_tricolore(W, H)
+        coller(im, txt, W / 2, H / 2, largeur=larg)
+        enregistrer(im, d / "bannieres" / f"{nom}-tricolore-{W}x{H}.png")
+    og = fond_tricolore(1200, 630)
+    coller(og, shwork, 600, 270, largeur=720)
+    coller(og, txt, 600, 470, largeur=520)
+    enregistrer(og, d / "web" / "partage-og-tricolore-1200x630.png")
+
+
 def enregistrer(im, chemin):
     chemin.parent.mkdir(parents=True, exist_ok=True)
     (im.convert("RGB") if chemin.suffix == ".jpg" else im).save(chemin, quality=92, optimize=True)
@@ -133,6 +209,7 @@ def main():
     sig = Image.new("RGBA", (600, 160), (255, 255, 255, 0))
     coller(sig, [(sil, NOIR), (let, ORANGE), (slo, G.GRIS)], 300, 80, hauteur=120)
     enregistrer(sig, out / "5-email" / "signature-600x160.png")
+    kit_patriote(out, sil, let, slo, msil, mlet)
     print("Kit :", out)
 
 
