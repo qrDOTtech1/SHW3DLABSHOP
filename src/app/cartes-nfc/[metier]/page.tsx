@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { Bandeau } from "@/components/confiance";
 import { METIERS, metierParSlug } from "@/lib/metiers";
-import { jsonLd, prixMini, SITE } from "@/lib/seo";
+import { jsonLd, PRIX_APPEL, prixMini, SITE } from "@/lib/seo";
 import { formatEuros } from "@/lib/utils";
 
 export const revalidate = 3600;
@@ -29,7 +29,9 @@ export default async function PageMetier({ params }: { params: Promise<{ metier:
   const produit = {
     "@context": "https://schema.org", "@type": "Product", name: m.titre, description: m.description, brand: { "@type": "Brand", name: "SHW3D" },
     image: photos.map((p) => SITE + p), countryOfOrigin: "FR",
-    ...(prix ? { offers: { "@type": "AggregateOffer", priceCurrency: "EUR", lowPrice: (prix / 100).toFixed(2), availability: "https://schema.org/InStock", url: `${SITE}${lien}` } } : {}),
+    // toujours un prix (Google l'exige) : base indisponible pendant la generation -> prix d'appel du catalogue
+    offers: { "@type": "AggregateOffer", priceCurrency: "EUR", lowPrice: ((prix ?? PRIX_APPEL) / 100).toFixed(2),
+      highPrice: "69.00", offerCount: 13, availability: "https://schema.org/InStock", url: `${SITE}${lien}` },
   };
   const fil = {
     "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [

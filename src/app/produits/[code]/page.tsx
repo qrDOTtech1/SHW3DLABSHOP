@@ -6,7 +6,7 @@ import { SiteFooter, SiteHeader } from "@/components/site";
 import { Bandeau } from "@/components/confiance";
 import { Button } from "@/components/ui";
 import { objetOf, productImage } from "@/lib/nfc-catalog";
-import { jsonLd, SHOP_SLUG, SITE } from "@/lib/seo";
+import { jsonLd, livraison, RETOURS, SHOP_SLUG, SITE } from "@/lib/seo";
 import { formatEuros } from "@/lib/utils";
 
 export const revalidate = 600;
@@ -49,7 +49,8 @@ export default async function PageProduit({ params }: { params: Promise<{ code: 
     "@context": "https://schema.org", "@type": "Product", name: p.name, sku: p.code, description: p.description ?? p.name,
     brand: { "@type": "Brand", name: "SHW3D" }, countryOfOrigin: "FR", ...(img ? { image: [SITE + img] } : {}),
     offers: { "@type": "Offer", price: (p.priceCents / 100).toFixed(2), priceCurrency: "EUR", availability: "https://schema.org/InStock",
-      url: `${SITE}/produits/${p.code}`, seller: { "@type": "Organization", name: "SHW3D" } },
+      url: `${SITE}/produits/${p.code}`, seller: { "@type": "Organization", name: "SHW3D" },
+      hasMerchantReturnPolicy: RETOURS, shippingDetails: livraison(jours) },
   };
   const fil = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
     { "@type": "ListItem", position: 1, name: "Accueil", item: SITE },
