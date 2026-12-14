@@ -145,7 +145,7 @@
    ],
    "exemple": {
     "nom": "Me Claire Duval",
-    "ligne2": "Avocate au Barreau de Lyon",
+    "ligne2": "Avocate · Barreau de Lyon",
     "ligne3": "04 78 00 00 00"
    },
    "carte": {
@@ -306,7 +306,7 @@
     "hauteur": 55.0
    },
    "porte_cle": {
-    "police": "georgia_italique",
+    "police": "segoe_gras",
     "logo": "picto",
     "picto": "ciseaux",
     "forme": "medaille",
@@ -649,7 +649,7 @@
     "hauteur": 55.0
    },
    "porte_cle": {
-    "police": "georgia_italique",
+    "police": "segoe_gras",
     "logo": "picto",
     "picto": "feuille",
     "forme": "goutte",
@@ -934,7 +934,7 @@
    },
    "carte": {
     "police": "segoe_gras",
-    "logo": "picto",
+    "logo": "aucun",
     "picto": "equerre",
     "forme": null,
     "texte_face": "recto",
@@ -1271,8 +1271,8 @@
   }
  },
  "regles": {
-  "CAP_NOM_MIN": 5.0,
-  "CAP_MIN": 3.6,
+  "CAP_NOM_MIN": 5.5,
+  "CAP_MIN": 4.0,
   "POLICE_MIN": {
    "georgia_gras": 6.0,
    "georgia_italique": 6.0,
@@ -1282,7 +1282,16 @@
    "lobster": 4.5,
    "gabriola": 6.0,
    "script": 5.0,
-   "manuscrite": 5.0
+   "manuscrite": 5.0,
+   "impact": 6.0,
+   "bangers": 7.0,
+   "chewy": 6.0,
+   "pacifico": 6.0,
+   "titan": 5.0,
+   "bebas": 5.0,
+   "luckiest": 5.0,
+   "marker": 5.0,
+   "comic_gras": 4.5
   }
  }
 }

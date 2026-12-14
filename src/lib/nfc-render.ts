@@ -25,7 +25,7 @@ function secret() {
 export function renderHash(params: Record<string, unknown>): string {
   const { _config, ...p } = params as Record<string, unknown>;
   void _config;
-  return createHmac("sha256", secret()).update(JSON.stringify({ ...p, _vues: 2 })).digest("hex").slice(0, 40);   // _vues 2 = avec la vue Dos
+  return createHmac("sha256", secret()).update(JSON.stringify({ ...p, _vues: 3 })).digest("hex").slice(0, 40);   // version des rendus : 3 = textes agrandis (moteur 14/12)
 }
 
 /** Met une config en file de rendu (idempotent). Renvoie l'empreinte et l'état courant. */
