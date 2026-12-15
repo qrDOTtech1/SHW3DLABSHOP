@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { assurerCode } from "@/lib/parrainage";
 import Stripe from "stripe";
 import { stripe, appUrl } from "@/lib/stripe";
 import { db } from "@/lib/db";
@@ -58,10 +59,17 @@ export async function POST(request: Request) {
       });
       if (!booking) break;
 
+      const premierPaiement = !booking.depositPaid;
       await db.booking.update({
         where: { id: bookingId },
         data: { depositPaid: true, status: booking.status === "pending" ? "confirmed" : booking.status },
       });
+      // parrainage : avoir utilise debite (une seule fois), code personnel du client cree
+      if (premierPaiement && booking.avoirUtiliseCents > 0) {
+        await db.customer.update({ where: { id: booking.customerId },
+          data: { avoirCents: Math.max(0, booking.customer.avoirCents - booking.avoirUtiliseCents) } });
+      }
+      const codeParrain = await assurerCode(booking.customerId).catch(() => null);
 
       // Stripe retries webhooks — don't send duplicate emails for the same booking
       const alreadySent = await db.emailLog.count({
@@ -79,7 +87,7 @@ export async function POST(request: Request) {
           depositCents: booking.depositAmountCents,
           cancelUrl: appUrl(`/cancel/${booking.publicCancelToken}`),
         };
-        await sendEmail({ type: "payment_confirmation", to: booking.customer.email, ...paymentConfirmationEmail(info), businessId, bookingId });
+        await sendEmail({ type: "payment_confirmation", to: booking.customer.email, ...paymentConfirmationEmail(info, codeParrain), businessId, bookingId });
       }
       break;
     }

@@ -4,6 +4,7 @@ import { sendEmail } from "@/lib/mailer";
 import { reviewRequestEmail, rebookingEmail } from "@/lib/emails";
 import { appUrl } from "@/lib/stripe";
 import { rappelsFinEssai } from "@/lib/abonnement-stripe";
+import { validerParrainages } from "@/lib/parrainage";
 
 export const dynamic = "force-dynamic";
 
@@ -102,7 +103,9 @@ export async function GET(request: Request) {
   // ── Cartes de contact : rappel 7 jours avant la fin des mois offerts
   const rappelsCartes = await rappelsFinEssai(now).catch((e) => { console.error("[cron] cartes", e); return 0; });
 
+  const parrainages = await validerParrainages(now).catch((e) => { console.error("[cron] parrainages", e); return null; });
+
   return NextResponse.json({
-    ok: true, expired: stale.length, reviews, rebookings, rappelsCartes,
+    ok: true, expired: stale.length, reviews, rebookings, rappelsCartes, parrainages,
   });
 }

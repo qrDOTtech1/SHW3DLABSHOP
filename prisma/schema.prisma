@@ -52,6 +52,7 @@ enum PaymentStatus {
 }
 
 enum EmailType {
+  parrainage_valide
   welcome
   booking_confirmation
   payment_confirmation
@@ -297,6 +298,10 @@ model Customer {
 
   @@index([businessId])
   @@map("customers")
+  codeParrain    String?  @unique @map("code_parrain")      // code personnel, cree a la 1re commande payee
+  avoirCents     Int      @default(0) @map("avoir_cents")   // credit de parrainage utilisable a la prochaine commande
+  parrainages    Parrainage[] @relation("parrain")
+  filleulDe      Parrainage[] @relation("filleul")
 }
 
 
@@ -349,6 +354,8 @@ model Booking {
   @@index([businessId, startsAt])
   @@index([businessId, status])
   @@map("bookings")
+  avoirUtiliseCents Int   @default(0) @map("avoir_utilise_cents")
+  parrainage     Parrainage?
 }
 
 model BookingStatusHistory {
@@ -768,4 +775,27 @@ model ModeleEmail {
 
   @@unique([businessId, cle])
   @@map("modeles_email")
+}
+
+
+/// Parrainage : le filleul a -10 EUR a sa 1re commande ; le parrain recoit 10 EUR d'avoir 14 jours apres le paiement
+/// si la commande n'est ni annulee ni remboursee. Plafond : 10 parrainages valides par parrain et par an.
+model Parrainage {
+  id           String   @id @default(uuid())
+  businessId   String   @map("business_id")
+  parrainId    String   @map("parrain_id")
+  parrain      Customer @relation("parrain", fields: [parrainId], references: [id], onDelete: Cascade)
+  filleulId    String   @map("filleul_id")
+  filleul      Customer @relation("filleul", fields: [filleulId], references: [id], onDelete: Cascade)
+  bookingId    String   @unique @map("booking_id")
+  booking      Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  remiseCents  Int      @map("remise_cents")
+  creditCents  Int      @map("credit_cents")
+  statut       String   @default("en_attente")       // en_attente, valide, annule
+  valideLe     DateTime? @map("valide_le")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([businessId, statut])
+  @@index([parrainId, statut])
+  @@map("parrainages")
 }
