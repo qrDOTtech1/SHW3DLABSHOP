@@ -3,10 +3,13 @@ import { requirePortalCustomer } from "@/lib/portal-auth";
 import { db } from "@/lib/db";
 import { formatCents, formatDateTime } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, StatusBadge } from "@/components/ui";
-import { portalSignOut, setPortalConsent } from "./actions";
+import { demarrerAbonnement, modifierCarteContact, portalSignOut, resilierAbonnement, setPortalConsent } from "./actions";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { CarteContactForm } from "./carte-contact-form";
-import { profilSchema } from "@/lib/contact";
+import { carteVierge, profilSchema } from "@/lib/contact";
+import { statsCarte } from "@/lib/carte-stats";
+import { CarteStatsVue } from "@/components/carte-stats-vue";
+import { DemandeConfig } from "./demande-config";
 import { formatEuros } from "@/lib/utils";
 
 function loyaltyLabel(completed: number, isVip: boolean) {
@@ -16,7 +19,8 @@ function loyaltyLabel(completed: number, isVip: boolean) {
   return { label: "Bienvenue !", variant: "muted" };
 }
 
-export default async function PortalPage() {
+export default async function PortalPage({ searchParams }: { searchParams: Promise<{ abonnement?: string }> }) {
+  const retourAbonnement = (await searchParams).abonnement;
   const customer = await requirePortalCustomer();
   const now = new Date();
 
@@ -54,6 +58,9 @@ export default async function PortalPage() {
   const cartes = await db.shortLink.findMany({
     where: { bookingId: { in: bookings.map((b) => b.id) } }, orderBy: { createdAt: "desc" },
   });
+  const stats = new Map(await Promise.all(cartes.filter((c) => c.mode === "carte" && c.modifiableJusquau && c.modifiableJusquau > now)
+    .map(async (c) => [c.id, await statsCarte(c.id)] as const)));
+  const nbCartesActives = cartes.filter((c) => c.mode === "carte" && c.modifiableJusquau && c.modifiableJusquau > now).length;
   const tarif = (bookingId: string | null) => bookings.find((b) => b.id === bookingId)?.service.contactAbonnementCents ?? null;
   const upcoming = bookings.filter((b) => ["pending", "confirmed"].includes(b.status));
   const past = bookings.filter((b) => !["pending", "confirmed"].includes(b.status));
@@ -153,27 +160,58 @@ export default async function PortalPage() {
           <Card>
             <CardHeader><CardTitle>Mes cartes de contact</CardTitle></CardHeader>
             <CardContent className="space-y-4">
+              {retourAbonnement === "ok" && <p className="rounded-md bg-emerald-50 p-2 text-sm text-emerald-700">Abonnement enregistré : merci. Le premier prélèvement a lieu à la fin de vos mois offerts.</p>}
+              {retourAbonnement && !["ok", "annule"].includes(retourAbonnement) && <p className="rounded-md bg-red-50 p-2 text-sm text-red-700">{retourAbonnement}</p>}
               {cartes.map((c) => {
                 const modifiable = c.modifiableJusquau && c.modifiableJusquau > now;
                 const p = profilSchema.safeParse(c.profil);
+                const profil = p.success ? p.data : profilSchema.parse({});
+                const prix = tarif(c.bookingId);
+                const st = stats.get(c.id);
                 return (
-                  <div key={c.id} className="space-y-2 rounded-md border p-3 text-sm">
+                  <div key={c.id} className="space-y-3 rounded-md border p-3 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <a href={`/r/${c.code}`} target="_blank" rel="noreferrer" className="font-medium underline">shw3d.pro/r/{c.code}</a>
                       <span className="text-xs text-muted-foreground">{c.clics} scan(s)</span>
                     </div>
                     {modifiable ? (
                       <>
-                        <p className="text-xs text-muted-foreground">Modifiable jusqu&apos;au {formatDateTime(c.modifiableJusquau!.toISOString(), tz)}</p>
-                        <CarteContactForm id={c.id} mode={c.mode} url={c.url} profil={p.success ? p.data : profilSchema.parse({})} />
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                          <span>
+                            {c.abonnement === "actif" ? `Abonnement actif (${prix ? formatEuros(prix) : ""}/mois) · ` : c.abonnement === "resilie" ? "Abonnement résilié · " : c.abonnement === "impaye" ? "Paiement refusé, mettez à jour votre carte bancaire · " : ""}
+                            Modifiable jusqu&apos;au {formatDateTime(c.modifiableJusquau!.toISOString(), tz)}
+                          </span>
+                          {prix && (!c.abonnement || c.abonnement === "termine") ? (
+                            <form action={demarrerAbonnement}><input type="hidden" name="id" value={c.id} />
+                              <Button size="sm" variant="outline">Continuer après les mois offerts ({formatEuros(prix!)}/mois)</Button></form>
+                          ) : c.abonnement === "actif" || c.abonnement === "resilie" ? (
+                            <form action={resilierAbonnement}><input type="hidden" name="id" value={c.id} />
+                              {c.abonnement === "resilie" && <input type="hidden" name="reprendre" value="1" />}
+                              <button className="underline">{c.abonnement === "resilie" ? "Reprendre l'abonnement" : "Résilier"}</button></form>
+                          ) : null}
+                        </div>
+                        {c.mode === "carte" && carteVierge(profil) && (
+                          <div className="rounded-md bg-accent/60 p-3 text-xs">
+                            <p className="font-medium">Votre carte est prête à être configurée.</p>
+                            <p className="mt-0.5 text-muted-foreground">Remplissez-la ci-dessous : elle est en ligne dès l&apos;enregistrement.</p>
+                            <div className="mt-2"><DemandeConfig id={c.id} /></div>
+                          </div>
+                        )}
+                        {st && <CarteStatsVue s={st} total={c.clics} />}
+                        <CarteContactForm id={c.id} code={c.code} mode={c.mode} url={c.url} profil={profil} action={modifierCarteContact}
+                          autresCartes={Math.max(0, nbCartesActives - 1)} />
                       </>
                     ) : (
-                      <p className="text-xs text-muted-foreground">
-                        Votre carte reste en ligne et fonctionne toujours.{" "}
-                        {c.modifiableJusquau
-                          ? <>Pour la modifier à nouveau et suivre les scans : {tarif(c.bookingId) ? `${formatEuros(tarif(c.bookingId)!)}/mois` : "option de suivi"}, sans engagement — répondez à l&apos;email de votre commande ou écris-nous.</>
-                          : <>Elle a été réglée à la commande ; pour un changement, répondez à l&apos;email de votre commande.</>}
-                      </p>
+                      <div className="space-y-2 text-xs text-muted-foreground">
+                        <p>Votre carte reste en ligne et fonctionne toujours.</p>
+                        {c.modifiableJusquau && prix ? (
+                          <form action={demarrerAbonnement} className="flex flex-wrap items-center gap-2">
+                            <input type="hidden" name="id" value={c.id} />
+                            <span>Pour la modifier à nouveau, suivre les scans et recevoir les demandes de rappel : {formatEuros(prix)}/mois, sans engagement.</span>
+                            <Button size="sm" variant="outline">Réactiver</Button>
+                          </form>
+                        ) : <p>Elle a été réglée à la commande ; pour un changement, répondez à l&apos;email de votre commande.</p>}
+                      </div>
                     )}
                   </div>
                 );

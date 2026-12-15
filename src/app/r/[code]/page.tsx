@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import QRCode from "qrcode";
 import { db } from "@/lib/db";
-import { profilSchema } from "@/lib/contact";
+import { carteActive, carteVierge, imagesCarte, langueVisiteur, profilSchema } from "@/lib/contact";
+import { compter } from "@/lib/carte-stats";
+import { appUrl } from "@/lib/stripe";
 import { CarteContact } from "@/components/carte-contact";
 
 export const dynamic = "force-dynamic";
@@ -21,13 +25,25 @@ export default async function LienCourt({ params }: { params: Promise<{ code: st
   const { code } = await params;
   const l = await lien(code);
   if (!l) redirect("/");
-  await db.shortLink.update({ where: { id: l.id }, data: { clics: { increment: 1 } } }).catch(() => null);
+  await compter(l, "scan");
   const p = profilSchema.safeParse(l.profil);
   if (l.mode !== "carte" || !p.success) redirect(l.url);
+  if (carteVierge(p.data)) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center bg-[#f4f3f0] px-8 text-center text-[#1d1d1f]">
+        <p className="text-lg font-semibold">Carte en cours de configuration</p>
+        <p className="mt-2 text-sm text-neutral-600">Son propriétaire n&apos;a pas encore renseigné ses coordonnées. Revenez bientôt : ce lien restera le même.</p>
+        <p className="mt-10 text-[10px] text-neutral-400">Carte SHW3D · shw3d.pro</p>
+      </main>
+    );
+  }
+  const pageUrl = appUrl(`/r/${code}`);
+  const qrSvg = await QRCode.toString(pageUrl, { type: "svg", margin: 0, errorCorrectionLevel: "M" }).catch(() => undefined);
+  const langue = langueVisiteur((await headers()).get("accept-language"));
   return (
-    <main className="mx-auto min-h-screen max-w-md">
-      <CarteContact p={p.data} vcfHref={`/r/${code}/vcf`} logoSrc={p.data.logoId ? `/r/${code}/image/logo` : null}
-        photoSrc={p.data.photoId ? `/r/${code}/image/photo` : null} couvertureSrc={p.data.couvertureId ? `/r/${code}/image/couverture` : null} />
+    <main className="mx-auto min-h-screen max-w-md" lang={langue} style={{ background: p.data.theme === "sombre" ? "#0f0f10" : undefined }}>
+      <CarteContact p={p.data} vcfHref={`/r/${code}/vcf`} {...imagesCarte(code, p.data)}
+        code={code} langue={langue} active={carteActive(l)} qrSvg={qrSvg} pageUrl={pageUrl} />
     </main>
   );
 }

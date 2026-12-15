@@ -30,3 +30,16 @@ export async function prolongerCarte(fd: FormData) {
   await db.shortLink.update({ where: { id }, data: { modifiableJusquau: new Date(depart.getTime() + mois * 30.44 * 86400_000) } });
   revalidatePath(`/dashboard/bookings/${l.bookingId}`);
 }
+
+/** L'atelier configure (ou corrige) la carte de contact d'un client : service gratuit, sans limite de date. */
+export async function adminModifierCarte(_prev: unknown, fd: FormData) {
+  const ctx = await requireBusiness();
+  const id = String(fd.get("id"));
+  const l = await db.shortLink.findUnique({ where: { id } });
+  if (!l?.bookingId || !(await db.booking.findFirst({ where: { id: l.bookingId, businessId: ctx.business.id }, select: { id: true } }))) return { error: "Carte introuvable." };
+  const { enregistrerCarte } = await import("@/lib/carte-edition");
+  const r = await enregistrerCarte(l, fd);
+  if (r.error) return r;
+  revalidatePath(`/dashboard/bookings/${l.bookingId}`);
+  return { success: "Carte enregistrée : elle est en ligne." };
+}

@@ -4,6 +4,7 @@ import { stripe, appUrl } from "@/lib/stripe";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/mailer";
 import { paymentConfirmationEmail } from "@/lib/emails";
+import { evenementAbonnement } from "@/lib/abonnement-stripe";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,9 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "invalid signature" }, { status: 400 });
   }
+
+  // abonnement mensuel des cartes de contact (checkout en mode abonnement, factures, résiliation)
+  if (await evenementAbonnement(event)) return NextResponse.json({ received: true });
 
   switch (event.type) {
     case "account.updated": {

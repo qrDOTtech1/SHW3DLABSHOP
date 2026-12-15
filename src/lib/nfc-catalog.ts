@@ -2,7 +2,7 @@ import { z } from "zod";
 import MOTEUR from "@/lib/nfc-moteur.json";            // exporté du moteur 3DLAB : tools/exporter_catalogue_moteur.py
 import NOMS_CLES from "@/lib/nfc-noms-cles.json";
 import { COULEURS, couleurParId, couleurProche, supplementCouleurs, type Couleur } from "@/lib/nfc-couleurs";
-import { contactSchema, type Profil } from "@/lib/contact";
+import { contactSchema, profilSchema, type Profil } from "@/lib/contact";
 
 /**
  * Configurateur de cartes / porte-clés / porte-cartes NFC (ou QR seul). Tout vient du moteur SHW 3DLAB :
@@ -112,8 +112,7 @@ export function defaultConfig(objet: NfcObjet, modeleKey = "mecanique", sansNfc 
     surface: "originale", unicolore: false, noms: [], logoMethode: "auto", logoInverse: false,
     biTag: false, lienVerso: "", appelRecto: "Mon contact", appelVerso: "Laissez un avis",
     outil: "aucun", grattoir: false, braille: false, brailleTexte: "", lumiere: "aucune",
-    contact: { mode: "carte", profil: { nom: "", metier: "", entreprise: "", telephone: "", email: "", site: "", adresse: "",
-      instagram: "", facebook: "", linkedin: "", tiktok: "", avis: "", rdv: "", message: "", couleur: "" } },
+    contact: { mode: "carte", profil: profilSchema.parse({}) },
   };
 }
 
