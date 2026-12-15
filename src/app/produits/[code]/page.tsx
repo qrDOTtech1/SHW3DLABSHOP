@@ -27,6 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
   const desc = `${p.name} à ${formatEuros(p.priceCents)} : ${p.description ?? ""}`.slice(0, 158);
   const img = productImage(p.category, p.imageUrl, p.code) ?? undefined;
   return { title: `${p.name} — ${formatEuros(p.priceCents)}`, description: desc, alternates: { canonical: `/produits/${p.code}` },
+    ...(p.code?.startsWith("offre-") ? { robots: { index: false, follow: false } } : {}),
     openGraph: { title: p.name, description: desc, images: img ? [img] : [] } };
 }
 
@@ -40,7 +41,8 @@ export default async function PageProduit({ params }: { params: Promise<{ code: 
     p.biTag ? "Deux puces NFC : un lien par face (contact au recto, avis au verso)" : p.withNfc ? "Puce NFC intégrée et programmée : s'ouvre d'un simple contact" : "QR code imprimé : se scanne avec l'appareil photo",
     p.logoClient && "Votre logo en relief",
     "Textes, police, couleurs et finitions au choix (plus de 70 teintes)",
-    p.contactMoisInclus ? `Carte de contact modifiable : ${p.contactMoisInclus} mois offerts${p.contactAbonnementCents ? `, puis ${formatEuros(p.contactAbonnementCents)}/mois sans engagement` : ""}` : "Page de contact incluse, réglée à la commande, sans abonnement",
+    p.contactMoisInclus && p.contactMoisInclus >= 600 ? "Carte de contact modifiable, offerte à vie"
+      : p.contactMoisInclus ? `Carte de contact modifiable : ${p.contactMoisInclus} mois offerts${p.contactAbonnementCents ? `, puis ${formatEuros(p.contactAbonnementCents)}/mois sans engagement` : ""}` : "Page de contact incluse, réglée à la commande, sans abonnement",
     p.optionBraille && "Nom en braille offert, sur demande",
     p.optionLed && "Option puce lumineuse",
     `Fabriqué en France à la commande, expédié sous ~${jours} jours`,

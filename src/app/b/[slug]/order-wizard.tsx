@@ -178,7 +178,8 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                   {p.sans_abonnement && <p className="mt-1 text-xs font-medium text-emerald-600">Sans abonnement</p>}
                   {p.contact_mois ? (
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Carte de contact modifiable : {p.contact_mois} mois offerts{p.contact_abonnement ? `, puis ${formatEuros(p.contact_abonnement)}/mois sans engagement` : ""}
+                      {p.contact_mois >= 600 ? "Carte de contact modifiable, offerte à vie"
+                        : <>Carte de contact modifiable : {p.contact_mois} mois offerts{p.contact_abonnement ? `, puis ${formatEuros(p.contact_abonnement)}/mois sans engagement` : ""}</>}
                     </p>
                   ) : null}
                   {paliers(p.price_tiers).length > 0 && (

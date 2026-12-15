@@ -89,6 +89,10 @@ export default async function PublicShopPage({ params, searchParams }: {
     return i >= 0 ? i : 10 + (({ nfc: 0, keychain: 1, card_holder: 2, pack: 3 } as Record<string, number>)[s.category] ?? 5);
   };
 
+  // offres de lancement (code « offre-… ») : hors gamme, visibles seulement par leur lien direct (?p=<id>)
+  const offre = services.find((s) => s.code?.startsWith("offre-") && s.id === prefill.p);
+  const visibles = offre ? [offre] : [...services].filter((s) => !s.code?.startsWith("offre-")).sort((a, b) => ordre(a) - ordre(b));
+
   return (
     <main className="flex min-h-screen flex-col">
       <PageView />
@@ -99,11 +103,17 @@ export default async function PublicShopPage({ params, searchParams }: {
           <p className="mt-1 text-muted-foreground">Choisissez un produit : vous le personnalisez ensuite et voyez les photos du vôtre avant de commander.</p>
         </header>
 
+        {offre && (
+          <div className="mb-6 rounded-xl border border-primary/50 bg-primary/5 p-4 text-sm">
+            <p className="font-semibold">Offre de lancement réservée</p>
+            <p className="text-muted-foreground">Vous avez reçu ce lien après notre passage : cette offre n&apos;apparaît pas dans la gamme publique.</p>
+          </div>
+        )}
         <OrderWizard
           slug={business.slug}
           initialModele={prefill.m}
           offers={offers}
-          products={[...services].sort((a, b) => ordre(a) - ordre(b)).map((s) => ({
+          products={visibles.map((s) => ({
             id: s.id, name: s.name, description: s.description, category: s.category, with_nfc: s.withNfc,
             price_cents: s.priceCents, compare_at_cents: s.compareAtCents, lead_days: Math.max(1, Math.round(s.durationMinutes / 1440)),
             image_url: s.imageUrl, price_tiers: s.priceTiers, couleurs_max: s.couleursMax, surface_imposee: s.surfaceImposee,

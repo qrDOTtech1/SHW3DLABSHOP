@@ -19,7 +19,7 @@ export default async function Home() {
   const shopSlug = process.env.SHOP_SLUG?.trim() || "shw-3dlab";
   const [products, offers] = await Promise.all([
     db.service.findMany({
-      where: { isActive: true, business: { slug: shopSlug } }, take: 24,
+      where: { isActive: true, business: { slug: shopSlug }, NOT: { code: { startsWith: "offre-" } } }, take: 24,
       select: { id: true, name: true, description: true, category: true, priceCents: true, compareAtCents: true,
         imageUrl: true, withNfc: true, code: true, biTag: true },
     }),

@@ -8,7 +8,7 @@ export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const maj = new Date();
-  const produits = await db.service.findMany({ where: { isActive: true, code: { not: null }, business: { slug: SHOP_SLUG } }, select: { code: true } }).catch(() => []);
+  const produits = await db.service.findMany({ where: { isActive: true, code: { not: null }, business: { slug: SHOP_SLUG }, NOT: { code: { startsWith: "offre-" } } }, select: { code: true } }).catch(() => []);
   return [
     { url: `${SITE}/`, lastModified: maj, changeFrequency: "weekly", priority: 1 },
     { url: `${SITE}/b/${SHOP_SLUG}`, lastModified: maj, changeFrequency: "weekly", priority: 0.9 },

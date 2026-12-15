@@ -59,6 +59,14 @@ const CATALOGUE: Article[] = [
       { objet: "support", quantite: 1, libelle: "1 présentoir « Avis Google »" },
       { objet: "carte", sansNfc: true, quantite: 10, surface: "lisse", libelle: "10 cartes QR" }],
     description: "Le meilleur « effet waouh » : carte, porte-clé et présentoir assortis, plus 10 cartes QR à distribuer." },
+  // offre de lancement (10 premiers clients d'une ville, par metier) : hors gamme publique, on y arrive par le lien direct
+  // /produits/offre-lancement-artisan que Steven envoie apres un porte-a-porte ; contactMoisInclus 1200 = a vie
+  { code: "offre-lancement-artisan", contactMoisInclus: 1200, name: "Pack Artisan · offre de lancement", category: "pack",
+    withNfc: true, priceCents: 4900, compareAtCents: 6900, logoClient: true,
+    packContents: [{ objet: "carte", quantite: 1, libelle: "1 carte NFC Pro" }, { objet: "porte_cle", quantite: 1, libelle: "1 porte-clé NFC" },
+      { objet: "support", quantite: 1, libelle: "1 présentoir « Avis Google »" },
+      { objet: "carte", sansNfc: true, quantite: 10, surface: "lisse", libelle: "10 cartes QR" }],
+    description: "Réservée aux 10 premiers professionnels de votre métier dans votre ville : le Pack Artisan complet à 49 € au lieu de 69 €, et la modification de votre carte de contact offerte à vie." },
 ];
 
 const OFFRES = [
