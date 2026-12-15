@@ -61,6 +61,10 @@ export default async function Campagne() {
         <CardHeader><CardTitle className="text-base">Modèles</CardTitle></CardHeader>
         <CardContent className="space-y-6">
           <p className="text-xs text-muted-foreground">Balises : {BALISES.map((b) => `{{${b}}}`).join(" ")}. Le lien de désinscription est obligatoire.</p>
+          <p className="text-xs text-muted-foreground">
+            Modèle spécial <b>suivi_livraison</b> : envoyé automatiquement, une seule fois, à chaque client payant 7 jours après que sa commande passe en
+            « terminée » (par les emails du site, pas par la boîte de prospection). Balises : {"{{entreprise}} {{prenom}} {{code_parrainage}} {{lien_parrainage}} {{lien_desinscription}}"}.
+          </p>
           {[...modeles, { id: "nouveau", cle: "", objet: "", corps: "" }].map((m) => (
             <form key={m.id} action={enregistrerModele} className="space-y-2 rounded-md border p-3">
               <div className="grid gap-2 sm:grid-cols-[160px_1fr]">

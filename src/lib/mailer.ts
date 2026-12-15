@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 export type EmailType =
   | "welcome"
   | "parrainage_valide"
+  | "suivi_parrainage"
   | "booking_confirmation"
   | "payment_confirmation"
   | "booking_cancelled"
