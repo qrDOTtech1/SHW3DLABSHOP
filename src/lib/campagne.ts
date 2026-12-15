@@ -23,7 +23,7 @@ export function lienDesinscription(jeton: string) {
 export function remplir(texte: string, p: { entreprise: string; nom: string; ville: string; metier: string; jeton: string }) {
   const v: Record<string, string> = {
     entreprise: p.entreprise || p.nom, nom: p.nom, ville: p.ville, metier: p.metier,
-    lien_desinscription: lienDesinscription(p.jeton), lien_offre: `${SITE}/produits/offre-lancement-artisan`, lien_demo: `${SITE}/demo`,
+    lien_desinscription: lienDesinscription(p.jeton), lien_offre: `${SITE}/produits/offre-lancement-artisan${p.ville ? `?ville=${encodeURIComponent(p.ville)}` : ""}`, lien_demo: `${SITE}/demo`,
     lien_bitag: `${SITE}/produits/carte-bi-tag`, lien_presentoir: `${SITE}/produits/presentoir-avis`,
   };
   return texte.replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => (k in v ? v[k] : m)).replace(/ ,/g, ",").replace(/[ \t]+\n/g, "\n");

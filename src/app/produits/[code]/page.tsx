@@ -8,8 +8,9 @@ import { Button } from "@/components/ui";
 import { objetOf, productImage } from "@/lib/nfc-catalog";
 import { jsonLd, livraison, RETOURS, SHOP_SLUG, SITE } from "@/lib/seo";
 import { formatEuros } from "@/lib/utils";
+import { VideoDemo } from "@/components/video-demo";
 
-export const revalidate = 600;
+export const dynamic = "force-dynamic";   // compteur de l'offre a jour
 
 async function produit(code: string) {
   if (!/^[a-z0-9-]{2,40}$/.test(code)) return null;
@@ -31,9 +32,13 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
     openGraph: { title: p.name, description: desc, images: img ? [img] : [] } };
 }
 
-export default async function PageProduit({ params }: { params: Promise<{ code: string }> }) {
+export default async function PageProduit({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ ville?: string }> }) {
   const p = await produit((await params).code);
   if (!p) notFound();
+  const ville = ((await searchParams).ville ?? "").trim().slice(0, 60);
+  // offre de lancement : vrai compteur = commandes confirmees de l'offre livrees dans cette ville
+  const places = p.code?.startsWith("offre-") && ville ? Math.max(0, 10 - await db.booking.count({ where: { serviceId: p.id,
+    status: { in: ["confirmed", "completed"] }, shippingAddress: { contains: ville, mode: "insensitive" } } }).catch(() => 0)) : null;
   const img = productImage(p.category, p.imageUrl, p.code);
   const objet = objetOf(p.category);
   const jours = Math.max(1, Math.round(p.durationMinutes / 1440));
@@ -64,8 +69,11 @@ export default async function PageProduit({ params }: { params: Promise<{ code: 
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(fil)} />
       <SiteHeader />
       <section className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 lg:grid-cols-2">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {img && <img src={img} alt={p.name} className="w-full rounded-xl border bg-white" />}
+        <div className="space-y-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {img && <img src={img} alt={p.name} className="w-full rounded-xl border bg-white" />}
+          <VideoDemo />
+        </div>
         <div>
           <nav className="text-xs text-muted-foreground"><Link href={`/b/${SHOP_SLUG}`} className="hover:underline">La gamme</Link> › {p.name}</nav>
           <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">{p.name}</h1>
@@ -75,6 +83,11 @@ export default async function PageProduit({ params }: { params: Promise<{ code: 
             {p.sansAbonnement && <span className="text-sm font-medium text-emerald-600">Sans abonnement</span>}
           </p>
           {p.description && <p className="mt-4 text-lg text-muted-foreground">{p.description}</p>}
+          {places !== null && (
+            <p className={`mt-3 inline-block rounded-full px-3 py-1 text-sm font-semibold ${places > 0 ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
+              {places > 0 ? `${places} place${places > 1 ? "s" : ""} restante${places > 1 ? "s" : ""} à ${ville}` : `Offre complète à ${ville}`}
+            </p>
+          )}
           <ul className="mt-5 space-y-2 text-sm">
             {points.map((x) => <li key={x} className="flex gap-2"><span className="text-primary">✓</span>{x}</li>)}
           </ul>
