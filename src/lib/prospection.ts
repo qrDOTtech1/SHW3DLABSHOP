@@ -12,7 +12,7 @@ export const STATUTS = {
 export type Statut = keyof typeof STATUTS;
 export const ORDRE_PIPELINE: Statut[] = ["a_contacter", "contacte", "interesse", "rdv", "devis", "gagne"];
 
-export const TYPES_ACTION = { appel: "Appel", visite: "Visite", email: "Email", sms: "SMS", reseau: "Réseau social", note: "Note" } as const;
+export const TYPES_ACTION = { appel: "Appel", visite: "Visite", email: "Email", sms: "SMS", reseau: "Réseau social", note: "Note", email_campagne: "Email (campagne)" } as const;
 export type TypeAction = keyof typeof TYPES_ACTION;
 
 /** Entete exacte du CSV (separateur `;`, UTF-8) : identique pour l'import, l'export et les listes du commercial. */

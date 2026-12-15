@@ -154,6 +154,7 @@ model Business {
 
   @@map("businesses")
   prospects  Prospect[]
+  modelesEmail ModeleEmail[]
 }
 
 model BusinessPhoto {
@@ -701,6 +702,9 @@ model Prospect {
   statut           String    @default("a_contacter")
   prochaineAction  DateTime? @map("prochaine_action")
   montantCents     Int?      @map("montant_cents")    // devis ou commande gagnee
+  jeton            String    @unique @default(uuid())  // lien de desinscription unique
+  envois           Int       @default(0)               // emails de campagne envoyes
+  dernierEnvoi     DateTime? @map("dernier_envoi")
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
   actions          ProspectAction[]
@@ -720,4 +724,20 @@ model ProspectAction {
 
   @@index([prospectId, createdAt])
   @@map("prospect_actions")
+}
+
+
+/// Modeles d'email de prospection (un par metier), modifiables dans l'admin. Balises : {{entreprise}} {{nom}} {{ville}}
+/// {{metier}} {{lien_desinscription}} {{lien_offre}} {{lien_demo}}.
+model ModeleEmail {
+  id          String   @id @default(uuid())
+  businessId  String   @map("business_id")
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  cle         String                                // coiffeur, garage, artisan, resto...
+  objet       String
+  corps       String
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([businessId, cle])
+  @@map("modeles_email")
 }

@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+vi.mock("server-only", () => ({}));
 import { computeDeposit, slugify } from "@/lib/utils";
 import { serviceSchema, promotionSchema, publicOrderSchema } from "@/lib/validators";
 import { MODELES, applyModele, defaultConfig, legibilite, libraryPhotos, summarize, supplement, toEngineSettings, nfcConfigSchema } from "@/lib/nfc-catalog";
@@ -203,5 +204,17 @@ describe("prospection : import CSV du commercial", () => {
     expect(cleDoublon(lignes[0])).toContain("t:612345678");
     expect(cleDoublon(lignes[1])).toContain("t:612345678");          // même numéro écrit autrement = doublon
     expect(lireCsv(ecrireCsv(lignes)).lignes[0].entreprise).toBe("Atelier Léa");
+  });
+});
+
+describe("campagnes email", () => {
+  it("remplit les balises, garde un lien de désinscription unique", async () => {
+    const { remplir } = await import("@/lib/campagne");
+    const p = { entreprise: "Atelier Léa", nom: "", ville: "Vannes", metier: "coiffure", jeton: "abc123" };
+    const t = remplir("Bonjour {{nom}},\n{{entreprise}} à {{ville}}\nStop : {{lien_desinscription}} {{inconnue}}", p);
+    expect(t).toContain("Bonjour,");
+    expect(t).toContain("Atelier Léa à Vannes");
+    expect(t).toContain("/desinscription/abc123");
+    expect(t).toContain("{{inconnue}}");      // balise inconnue laissée visible : l'erreur se voit au test d'envoi
   });
 });

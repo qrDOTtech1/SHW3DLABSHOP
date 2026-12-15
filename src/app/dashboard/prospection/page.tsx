@@ -39,7 +39,10 @@ export default async function Prospection({ searchParams }: { searchParams: Prom
           <h1 className="text-xl font-bold">Prospection</h1>
           <p className="text-sm text-muted-foreground">Les professionnels à démarcher, où vous en êtes avec chacun, et qui relancer aujourd&apos;hui.</p>
         </div>
-        <a href="/dashboard/prospection/export"><Button variant="outline" size="sm">Exporter (CSV)</Button></a>
+        <div className="flex gap-2">
+          <Link href="/dashboard/prospection/campagne"><Button size="sm">Campagnes email</Button></Link>
+          <a href="/dashboard/prospection/export"><Button variant="outline" size="sm">Exporter (CSV)</Button></a>
+        </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-4">
