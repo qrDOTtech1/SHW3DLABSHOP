@@ -49,6 +49,19 @@ export default function Confidentialite() {
         Le site n&apos;utilise que des cookies strictement nécessaires (connexion à l&apos;espace client et au
         back-office). Aucun cookie publicitaire ni de mesure d&apos;audience.
       </p>
+
+      <h2>8. Prospection commerciale auprès des professionnels</h2>
+      <p>
+        Nous pouvons contacter des professionnels (artisans, commerçants, professions libérales) pour leur présenter nos
+        cartes de visite NFC, à partir des coordonnées professionnelles publiées dans des annuaires publics
+        (OpenStreetMap, site de l&apos;entreprise, fiche Google de l&apos;établissement). Base légale : notre intérêt
+        légitime à faire connaître une offre en rapport avec leur activité. Données utilisées : nom de l&apos;entreprise,
+        métier, ville, coordonnées professionnelles, et l&apos;historique de nos échanges. Elles sont conservées au plus
+        3 ans après le dernier contact, puis supprimées. Chaque message indique comment ne plus être contacté : il suffit
+        de répondre « stop » ou d&apos;écrire à <a href={`mailto:${L.email}`} className="underline">{L.email}</a>, et
+        nous ne vous recontactons plus. Vous pouvez aussi accéder à vos données, les faire corriger ou supprimer à la
+        même adresse.
+      </p>
     </>
   );
 }
