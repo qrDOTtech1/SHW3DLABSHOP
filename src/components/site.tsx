@@ -40,6 +40,7 @@ export function SiteFooter() {
         <div className="flex flex-col gap-1.5 text-muted-foreground">
           {MENU.map(([href, l]) => <Link key={href} href={href} className="hover:text-foreground">{l}</Link>)}
           <Link href="/guides" className="hover:text-foreground">Guides</Link>
+          <Link href="/blog" className="hover:text-foreground">Blog</Link>
           <Link href="/boutique/portail" className="hover:text-foreground">Mes commandes</Link>
         </div>
         <div className="flex flex-col gap-1.5 text-muted-foreground">

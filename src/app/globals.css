@@ -52,3 +52,17 @@
   /* Comfortable base size on mobile — no micro-UI */
   html { font-size: 16px; -webkit-text-size-adjust: 100%; }
 }
+
+/* Articles du blog (Markdown) : style sobre du site */
+.prose-blog { line-height: 1.75; }
+.prose-blog h2 { margin-top: 2.25rem; font-size: 1.35rem; font-weight: 800; }
+.prose-blog h3 { margin-top: 1.5rem; font-size: 1.1rem; font-weight: 700; }
+.prose-blog p, .prose-blog ul, .prose-blog ol, .prose-blog table, .prose-blog blockquote { margin-top: 1rem; }
+.prose-blog ul { list-style: disc; padding-left: 1.4rem; }
+.prose-blog ol { list-style: decimal; padding-left: 1.4rem; }
+.prose-blog a { color: hsl(var(--primary)); text-decoration: underline; }
+.prose-blog strong { font-weight: 700; }
+.prose-blog blockquote { border-left: 3px solid hsl(var(--primary)); padding-left: 1rem; color: hsl(var(--muted-foreground)); }
+.prose-blog table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.prose-blog th, .prose-blog td { border: 1px solid hsl(var(--border)); padding: 0.5rem 0.75rem; text-align: left; }
+.prose-blog th { background: hsl(var(--muted)); font-weight: 600; }
