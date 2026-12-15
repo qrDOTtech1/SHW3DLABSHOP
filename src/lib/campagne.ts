@@ -9,7 +9,7 @@ import { SITE } from "@/lib/seo";
  * PROSPECTION_LIMITE_JOUR (20 par defaut). Texte brut, un lien de desinscription unique par prospect.
  */
 export const LIMITE_JOUR = Math.max(1, Number(process.env.PROSPECTION_LIMITE_JOUR) || 20);
-export const BALISES = ["entreprise", "nom", "ville", "metier", "lien_desinscription", "lien_offre", "lien_demo"] as const;
+export const BALISES = ["entreprise", "nom", "ville", "metier", "lien_desinscription", "lien_offre", "lien_demo", "lien_bitag", "lien_presentoir"] as const;
 
 export function smtpPret() {
   return Boolean(process.env.PROSPECTION_SMTP_URL?.trim() && process.env.PROSPECTION_FROM?.trim());
@@ -24,6 +24,7 @@ export function remplir(texte: string, p: { entreprise: string; nom: string; vil
   const v: Record<string, string> = {
     entreprise: p.entreprise || p.nom, nom: p.nom, ville: p.ville, metier: p.metier,
     lien_desinscription: lienDesinscription(p.jeton), lien_offre: `${SITE}/produits/offre-lancement-artisan`, lien_demo: `${SITE}/demo`,
+    lien_bitag: `${SITE}/produits/carte-bi-tag`, lien_presentoir: `${SITE}/produits/presentoir-avis`,
   };
   return texte.replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => (k in v ? v[k] : m)).replace(/ ,/g, ",").replace(/[ \t]+\n/g, "\n");
 }
@@ -71,6 +72,7 @@ export async function envoyerCampagne(businessId: string, cle: string, f: { meti
       await new Promise((r) => setTimeout(r, 1500));            // pas de rafale : un envoi toutes les 1,5 s
     } catch (e) {
       echecs.push(`${p.entreprise || p.email} : ${(e as Error).message.slice(0, 80)}`);
+      await db.prospectAction.create({ data: { prospectId: p.id, type: "echec_envoi", resume: (e as Error).message.slice(0, 300) } }).catch(() => null);
     }
   }
   return { success: `${ok} email(s) envoyé(s)${echecs.length ? `, ${echecs.length} échec(s) : ${echecs.slice(0, 3).join(" ; ")}` : ""}.` };
@@ -87,4 +89,15 @@ export async function desinscrire(jeton: string) {
     ]);
   }
   return true;
+}
+
+/** Sante des campagnes sur 30 jours : envois, desinscriptions, echecs d'envoi -> alerte si la reputation se degrade. */
+export async function sante(businessId: string) {
+  const depuis = new Date(Date.now() - 30 * 86400_000);
+  const compte = (type: string, contient?: string) => db.prospectAction.count({ where: { type, createdAt: { gte: depuis }, prospect: { businessId },
+    ...(contient ? { resume: { contains: contient } } : {}) } });
+  const [envois, desinscrits, echecs] = await Promise.all([compte("email_campagne"), compte("note", "Désinscription"), compte("echec_envoi")]);
+  const taux = (n: number) => (envois ? (n * 100) / envois : 0);
+  const alerte = envois >= 20 && (taux(desinscrits) > 5 || taux(echecs) > 5);
+  return { envois, desinscrits, echecs, tauxDesinscription: taux(desinscrits), tauxEchec: taux(echecs), alerte };
 }

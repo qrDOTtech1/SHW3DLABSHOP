@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireBusiness } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Textarea } from "@/components/ui";
-import { BALISES, envoyesAujourdhui, LIMITE_JOUR, smtpPret } from "@/lib/campagne";
+import { BALISES, envoyesAujourdhui, LIMITE_JOUR, sante, smtpPret } from "@/lib/campagne";
 import { enregistrerModele, supprimerModele } from "./actions";
 import { Lancer } from "./lancer";
 
@@ -10,10 +10,11 @@ export const dynamic = "force-dynamic";
 
 export default async function Campagne() {
   const ctx = await requireBusiness();
-  const [modeles, envoyes, prospects] = await Promise.all([
+  const [modeles, envoyes, prospects, s30] = await Promise.all([
     db.modeleEmail.findMany({ where: { businessId: ctx.business.id }, orderBy: { cle: "asc" } }),
     envoyesAujourdhui(ctx.business.id),
     db.prospect.findMany({ where: { businessId: ctx.business.id, statut: "a_contacter", envois: 0, email: { contains: "@" } }, select: { metier: true, ville: true } }),
+    sante(ctx.business.id),
   ]);
   const pret = smtpPret(), reste = Math.max(0, LIMITE_JOUR - envoyes);
   return (
@@ -32,6 +33,17 @@ export default async function Campagne() {
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Envoyés aujourd&apos;hui</p><p className="font-semibold">{envoyes} / {LIMITE_JOUR}</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Prospects prêts (à contacter, avec email)</p><p className="font-semibold">{prospects.length}</p></CardContent></Card>
       </div>
+      <Card className={s30.alerte ? "border-destructive" : ""}>
+        <CardContent className="p-4 text-sm">
+          <p className="font-semibold">Santé des envois (30 jours)</p>
+          <p className="text-muted-foreground">
+            {s30.envois} envoyés · {s30.desinscrits} désinscriptions ({s30.tauxDesinscription.toFixed(1)} %) · {s30.echecs} échecs d&apos;envoi ({s30.tauxEchec.toFixed(1)} %)
+          </p>
+          {s30.alerte
+            ? <p className="mt-1 font-medium text-destructive">Plus de 5 % de désinscriptions ou d&apos;échecs : arrêtez les envois et revoyez le modèle et la liste avant de reprendre.</p>
+            : <p className="mt-1 text-xs text-muted-foreground">Au-delà de 5 % de désinscriptions ou d&apos;échecs, une alerte s&apos;affiche ici. Les emails revenus en erreur arrivent aussi dans votre boîte : un prospect à l&apos;adresse invalide se passe en « Perdu ».</p>}
+        </CardContent>
+      </Card>
       {!pret && (
         <p className="rounded-md border border-destructive/40 p-3 text-sm">
           À ajouter dans les variables Railway : <code>PROSPECTION_SMTP_URL</code> (ex. <code>smtps://steven%40shw3d.pro:motdepasse@smtp.fournisseur.fr:465</code>)
