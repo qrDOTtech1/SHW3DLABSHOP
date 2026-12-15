@@ -109,6 +109,22 @@ export default async function Home() {
         </div>
       </section>
 
+      {/* Démo : la vraie carte de contact, à scanner ou à ouvrir */}
+      <section className="mx-auto w-full max-w-6xl px-4 pt-12">
+        <div className="grid items-center gap-6 rounded-2xl border bg-muted/30 p-6 sm:grid-cols-[auto_1fr] lg:p-8">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/demo-qr.svg" alt="QR code de la carte de démonstration" className="mx-auto h-40 w-40 rounded-lg bg-white p-2" />
+          <div>
+            <h2 className="text-2xl font-black tracking-tight">Essayez-la, comme vos clients</h2>
+            <p className="mt-2 text-muted-foreground">
+              Scannez ce code avec votre téléphone : c&apos;est exactement la page qui s&apos;ouvre quand on approche une carte SHW3D,
+              avec le bouton « Ajouter aux contacts ».
+            </p>
+            <Link href="/demo" className="mt-4 inline-block"><Button variant="outline">Voir la démo sur cet écran</Button></Link>
+          </div>
+        </div>
+      </section>
+
       {/* 3. Teaser Bi Tag */}
       <section className="mx-auto w-full max-w-6xl px-4 pt-12">
         <BiTag biTagDispo={products.some((p) => p.biTag)} biTagHref="/bi-tag" lien="Découvrir le Bi Tag" />

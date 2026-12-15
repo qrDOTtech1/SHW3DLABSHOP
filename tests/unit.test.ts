@@ -69,7 +69,7 @@ describe("validators", () => {
 
 describe("configurateur NFC (catalogue exporté du moteur 3DLAB)", () => {
   it("chaque modèle donne une config valide et lisible par défaut, pour les 3 objets, NFC et QR", () => {
-    for (const k of Object.keys(MODELES)) {
+    for (const k of Object.keys(MODELES).filter((x) => x !== "essai")) {   // la carte d'essai (atelier) n'est pas vendue
       for (const objet of ["carte", "porte_cle", "support"] as const) {
         for (const sansNfc of [false, true]) {
           const cfg = defaultConfig(objet, k, sansNfc);

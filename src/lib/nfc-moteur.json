@@ -1066,6 +1066,58 @@
     "hauteur": 55.0
    }
   },
+  "essai": {
+   "nom": "Carte d'essai · réglages de l'imprimante",
+   "idee": "Tailles, espacements, polices, traits fins, gravé : imprimée comme une carte client, elle montre les plus petits détails qui sortent propres.",
+   "couleurs": [
+    [
+     "Noir",
+     "#1d1d1f"
+    ],
+    [
+     "Blanc",
+     "#f4f2ee"
+    ]
+   ],
+   "exemple": {
+    "nom": "",
+    "ligne2": "",
+    "ligne3": "06 00 00 00 00"
+   },
+   "carte": {
+    "police": "bebas",
+    "police2": "verdana_gras",
+    "logo": "aucun",
+    "picto": "",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 0,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   },
+   "porte_cle": {
+    "police": "bebas",
+    "police2": "verdana_gras",
+    "logo": "shwork",
+    "picto": "",
+    "forme": "capsule",
+    "texte_face": "recto",
+    "texte_lignes": 1,
+    "largeur": 66.0,
+    "hauteur": 34.0
+   },
+   "support": {
+    "police": "bebas",
+    "police2": "verdana_gras",
+    "logo": "shwork",
+    "picto": "",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": 85.0,
+    "hauteur": 55.0
+   }
+  },
   "outil_pied": {
    "nom": "Carte pied à coulisse · garage, mécanique",
    "idee": "Un vrai pied à coulisse 0-45 mm au 1/10, curseur imprimé en place.",

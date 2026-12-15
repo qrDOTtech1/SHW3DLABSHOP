@@ -321,6 +321,6 @@ export function profilEffectif(cfg: NfcConfig): Profil {
 }
 
 /** Modèles réservés à un produit (cartes-outils, recto / verso) : absents du choix de modèle général. */
-export const MODELES_SPECIAUX = ["recto_verso", "outil_aimant", "outil_peigne", "outil_regle", "outil_jauge", "outil_pied", "outil_denudeur"];
+export const MODELES_SPECIAUX = ["essai", "recto_verso", "outil_aimant", "outil_peigne", "outil_regle", "outil_jauge", "outil_pied", "outil_denudeur"];
 export const SUPPLEMENT_GRATTOIR = 200;
 export const SUPPLEMENT_LED = 400;
