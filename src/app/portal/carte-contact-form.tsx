@@ -3,7 +3,7 @@ import { useActionState, useState } from "react";
 import { ImagePlus, Trash2 } from "lucide-react";
 import { Button, Input, Label, Textarea } from "@/components/ui";
 import { CarteContact } from "@/components/carte-contact";
-import { imagesCarte, JOURS, type Profil } from "@/lib/contact";
+import { FONDS_METIER, imagesCarte, JOURS, type Profil } from "@/lib/contact";
 
 type Etat = { error?: string; success?: string } | null;
 type Action = (prev: unknown, fd: FormData) => Promise<Etat>;
@@ -142,6 +142,20 @@ export function CarteContactForm({ id, code, mode, url, profil, action, autresCa
                 </label>
               </div>
               {!p.couvertureId && (
+                <div className="space-y-1">
+                  <p className="text-xs text-muted-foreground">Bandeau : une photo de votre métier (libre de droits), votre image, ou un motif</p>
+                  <div className="flex gap-1.5 overflow-x-auto pb-1">
+                    {FONDS_METIER.map((f) => (
+                      <button key={f} type="button" title={f} onClick={() => maj("fondMetier", p.fondMetier === f ? "" : f)}
+                        className={`h-12 w-20 shrink-0 overflow-hidden rounded border-2 ${p.fondMetier === f ? "border-primary" : "border-transparent"}`}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={`/carte-fonds/${f}.jpg`} alt={f} loading="lazy" className="h-full w-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {!p.couvertureId && !p.fondMetier && (
                 <div className="flex flex-wrap gap-2 text-xs">
                   <span className="self-center text-muted-foreground">Bandeau :</span>
                   {MOTIFS.map(([v, l]) => (

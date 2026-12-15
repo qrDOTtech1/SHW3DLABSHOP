@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+/** Bandeaux photo libres de droits (Unsplash), un par métier : public/carte-fonds/<slug>.jpg */
+export const FONDS_METIER = ["coiffeur-barbier", "garage-mecanicien", "avocat-notaire", "agent-immobilier", "restaurant-traiteur", "artisan-batiment",
+  "sante-bien-etre", "photographe-createur", "coach-sportif", "consultant-startup", "fleuriste-paysagiste", "architecte-decorateur", "commerce-boutique"] as const;
+
 /** Carte de contact numérique : ce qui s'affiche quand on scanne le QR / approche le téléphone de la puce. */
 const url = z.string().trim().max(300).refine((v) => !v || /^https?:\/\/\S+$/i.test(v), "Lien invalide (https://…)").default("");
 export const profilSchema = z.object({
@@ -23,6 +27,7 @@ export const profilSchema = z.object({
   horaires: z.array(z.string().trim().max(40).refine((v) => !v || plagesValides(v), "Horaires : ex. 9:00-12:00, 14:00-18:00")).max(7).default([]),   // lundi -> dimanche, vide = fermé
   theme: z.enum(["clair", "sombre", "epure"]).default("clair"),
   motif: z.enum(["degrade", "lignes", "points", "ondes", "grille", "uni"]).default("degrade"),   // fond du haut sans image (dessiné, libre de droits)
+  fondMetier: z.string().default("").refine((v) => !v || (FONDS_METIER as readonly string[]).includes(v), "Bandeau inconnu"),   // photo libre de droits du métier
   galerieIds: z.array(z.string().uuid()).max(6).default([]),   // 3 à 6 réalisations
   recontact: z.boolean().default(true),                  // formulaire « Me recontacter » (cartes actives)
   couleur: z.string().regex(/^(#[0-9a-fA-F]{6})?$/).default(""),   // vide = couleurs de la carte
@@ -153,7 +158,8 @@ export function vcard(p: Profil, pageUrl?: string): string {
 export function imagesCarte(code: string, p: Profil) {
   const src = (type: string, id?: string) => (id ? `/r/${code}/image/${type}?v=${id.slice(0, 8)}` : null);
   return {
-    logoSrc: src("logo", p.logoId), photoSrc: src("photo", p.photoId), couvertureSrc: src("couverture", p.couvertureId),
+    logoSrc: src("logo", p.logoId), photoSrc: src("photo", p.photoId),
+    couvertureSrc: src("couverture", p.couvertureId) ?? (p.fondMetier ? `/carte-fonds/${p.fondMetier}.jpg` : null),
     galerieSrcs: p.galerieIds.map((id, i) => src(`galerie-${i}`, id)!),
   };
 }

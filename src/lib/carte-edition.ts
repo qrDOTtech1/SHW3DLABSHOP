@@ -4,7 +4,7 @@ import { profilSchema, type Profil } from "@/lib/contact";
 
 /** Infos d'entreprise partagées par une équipe (le nom, le métier, le téléphone et la photo restent propres à chaque carte). */
 export const CHAMPS_COMMUNS = ["entreprise", "site", "adresse", "avis", "rdv", "instagram", "facebook", "linkedin", "tiktok",
-  "horaires", "theme", "couleur", "logoId", "couvertureId", "galerieIds"] as const satisfies readonly (keyof Profil)[];
+  "horaires", "theme", "couleur", "logoId", "couvertureId", "fondMetier", "galerieIds"] as const satisfies readonly (keyof Profil)[];
 
 /**
  * Enregistre la carte depuis le formulaire (espace client ou admin) : mode lien, ou profil complet envoyé en JSON.
