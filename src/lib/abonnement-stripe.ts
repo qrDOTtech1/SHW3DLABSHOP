@@ -10,12 +10,20 @@ import { formatEuros } from "@/lib/utils";
 /** Carte d'un client du portail, avec ce qu'il faut pour l'abonnement (produit, atelier). null si elle n'est pas à lui. */
 export async function carteDuClient(id: string, s: { customerId: string; businessId: string }) {
   const l = await db.shortLink.findUnique({ where: { id } });
-  const b = l?.bookingId ? await db.booking.findFirst({
+  if (!l) return null;
+  const b = l.bookingId ? await db.booking.findFirst({
     where: { id: l.bookingId, customerId: s.customerId, businessId: s.businessId },
     select: { id: true, service: { select: { contactAbonnementCents: true } }, customer: { select: { email: true } },
       business: { select: { stripeAccountId: true, stripeConnected: true } } },
   }) : null;
-  return l && b ? { l, b } : null;
+  if (b) return { l, b };
+  // carte offerte réclamée : rattachée directement au client, sans commande (pas d'abonnement payant pour l'instant)
+  if (!l.bookingId && l.customerId === s.customerId && l.businessId === s.businessId) {
+    const c = await db.customer.findUnique({ where: { id: s.customerId }, select: { email: true } });
+    return { l, b: { id: null, service: { contactAbonnementCents: null as number | null }, customer: { email: c?.email ?? null },
+      business: { stripeAccountId: null as string | null, stripeConnected: false } } };
+  }
+  return null;
 }
 
 /** Lien de paiement Stripe (abonnement mensuel, sur le compte de l'atelier) ; premier prélèvement à la fin des mois offerts. */

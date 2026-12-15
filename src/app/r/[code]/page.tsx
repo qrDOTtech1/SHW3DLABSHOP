@@ -7,6 +7,8 @@ import { carteActive, carteVierge, imagesCarte, langueVisiteur, profilSchema } f
 import { compter } from "@/lib/carte-stats";
 import { appUrl } from "@/lib/stripe";
 import { CarteContact } from "@/components/carte-contact";
+import { etatOffre, limiteReclamation } from "@/lib/cartes-nfc";
+import { ReclamerForm } from "./reclamer-form";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +36,13 @@ export default async function LienCourt({ params }: { params: Promise<{ code: st
       </main>
     );
   }
-  await compter(l, "scan");
+  await compter(l, "scan", (await headers()).get("user-agent") ?? "");
+  // carte offerte pas encore réclamée : on propose de la personnaliser (code secret obligatoire)
+  const offre = etatOffre(l);
+  if (offre === "stock" || offre === "en_attente") {
+    const lim = limiteReclamation({ premierScan: l.premierScan ?? new Date() });
+    return <ReclamerForm code={code} limite={lim ? lim.toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" }) : null} />;
+  }
   const p = profilSchema.safeParse(l.profil);
   if (l.mode !== "carte" || !p.success) redirect(l.url);
   if (carteVierge(p.data)) {

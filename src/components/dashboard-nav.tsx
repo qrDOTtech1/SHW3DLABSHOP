@@ -7,6 +7,7 @@ const items = [
   ["/dashboard", "Aperçu"],
   ["/dashboard/bookings", "Commandes"],
   ["/dashboard/services", "Produits"],
+  ["/dashboard/cartes", "Cartes NFC/QR"],
   ["/dashboard/offres", "Offres"],
   ["/dashboard/stats", "Statistiques"],
   ["/dashboard/invoices", "Factures"],

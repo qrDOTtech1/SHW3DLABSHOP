@@ -46,6 +46,8 @@ export async function modifierCarteContact(_prev: unknown, formData: FormData) {
   if (!c.l.modifiableJusquau || c.l.modifiableJusquau < new Date()) return { error: "La période de modification est terminée." };
   const r = await enregistrerCarte(c.l, formData);
   if (r.error) return r;
+  const { compter } = await import("@/lib/carte-stats");
+  await compter(c.l, "modif");                       // conversion : le titulaire a modifié sa page
   // équipe : les infos communes (entreprise, adresse, horaires, couleur, logo...) recopiées sur les autres cartes actives du client
   if (formData.get("toutes") === "1") {
     const { recopierInfosCommunes } = await import("@/lib/carte-edition");
@@ -81,14 +83,14 @@ export async function demanderConfiguration(_prev: unknown, fd: FormData) {
   const { carteDuClient } = await import("@/lib/abonnement-stripe");
   const c = await carteDuClient(String(fd.get("id")), session);
   if (!c) return { error: "Carte introuvable." };
-  const deja = await db.emailLog.count({ where: { bookingId: c.b.id, type: "carte_config_demande", createdAt: { gt: new Date(Date.now() - 86400_000) } } });
+  const deja = c.b.id && await db.emailLog.count({ where: { bookingId: c.b.id, type: "carte_config_demande", createdAt: { gt: new Date(Date.now() - 86400_000) } } });
   if (deja) return { success: "Demande déjà reçue : nous vous recontactons." };
   const [{ sendEmail }, { carteConfigDemandeEmail }, { appUrl }] = await Promise.all([import("@/lib/mailer"), import("@/lib/emails"), import("@/lib/stripe")]);
   const client = await db.customer.findUnique({ where: { id: session.customerId }, select: { fullName: true, email: true, business: { select: { email: true } } } });
   if (!client?.business.email) return { error: "Demande impossible pour le moment : répondez à l'email de votre commande." };
   await sendEmail({ type: "carte_config_demande", to: client.business.email, bookingId: c.b.id,
     ...carteConfigDemandeEmail({ client: client.fullName, email: client.email ?? "", note: String(fd.get("note") ?? "").slice(0, 1000),
-      carteUrl: appUrl(`/r/${c.l.code}`), commandeUrl: appUrl(`/dashboard/bookings/${c.b.id}`) }) });
+      carteUrl: appUrl(`/r/${c.l.code}`), commandeUrl: appUrl(c.b.id ? `/dashboard/bookings/${c.b.id}` : "/dashboard/cartes") }) });
   return { success: "Demande envoyée : nous configurons votre carte gratuitement et vous prévenons par email." };
 }
 
@@ -100,5 +102,18 @@ export async function suspendreCarte(fd: FormData) {
   const c = await carteDuClient(String(fd.get("id")), session);
   if (!c) return;
   await db.shortLink.update({ where: { id: c.l.id }, data: { suspendu: fd.get("suspendre") === "1" } });
+  revalidatePath("/portal");
+}
+
+/** Le titulaire coupe (ou rétablit) les statistiques détaillées de sa carte : seul le total de scans reste compté. */
+export async function basculerStats(fd: FormData) {
+  const session = await getPortalSession();
+  if (!session) redirect("/");
+  const { carteDuClient } = await import("@/lib/abonnement-stripe");
+  const c = await carteDuClient(String(fd.get("id")), session);
+  if (!c) return;
+  const couper = fd.get("couper") === "1";
+  await db.shortLink.update({ where: { id: c.l.id }, data: { statsDesactivees: couper } });
+  if (couper) await db.shortLinkScan.deleteMany({ where: { shortLinkId: c.l.id } });   // on efface aussi l'historique minute/appareil
   revalidatePath("/portal");
 }
