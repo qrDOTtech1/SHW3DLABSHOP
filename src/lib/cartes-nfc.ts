@@ -1,6 +1,7 @@
 /** Cartes NFC / QR côté atelier : cartes offertes, appareils, CSV (sans dépendance, testé). */
 
-export const DELAI_RECLAMATION_JOURS = 30;
+/** Une carte offerte se réclame pendant 1 an à compter de sa création ; ensuite elle expire. */
+export const VALIDITE_OFFRE_JOURS = 365;
 const JOUR = 86400_000;
 const ALPHABET_CODE = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";   // sans I, L, O, 0, 1 : lisible une fois imprimé
 
@@ -28,19 +29,22 @@ export function aLaMinute(d = new Date()) {
   return new Date(Math.floor(d.getTime() / 60_000) * 60_000);
 }
 
-export type CarteOfferte = { codeReclamation: string | null; customerId: string | null; bookingId: string | null; premierScan: Date | null };
+export type CarteOfferte = { codeReclamation: string | null; customerId: string | null; bookingId: string | null; premierScan: Date | null; createdAt: Date };
 
-/** État d'une carte offerte : en stock, scannée (30 jours pour la réclamer), ou réclamée. null = pas une carte offerte. */
-export function etatOffre(l: CarteOfferte, maintenant = new Date()): "stock" | "en_attente" | "reclamee" | null {
+/**
+ * État d'une carte offerte : en stock (jamais scannée), scannée mais pas encore réclamée, réclamée,
+ * ou expirée (non réclamée 1 an après sa création). null = pas une carte offerte.
+ */
+export function etatOffre(l: CarteOfferte, maintenant = new Date()): "stock" | "en_attente" | "reclamee" | "expiree" | null {
   if (!l.codeReclamation) return null;
   if (l.customerId || l.bookingId) return "reclamee";
-  if (l.premierScan && maintenant.getTime() - l.premierScan.getTime() < DELAI_RECLAMATION_JOURS * JOUR) return "en_attente";
-  return "stock";
+  if (maintenant.getTime() >= l.createdAt.getTime() + VALIDITE_OFFRE_JOURS * JOUR) return "expiree";
+  return l.premierScan ? "en_attente" : "stock";
 }
 
-/** Date limite de réclamation (null si la carte n'a pas encore été scannée). */
-export function limiteReclamation(l: Pick<CarteOfferte, "premierScan">) {
-  return l.premierScan ? new Date(l.premierScan.getTime() + DELAI_RECLAMATION_JOURS * JOUR) : null;
+/** Date limite de réclamation : 1 an après la création de la carte. */
+export function limiteReclamation(l: Pick<CarteOfferte, "createdAt">) {
+  return new Date(l.createdAt.getTime() + VALIDITE_OFFRE_JOURS * JOUR);
 }
 
 const cel = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;

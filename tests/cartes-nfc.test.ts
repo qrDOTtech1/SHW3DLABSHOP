@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { aLaMinute, appareilDepuisUA, csv, etatOffre, genererCodeReclamation, limiteReclamation, normaliserCode } from "@/lib/cartes-nfc";
 
 const J = 86400_000, t0 = new Date("2026-12-15T12:00:00Z");
-const offerte = { codeReclamation: "K7M2Q9X", customerId: null, bookingId: null, premierScan: null };
+const offerte = { codeReclamation: "K7M2Q9X", customerId: null, bookingId: null, premierScan: null, createdAt: new Date(t0.getTime() - 100 * J) };
 
 describe("cartes offertes", () => {
   it("code de réclamation lisible, sans caractères ambigus", () => {
@@ -11,14 +11,16 @@ describe("cartes offertes", () => {
     expect(new Set(Array.from({ length: 200 }, () => genererCodeReclamation())).size).toBe(200);
     expect(normaliserCode(" k7m-2q9 x ")).toBe("K7M2Q9X");
   });
-  it("stock, 30 jours après le premier scan, réclamée", () => {
+  it("valable 1 an à compter de la création", () => {
     expect(etatOffre(offerte, t0)).toBe("stock");
     expect(etatOffre({ ...offerte, premierScan: new Date(t0.getTime() - 10 * J) }, t0)).toBe("en_attente");
-    expect(etatOffre({ ...offerte, premierScan: new Date(t0.getTime() - 31 * J) }, t0)).toBe("stock");    // revient au stock
-    expect(etatOffre({ ...offerte, customerId: "c1" }, t0)).toBe("reclamee");
-    expect(etatOffre({ ...offerte, codeReclamation: null }, t0)).toBeNull();                                // carte vendue normale
-    expect(limiteReclamation({ premierScan: t0 })!.getTime()).toBe(t0.getTime() + 30 * J);
+    expect(etatOffre({ ...offerte, createdAt: new Date(t0.getTime() - 366 * J) }, t0)).toBe("expiree");
+    expect(etatOffre({ ...offerte, createdAt: new Date(t0.getTime() - 364 * J), premierScan: t0 }, t0)).toBe("en_attente");
+    expect(etatOffre({ ...offerte, customerId: "c1", createdAt: new Date(t0.getTime() - 400 * J) }, t0)).toBe("reclamee");
+    expect(etatOffre({ ...offerte, codeReclamation: null }, t0)).toBeNull();
+    expect(limiteReclamation(offerte).getTime()).toBe(offerte.createdAt.getTime() + 365 * J);
   });
+
 });
 
 describe("suivi des scans (RGPD)", () => {

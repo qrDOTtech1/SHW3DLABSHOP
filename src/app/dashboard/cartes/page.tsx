@@ -23,7 +23,7 @@ export default async function CartesPage({ searchParams }: { searchParams: Promi
   const lots = [...new Set(offertes.map((o) => o.lot ?? "Sans lot"))].map((lot) => {
     const l = offertes.filter((o) => (o.lot ?? "Sans lot") === lot);
     const n = (e: string) => l.filter((o) => etatOffre(o) === e).length;
-    return { lot, total: l.length, stock: n("stock"), attente: n("en_attente"), reclamees: n("reclamee") };
+    return { lot, total: l.length, stock: n("stock"), attente: n("en_attente"), reclamees: n("reclamee"), expirees: n("expiree") };
   });
   const aEcrire = cartes.filter((c) => !c.suspendu).map((c) => ({ code: c.code, libelle: `${c.code} · ${c.client ?? c.produit}` }));
 
@@ -41,15 +41,15 @@ export default async function CartesPage({ searchParams }: { searchParams: Promi
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">
             Chaque carte reçoit un lien vierge et un code secret à imprimer au verso ou sur le mot. Au scan, la personne voit
-            « Cette carte vous est offerte » et doit saisir le code pour la personnaliser. Non réclamée 30 jours après son premier scan, elle revient au stock.
+            « Cette carte vous est offerte » et doit saisir le code pour la personnaliser. Elle se réclame pendant 1 an à compter de sa création ; ensuite l'offre expire.
           </p>
           <LotForm />
           {lots.length > 0 && (
             <table className="w-full text-sm">
-              <thead><tr className="text-left text-xs text-muted-foreground"><th className="py-1">Lot</th><th>Cartes</th><th>En stock</th><th>Scannées, à réclamer</th><th>Réclamées</th><th /></tr></thead>
+              <thead><tr className="text-left text-xs text-muted-foreground"><th className="py-1">Lot</th><th>Cartes</th><th>En stock</th><th>Scannées, à réclamer</th><th>Réclamées</th><th>Expirées</th><th /></tr></thead>
               <tbody>{lots.map((l) => (
                 <tr key={l.lot} className="border-t">
-                  <td className="py-1.5">{l.lot}</td><td>{l.total}</td><td>{l.stock}</td><td>{l.attente}</td><td>{l.reclamees} ({pct(l.reclamees, l.total)})</td>
+                  <td className="py-1.5">{l.lot}</td><td>{l.total}</td><td>{l.stock}</td><td>{l.attente}</td><td>{l.reclamees} ({pct(l.reclamees, l.total)})</td><td>{l.expirees}</td>
                   <td className="text-right"><a className="underline" href={`/dashboard/cartes/lot/${encodeURIComponent(l.lot)}`}>Codes (CSV)</a></td>
                 </tr>
               ))}</tbody>
@@ -74,7 +74,8 @@ export default async function CartesPage({ searchParams }: { searchParams: Promi
                 <td className="py-1.5"><a className="font-mono underline" href={`/r/${c.code}`} target="_blank" rel="noreferrer">{c.code}</a>
                   {c.suspendu && <span className="ml-1 text-destructive">désactivée</span>}</td>
                 <td>{c.produit}{c.client && <span className="block text-muted-foreground">{c.client}</span>}
-                  {c.offre === "en_attente" && <span className="block text-amber-600">scannée, pas réclamée</span>}</td>
+                  {c.offre === "en_attente" && <span className="block text-amber-600">scannée, pas réclamée</span>}
+                  {c.offre === "expiree" && <span className="block text-muted-foreground">offre expirée</span>}</td>
                 <td>{c.creeLe.toLocaleDateString("fr-FR")}</td>
                 <td className="max-w-48 truncate" title={c.destination}>{c.destination}</td>
                 <td>{c.scans}</td>

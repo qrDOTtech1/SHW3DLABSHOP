@@ -40,8 +40,17 @@ export default async function LienCourt({ params }: { params: Promise<{ code: st
   // carte offerte pas encore réclamée : on propose de la personnaliser (code secret obligatoire)
   const offre = etatOffre(l);
   if (offre === "stock" || offre === "en_attente") {
-    const lim = limiteReclamation({ premierScan: l.premierScan ?? new Date() });
-    return <ReclamerForm code={code} limite={lim ? lim.toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" }) : null} />;
+    const lim = limiteReclamation(l).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
+    return <ReclamerForm code={code} limite={lim} />;
+  }
+  if (offre === "expiree") {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center bg-[#f4f3f0] px-8 text-center text-[#1d1d1f]">
+        <p className="text-lg font-semibold">Offre expirée</p>
+        <p className="mt-2 text-sm text-neutral-600">Cette carte offerte pouvait être personnalisée pendant un an. Pour en obtenir une, rendez-vous sur shw3d.pro.</p>
+        <a href="/" className="mt-6 rounded-full bg-[#1d1d1f] px-5 py-2.5 text-sm font-semibold text-white">Découvrir SHW3D</a>
+      </main>
+    );
   }
   const p = profilSchema.safeParse(l.profil);
   if (l.mode !== "carte" || !p.success) redirect(l.url);
