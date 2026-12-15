@@ -3,7 +3,7 @@ import { requirePortalCustomer } from "@/lib/portal-auth";
 import { db } from "@/lib/db";
 import { formatCents, formatDateTime } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, StatusBadge } from "@/components/ui";
-import { demarrerAbonnement, modifierCarteContact, portalSignOut, resilierAbonnement, setPortalConsent, suspendreCarte } from "./actions";
+import { demarrerAbonnement, modifierCarteContact, portalSignOut, resilierAbonnement, setPortalConsent, suspendreCarte, basculerStats } from "./actions";
 import { OutilsCarte } from "./outils-carte";
 import { appUrl } from "@/lib/stripe";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -65,7 +65,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
 
   const tz = settings?.timezone ?? "Europe/Paris";
   const cartes = await db.shortLink.findMany({
-    where: { bookingId: { in: bookings.map((b) => b.id) } }, orderBy: { createdAt: "desc" },
+    where: { OR: [{ bookingId: { in: bookings.map((b) => b.id) } }, { customerId: customer.id, businessId: customer.businessId }] }, orderBy: { createdAt: "desc" },
     include: { demandes: { orderBy: { createdAt: "desc" }, take: 5 }, _count: { select: { demandes: true } } },
   });
   const stats = new Map(await Promise.all(cartes.filter((c) => c.mode === "carte" && c.modifiableJusquau && c.modifiableJusquau > now)
@@ -195,6 +195,10 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
                     {c.mode === "carte" && !carteVierge(profil) && (
                       <OutilsCarte p={profil} code={c.code} pageUrl={appUrl(`/r/${c.code}`)} photo={imagesCarte(c.code, profil).photoSrc ?? imagesCarte(c.code, profil).logoSrc} />
                     )}
+                    <form action={basculerStats} className="text-xs">
+                      <input type="hidden" name="id" value={c.id} /><input type="hidden" name="couper" value={c.statsDesactivees ? "0" : "1"} />
+                      <button className="text-muted-foreground underline">{c.statsDesactivees ? "Réactiver les statistiques" : "Désactiver les statistiques (seul le total des scans reste compté)"}</button>
+                    </form>
                     <form action={suspendreCarte} className="text-xs">
                       <input type="hidden" name="id" value={c.id} /><input type="hidden" name="suspendre" value={c.suspendu ? "0" : "1"} />
                       <button className="text-muted-foreground underline">{c.suspendu ? "Réactiver ma carte" : "Carte perdue ? Désactiver la carte"}</button>

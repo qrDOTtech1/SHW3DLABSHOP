@@ -648,11 +648,25 @@ model ShortLink {
   stripeSubscriptionId String?  @unique @map("stripe_subscription_id")
   /// carte perdue ou volée : désactivée par son titulaire (le scan n'affiche plus rien)
   suspendu  Boolean  @default(false)
+  /// le titulaire a coupé les statistiques détaillées (seul le total `clics` reste compté)
+  statsDesactivees Boolean @default(false) @map("stats_desactivees")
+  /// cartes offertes (« premier scan ») : atelier, lot, code secret à saisir pour devenir propriétaire
+  businessId       String?   @map("business_id")
+  lot              String?
+  codeReclamation  String?   @map("code_reclamation")
+  /// premier scan d'une carte offerte non réclamée : 30 jours pour la réclamer, sinon elle revient au stock
+  premierScan      DateTime? @map("premier_scan")
+  /// propriétaire d'une carte sans commande (carte offerte réclamée)
+  customerId       String?   @map("customer_id")
+  reclameeLe       DateTime? @map("reclamee_le")
+  scans     ShortLinkScan[]
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
   stats     ShortLinkStat[]
   demandes  ContactDemande[]
 
+  @@index([lot])
+  @@index([customerId])
   @@map("short_links")
 }
 
@@ -667,6 +681,20 @@ model ShortLinkStat {
 
   @@id([shortLinkId, jour, action])
   @@map("short_link_stats")
+}
+
+/// Un scan (suivi admin) : date à la minute et type d'appareil seulement. Jamais d'adresse IP ni de position (RGPD).
+model ShortLinkScan {
+  id          String    @id @default(uuid())
+  shortLinkId String    @map("short_link_id")
+  shortLink   ShortLink @relation(fields: [shortLinkId], references: [id], onDelete: Cascade)
+  /// arrondi à la minute
+  at          DateTime
+  /// ios, android, autre
+  appareil    String
+
+  @@index([shortLinkId, at])
+  @@map("short_link_scans")
 }
 
 /// « Me recontacter » : demande laissée par un visiteur sur la carte de contact (transmise par email au titulaire).

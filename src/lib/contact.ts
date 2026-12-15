@@ -108,7 +108,7 @@ export function langueVisiteur(acceptLanguage: string | null | undefined): Langu
 }
 
 /** Boutons suivis par les statistiques (clés stockées en base). */
-export const ACTIONS = ["scan", "contact", "appel", "email", "site", "itineraire", "whatsapp", "sms", "avis", "rdv", "reseau", "partage", "recontact", "paiement"] as const;
+export const ACTIONS = ["scan", "contact", "appel", "email", "site", "itineraire", "whatsapp", "sms", "avis", "rdv", "reseau", "partage", "recontact", "paiement", "modif", "reclamation"] as const;
 export type Action = (typeof ACTIONS)[number];
 
 /** Une carte est « active » (modifiable, statistiques, formulaire) pendant les mois offerts ou tant que l'abonnement est payé. */
