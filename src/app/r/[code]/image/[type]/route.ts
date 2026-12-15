@@ -9,8 +9,8 @@ export async function GET(_r: Request, { params }: { params: Promise<{ code: str
   const { code, type } = await params;
   const g = type.match(/^galerie-([0-5])$/);
   const champ = CHAMP[type as keyof typeof CHAMP];
-  const l = (champ || g) && /^[a-z0-9]{4,16}$/.test(code) ? await db.shortLink.findUnique({ where: { code }, select: { profil: true } }) : null;
-  const p = l ? profilSchema.safeParse(l.profil) : null;
+  const l = (champ || g) && /^[a-z0-9]{4,16}$/.test(code) ? await db.shortLink.findUnique({ where: { code }, select: { profil: true, suspendu: true } }) : null;
+  const p = l && !l.suspendu ? profilSchema.safeParse(l.profil) : null;
   const id = p?.success ? (g ? p.data.galerieIds[+g[1]] : p.data[champ]) : undefined;
   const u = id ? await db.upload.findUnique({ where: { id } }) : null;
   if (!u) return new NextResponse("introuvable", { status: 404 });

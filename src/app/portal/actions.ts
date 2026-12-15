@@ -91,3 +91,14 @@ export async function demanderConfiguration(_prev: unknown, fd: FormData) {
       carteUrl: appUrl(`/r/${c.l.code}`), commandeUrl: appUrl(`/dashboard/bookings/${c.b.id}`) }) });
   return { success: "Demande envoyée : nous configurons votre carte gratuitement et vous prévenons par email." };
 }
+
+/** Carte perdue ou volée : le client la désactive (et la réactive) lui-même, gratuitement. */
+export async function suspendreCarte(fd: FormData) {
+  const session = await getPortalSession();
+  if (!session) redirect("/");
+  const { carteDuClient } = await import("@/lib/abonnement-stripe");
+  const c = await carteDuClient(String(fd.get("id")), session);
+  if (!c) return;
+  await db.shortLink.update({ where: { id: c.l.id }, data: { suspendu: fd.get("suspendre") === "1" } });
+  revalidatePath("/portal");
+}

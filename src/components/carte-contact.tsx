@@ -1,5 +1,5 @@
-import { CalendarDays, ChevronRight, Clock, Facebook, Globe, Instagram, Linkedin, Mail, MapPin, MessageCircle, MessageSquareText, Music2, Phone, Star, UserPlus } from "lucide-react";
-import { fondMotif, ouvertMaintenant, reseaux, TEXTES, maintenantLocal, type Action, type Langue, type Profil } from "@/lib/contact";
+import { CalendarDays, CreditCard, ChevronRight, Clock, Facebook, Globe, Instagram, Linkedin, Mail, MapPin, MessageCircle, MessageSquareText, Music2, Phone, Star, UserPlus } from "lucide-react";
+import { videoEmbed, fondMotif, ouvertMaintenant, reseaux, TEXTES, maintenantLocal, type Action, type Langue, type Profil } from "@/lib/contact";
 import { CarteOutils, SuiviClics } from "@/components/carte-contact-outils";
 
 const ICONES_RESEAUX = { Instagram, Facebook, LinkedIn: Linkedin, TikTok: Music2 } as const;
@@ -49,6 +49,7 @@ export function CarteContact({ p, vcfHref, logoSrc, photoSrc, couvertureSrc, gal
   const liens = [
     p.avis && { icone: Star, nom: t.avis, href: p.avis, a: "avis" },
     p.rdv && { icone: CalendarDays, nom: t.rdv, href: p.rdv, a: "rdv" },
+    p.paiement && { icone: CreditCard, nom: t.payer, href: p.paiement, a: "paiement" },
     ...reseaux(p).map((r) => ({ icone: ICONES_RESEAUX[r.nom as keyof typeof ICONES_RESEAUX] ?? Globe, nom: r.nom, href: r.url, a: "reseau" })),
   ].filter(Boolean) as Bouton[];
   const avatar = photoSrc || logoSrc;
@@ -142,6 +143,13 @@ export function CarteContact({ p, vcfHref, logoSrc, photoSrc, couvertureSrc, gal
               ))}
             </dl>
           </details>
+        )}
+
+        {p.video && videoEmbed(p.video) && (
+          <div className="mt-3 overflow-hidden rounded-2xl" style={bloc}>
+            <iframe src={videoEmbed(p.video)!} title="Vidéo" loading="lazy" className="aspect-video w-full" style={{ border: 0 }}
+              allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen />
+          </div>
         )}
 
         {galerieSrcs.length > 0 && (
