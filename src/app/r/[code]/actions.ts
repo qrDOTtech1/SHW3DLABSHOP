@@ -38,6 +38,7 @@ export async function reclamerCarte(_prev: unknown, fd: FormData): Promise<{ err
   const etat = l ? etatOffre(l) : null;
   if (!l || !l.businessId || !etat) return { error: "Carte introuvable." };
   if (etat === "reclamee") return { error: "Cette carte a déjà été personnalisée." };
+  if (etat === "expiree") return { error: "Cette offre a expiré (un an après la création de la carte)." };
   if (!saisi || !egal(saisi, l.codeReclamation!)) return { error: "Code incorrect. Il est imprimé avec votre carte." };
 
   const business = await db.business.findUnique({ where: { id: l.businessId }, select: { id: true, name: true } });
@@ -51,7 +52,7 @@ export async function reclamerCarte(_prev: unknown, fd: FormData): Promise<{ err
       modifiableJusquau: new Date(Date.now() + MOIS_OFFERTS * 30.44 * 86400_000) },
   });
   if (r.count === 0) return { error: "Cette carte a déjà été personnalisée." };
-  await compter({ ...l, customerId: client.id, modifiableJusquau: new Date(Date.now() + 86400_000) }, "reclamation");
+  await compter({ ...l, modifiableJusquau: new Date(Date.now() + 86400_000) }, "reclamation");
 
   const token = randomUUID();
   await db.portalLoginToken.create({ data: { token, businessId: business.id, customerId: client.id, expiresAt: new Date(Date.now() + 60 * 60_000) } });

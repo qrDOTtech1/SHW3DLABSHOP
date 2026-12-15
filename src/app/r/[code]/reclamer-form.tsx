@@ -3,7 +3,7 @@ import { useActionState } from "react";
 import { reclamerCarte } from "./actions";
 
 /** Page d'une carte offerte non encore personnalisée. */
-export function ReclamerForm({ code, limite }: { code: string; limite: string | null }) {
+export function ReclamerForm({ code, limite }: { code: string; limite: string }) {
   const [state, action, pending] = useActionState(reclamerCarte, null);
   const champ = "h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm outline-none focus:border-neutral-400";
   return (
@@ -28,7 +28,7 @@ export function ReclamerForm({ code, limite }: { code: string; limite: string | 
             Recevoir mon lien pour la personnaliser
           </button>
           <p className="text-center text-xs text-neutral-500">
-            {limite ? `À réclamer avant le ${limite}.` : "À réclamer dans les 30 jours."} Sans le code, la carte ne peut pas être attribuée.
+            À personnaliser avant le {limite}. Sans le code, la carte ne peut pas être attribuée.
           </p>
         </form>
       )}
