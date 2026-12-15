@@ -16,7 +16,7 @@ export const metadata = {
 
 export default async function PublicShopPage({ params, searchParams }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ name?: string; email?: string; phone?: string; p?: string; m?: string }>;
+  searchParams: Promise<{ name?: string; email?: string; phone?: string; p?: string; m?: string; parrain?: string }>;
 }) {
   const { slug } = await params;
   const prefill = await searchParams;

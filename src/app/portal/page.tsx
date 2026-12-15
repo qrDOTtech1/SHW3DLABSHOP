@@ -13,6 +13,7 @@ import { statsCarte } from "@/lib/carte-stats";
 import { CarteStatsVue } from "@/components/carte-stats-vue";
 import { DemandeConfig } from "./demande-config";
 import { formatEuros } from "@/lib/utils";
+import { assurerCode } from "@/lib/parrainage";
 
 function loyaltyLabel(completed: number, isVip: boolean) {
   if (isVip) return { label: "Client VIP ⭐", variant: "success" };
@@ -24,6 +25,12 @@ function loyaltyLabel(completed: number, isVip: boolean) {
 export default async function PortalPage({ searchParams }: { searchParams: Promise<{ abonnement?: string }> }) {
   const retourAbonnement = (await searchParams).abonnement;
   const customer = await requirePortalCustomer();
+  // parrainage : code cree des qu'une commande est payee
+  const aPaye = await db.booking.count({ where: { customerId: customer.id, OR: [{ depositPaid: true }, { status: { in: ["confirmed", "completed"] } }] } });
+  const codeParrain = aPaye ? await assurerCode(customer.id).catch(() => null) : null;
+  const filleuls = codeParrain ? await db.parrainage.findMany({ where: { parrainId: customer.id }, orderBy: { createdAt: "desc" },
+    select: { id: true, statut: true, creditCents: true, createdAt: true, filleul: { select: { fullName: true } } } }) : [];
+  const avoirClient = (await db.customer.findUnique({ where: { id: customer.id }, select: { avoirCents: true } }))?.avoirCents ?? 0;
   const now = new Date();
 
   const [bookings, photos, consent, settings, promos] = await Promise.all([
@@ -234,6 +241,31 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
                   </div>
                 );
               })}
+            </CardContent>
+          </Card>
+        )}
+
+        {codeParrain && (
+          <Card>
+            <CardHeader><CardTitle>Parrainage</CardTitle></CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              <p>Offrez <b>10 €</b> à un professionnel sur sa première carte : vous recevez <b>10 € d&apos;avoir</b> quand il commande
+                (validé 14 jours après son paiement, déduit automatiquement de votre prochaine commande).</p>
+              <div className="flex flex-wrap items-center gap-3 rounded-md bg-muted p-3">
+                <span className="font-mono text-lg font-bold">{codeParrain}</span>
+                <a href={`/parrainage/${codeParrain}`} target="_blank" rel="noreferrer" className="underline">shw3d.pro/parrainage/{codeParrain}</a>
+              </div>
+              <p>Votre avoir : <b>{formatEuros(avoirClient)}</b></p>
+              {filleuls.length > 0 && (
+                <ul className="space-y-1">
+                  {filleuls.map((f) => (
+                    <li key={f.id} className="flex justify-between text-xs">
+                      <span>{f.filleul.fullName} · {f.createdAt.toLocaleDateString("fr-FR")}</span>
+                      <span>{f.statut === "valide" ? `+${formatEuros(f.creditCents)} crédités` : f.statut === "annule" ? "annulé" : "en attente (14 jours)"}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </CardContent>
           </Card>
         )}

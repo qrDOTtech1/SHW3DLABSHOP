@@ -61,7 +61,7 @@ function configPour(p: Product, avant: NfcConfig | null, modeleDefaut = "mecaniq
 
 export function OrderWizard({ slug, products, offers, stripeConnected, policy, prefill, initialModele }: {
   slug: string; products: Product[]; offers: OfferLike[]; stripeConnected: boolean; policy: string | null;
-  initialProductId?: string; initialModele?: string; prefill?: { name?: string; email?: string; phone?: string };
+  initialProductId?: string; initialModele?: string; prefill?: { name?: string; email?: string; phone?: string; parrain?: string };
 }) {
   const router = useRouter();
   // rien ne s'ouvre ni ne défile tout seul : le visiteur parcourt, le plein écran s'ouvre au clic
@@ -294,10 +294,10 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                 <div className="space-y-1.5"><Label>Adresse de livraison</Label>
                   <Textarea name="shipping_address" required placeholder="Nom, rue, code postal, ville" /></div>
               )}
-              <details className="text-sm">
+              <details className="text-sm" open={Boolean(prefill?.parrain)}>
                 <summary className="cursor-pointer text-muted-foreground">Code promo ou message pour l&apos;atelier</summary>
                 <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                  <Input name="promo_code" placeholder="CODE PROMO" className="uppercase" />
+                  <Input name="promo_code" placeholder="CODE PROMO OU PARRAINAGE" className="uppercase" defaultValue={prefill?.parrain ?? ""} />
                   <Input name="notes" placeholder="Message (optionnel)" />
                 </div>
               </details>

@@ -11,6 +11,7 @@ import { legibilite, objetOf, profilEffectif, summarize, supplement, toEngineSet
 import { applyOffers } from "@/lib/offers";
 import { paliers, prixUnitaire } from "@/lib/prix";
 import { creerLienCourt } from "@/lib/liens";
+import { CREDIT, FORMAT_CODE, REMISE, verifierCode } from "@/lib/parrainage";
 import { enqueueRender, renderHash } from "@/lib/nfc-render";
 
 /**
@@ -126,7 +127,15 @@ export async function createPublicOrder(slug: string, input: unknown) {
 
   // promo code: active, in window, under usage limit — scoped to this business
   let promotion: { id: string; discountType: string; discountValue: number } | null = null;
-  if (d.promo_code) {
+  // code de parrainage (PRENOM-XXXX) : -10 EUR, verifications anti-abus dans lib/parrainage
+  let parrainId: string | null = null;
+  const codeSaisi = (d.promo_code ?? "").trim().toUpperCase();
+  if (codeSaisi && FORMAT_CODE.test(codeSaisi)) {
+    const v = await verifierCode(business.id, codeSaisi, { email: d.customer_email, telephone: d.customer_phone,
+      adresse: d.delivery_method === "ship" ? d.shipping_address : null }, apresOffre);
+    if ("error" in v) return { error: v.error };
+    parrainId = v.parrainId;
+  } else if (d.promo_code) {
     const code = d.promo_code.trim().toUpperCase();
     const promo = await db.promotion.findUnique({
       where: { businessId_code: { businessId: business.id, code } },
@@ -145,7 +154,12 @@ export async function createPublicOrder(slug: string, input: unknown) {
         ? promotion.discountValue
         : Math.round((apresOffre * promotion.discountValue) / 100))
     : 0;
-  const total = apresOffre - discount;
+  const remiseParrain = parrainId ? Math.min(REMISE, apresOffre) : 0;
+  const avantAvoir = apresOffre - discount - remiseParrain;
+  // avoir de parrainage du client (meme email) : deduit automatiquement, debite au paiement
+  const clientConnu = await db.customer.findFirst({ where: { businessId: business.id, email: d.customer_email }, select: { avoirCents: true } });
+  const avoir = Math.min(clientConnu?.avoirCents ?? 0, avantAvoir);
+  const total = avantAvoir - avoir;
 
   const now = new Date();
   const ready = new Date(now.getTime() + service.durationMinutes * 60_000);
@@ -179,12 +193,19 @@ export async function createPublicOrder(slug: string, input: unknown) {
         totalPriceCents: total,
         depositAmountCents: payOnline ? total : 0,
         depositPaid: false,
-        promotionId: promotion?.id ?? null, discountCents: discount,
+        promotionId: promotion?.id ?? null, discountCents: discount + remiseParrain, avoirUtiliseCents: avoir,
         offerLabel: off.offerLabel, offerDiscountCents: off.discountCents,
         giftLabel: off.gifts.length ? off.gifts.join(" + ") : null,
         notes: d.notes || null,
       },
     });
+    if (parrainId) {
+      await tx.parrainage.create({ data: { businessId: business.id, parrainId, filleulId: customer.id, bookingId: created.id,
+        remiseCents: remiseParrain, creditCents: CREDIT } });
+    }
+    if (!payOnline && avoir > 0) {             // pas de paiement en ligne : l'avoir est debite tout de suite
+      await tx.customer.update({ where: { id: customer.id }, data: { avoirCents: { decrement: avoir } } });
+    }
     if (promotion) {
       await tx.promotionRedemption.create({
         data: { businessId: business.id, promotionId: promotion.id, bookingId: created.id },

@@ -55,7 +55,7 @@ export function bookingConfirmationEmail(b: BookingInfo) {
   };
 }
 
-export function paymentConfirmationEmail(b: BookingInfo) {
+export function paymentConfirmationEmail(b: BookingInfo, codeParrain?: string | null) {
   return {
     subject: `Paiement reçu — ${b.businessName}`,
     html: layout(
@@ -63,7 +63,11 @@ export function paymentConfirmationEmail(b: BookingInfo) {
       `<p>Bonjour ${b.customerName},</p>
        <p>Nous avons bien reçu votre paiement de <strong>${formatCents(b.depositCents)}</strong> pour :</p>
        <p><strong>${b.serviceName}</strong> — ${formatDateTime(b.startsAt, b.timezone)}</p>
-       ${b.totalCents - b.depositCents > 0 ? `<p>Reste à régler à la remise : ${formatCents(b.totalCents - b.depositCents)}.</p>` : "<p>Votre commande passe en fabrication.</p>"}`,
+       ${b.totalCents - b.depositCents > 0 ? `<p>Reste à régler à la remise : ${formatCents(b.totalCents - b.depositCents)}.</p>` : "<p>Votre commande passe en fabrication.</p>"}
+       ${codeParrain ? `<p style="margin-top:20px;padding:12px;background:#fff7ed;border-radius:6px;">
+         <strong>Votre code de parrainage : ${codeParrain}</strong><br>
+         Offrez 10 € à un professionnel de votre entourage sur sa première commande, et recevez 10 € d'avoir quand il commande :
+         <a href="${process.env.NEXT_PUBLIC_APP_URL ?? "https://shw3d.pro"}/parrainage/${codeParrain}">votre lien à partager</a>.</p>` : ""}`,
       `Paiement traité pour ${b.businessName}.`
     ),
   };
