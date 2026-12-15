@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from "@/components/ui";
 import { ORDRE_PIPELINE, STATUTS, type Statut } from "@/lib/prospection";
 import { formatEuros } from "@/lib/utils";
-import { changerStatut, creerProspect } from "./actions";
+import { actionGroupee, changerStatut, creerProspect } from "./actions";
 import { ImportForm } from "./import-form";
 
 export const dynamic = "force-dynamic";
@@ -89,11 +89,21 @@ export default async function Prospection({ searchParams }: { searchParams: Prom
             <Button size="sm" variant="outline">Filtrer</Button>
           </form>
 
+          <form id="lot" action={actionGroupee} className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 p-2 text-sm">
+            <span className="text-xs text-muted-foreground">Lignes cochées :</span>
+            <select name="quoi" className="h-8 rounded-md border border-input bg-background px-2 text-xs">
+              <option value="courrier">Courrier envoyé (note + contacté + relance J+14)</option>
+              {Object.entries(STATUTS).map(([k, v]) => <option key={k} value={k}>Passer en « {v.nom} »</option>)}
+            </select>
+            <Input name="note" placeholder="Note (facultatif)" className="h-8 max-w-xs text-xs" />
+            <Button size="sm" className="h-8">Appliquer</Button>
+          </form>
           <Card>
             <CardContent className="divide-y p-0">
               {liste.length === 0 && <p className="p-6 text-sm text-muted-foreground">Aucun prospect. Importez une liste du commercial ou ajoutez-en un à droite.</p>}
               {liste.map((p) => (
                 <div key={p.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
+                  <input type="checkbox" name="ids" value={p.id} form="lot" aria-label="Sélectionner" className="h-4 w-4" />
                   <Link href={`/dashboard/prospection/${p.id}`} className="min-w-0 flex-1">
                     <p className="truncate font-medium">{p.entreprise || p.nom}{p.entreprise && p.nom ? <span className="font-normal text-muted-foreground"> · {p.nom}</span> : null}</p>
                     <p className="truncate text-xs text-muted-foreground">

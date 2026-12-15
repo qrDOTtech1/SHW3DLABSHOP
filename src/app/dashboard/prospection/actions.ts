@@ -93,3 +93,24 @@ export async function importerCsv(_prev: unknown, fd: FormData) {
   revalidatePath("/dashboard/prospection");
   return { success: `${ajoutes} prospect(s) ajouté(s), ${doublons} doublon(s) ignoré(s)${erreurs.length ? `, ${erreurs.length} ligne(s) illisible(s)` : ""}.` };
 }
+
+/** Action groupee sur les lignes cochees : « courrier envoye » (note + contacte + relance J+14) ou changement de statut. */
+export async function actionGroupee(fd: FormData) {
+  const ctx = await requireBusiness();
+  const ids = fd.getAll("ids").map(String).slice(0, 500);
+  const quoi = champ(fd, "quoi");
+  if (!ids.length) return;
+  const mes = await db.prospect.findMany({ where: { id: { in: ids }, businessId: ctx.business.id, statut: { not: "stop" } }, select: { id: true } });
+  const dans14 = new Date(Date.now() + 14 * 86400_000);
+  for (const { id } of mes) {
+    if (quoi === "courrier") {
+      await db.$transaction([
+        db.prospectAction.create({ data: { prospectId: id, type: "courrier", resume: champ(fd, "note", 300) || "Courrier envoyé : carte de démo + mot offre de lancement." } }),
+        db.prospect.update({ where: { id }, data: { statut: "contacte", prochaineAction: dans14 } }),
+      ]);
+    } else if (quoi in STATUTS) {
+      await db.prospect.update({ where: { id }, data: { statut: quoi } });
+    }
+  }
+  revalidatePath("/dashboard/prospection");
+}
