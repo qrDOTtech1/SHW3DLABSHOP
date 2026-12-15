@@ -25,6 +25,15 @@ export default async function LienCourt({ params }: { params: Promise<{ code: st
   const { code } = await params;
   const l = await lien(code);
   if (!l) redirect("/");
+  if (l.suspendu) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center bg-[#f4f3f0] px-8 text-center text-[#1d1d1f]">
+        <p className="text-lg font-semibold">Carte désactivée</p>
+        <p className="mt-2 text-sm text-neutral-600">Son propriétaire a désactivé cette carte.</p>
+        <p className="mt-10 text-[10px] text-neutral-400">Carte SHW3D · shw3d.pro</p>
+      </main>
+    );
+  }
   await compter(l, "scan");
   const p = profilSchema.safeParse(l.profil);
   if (l.mode !== "carte" || !p.success) redirect(l.url);

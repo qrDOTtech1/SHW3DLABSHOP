@@ -2,7 +2,7 @@ import type { StatsCarte } from "@/lib/carte-stats";
 
 const NOMS: [string, string][] = [
   ["scan", "Scans"], ["contact", "Contacts ajoutés"], ["appel", "Appels"], ["whatsapp", "WhatsApp"], ["sms", "SMS"], ["email", "Emails"],
-  ["avis", "Avis Google"], ["rdv", "Rendez-vous"], ["site", "Site"], ["itineraire", "Itinéraires"], ["reseau", "Réseaux"],
+  ["avis", "Avis Google"], ["rdv", "Rendez-vous"], ["paiement", "Paiements"], ["site", "Site"], ["itineraire", "Itinéraires"], ["reseau", "Réseaux"],
   ["partage", "Partages"], ["recontact", "Demandes de rappel"],
 ];
 

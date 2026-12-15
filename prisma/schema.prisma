@@ -633,6 +633,8 @@ model ShortLink {
   /// abonnement mensuel de la carte (Stripe Billing, compte de l'atelier) : null = aucun, "actif", "resilie" (court jusqu'à la fin du mois payé), "impaye"
   abonnement           String?
   stripeSubscriptionId String?  @unique @map("stripe_subscription_id")
+  /// carte perdue ou volée : désactivée par son titulaire (le scan n'affiche plus rien)
+  suspendu  Boolean  @default(false)
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
   stats     ShortLinkStat[]

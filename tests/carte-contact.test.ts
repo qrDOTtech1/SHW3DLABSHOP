@@ -85,3 +85,14 @@ describe("carte vierge et bandeau", () => {
     expect(fondMotif("points", "#112233")).toContain("data:image/svg+xml");
   });
 });
+
+import { videoEmbed } from "@/lib/contact";
+describe("vidéo et paiement", () => {
+  it("reconnaît YouTube et Vimeo", () => {
+    expect(videoEmbed("https://www.youtube.com/watch?v=dQw4w9WgXcQ")).toBe("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
+    expect(videoEmbed("https://youtu.be/dQw4w9WgXcQ")).toBe("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
+    expect(videoEmbed("https://vimeo.com/76979871")).toBe("https://player.vimeo.com/video/76979871");
+    expect(profilSchema.safeParse({ video: "https://exemple.fr/film" }).success).toBe(false);
+    expect(profilSchema.safeParse({ paiement: "https://paypal.me/lea" }).success).toBe(true);
+  });
+});

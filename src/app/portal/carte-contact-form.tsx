@@ -12,7 +12,8 @@ const TEXTE: [keyof Profil, string, string?][] = [
   ["nom", "Nom et prénom"], ["metier", "Métier"], ["entreprise", "Entreprise"],
   ["telephone", "Téléphone", "06 12 34 56 78"], ["whatsapp", "WhatsApp (numéro)", "laisser vide pour ne pas l'afficher"],
   ["email", "Email"], ["site", "Site web", "https://…"], ["adresse", "Adresse"],
-  ["rdv", "Prise de rendez-vous", "https://…"], ["instagram", "Instagram", "@pseudo"], ["facebook", "Facebook"],
+  ["rdv", "Prise de rendez-vous", "https://…"], ["paiement", "Lien de paiement", "PayPal, Lydia, SumUp… https://…"],
+  ["video", "Vidéo de présentation", "lien YouTube ou Vimeo"], ["instagram", "Instagram", "@pseudo"], ["facebook", "Facebook"],
   ["linkedin", "LinkedIn"], ["tiktok", "TikTok", "@pseudo"],
 ];
 const THEMES: [Profil["theme"], string][] = [["clair", "Clair"], ["sombre", "Sombre"], ["epure", "Épuré"]];

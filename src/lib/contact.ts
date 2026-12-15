@@ -1,5 +1,13 @@
 import { z } from "zod";
 
+/** Lien YouTube / Vimeo -> adresse d'intégration (null si non reconnu). */
+export function videoEmbed(u: string): string | null {
+  const yt = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);
+  if (yt) return `https://www.youtube-nocookie.com/embed/${yt[1]}`;
+  const vi = u.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  return vi ? `https://player.vimeo.com/video/${vi[1]}` : null;
+}
+
 /** Bandeaux photo libres de droits (Unsplash), un par métier : public/carte-fonds/<slug>.jpg */
 export const FONDS_METIER = ["coiffeur-barbier", "garage-mecanicien", "avocat-notaire", "agent-immobilier", "restaurant-traiteur", "artisan-batiment",
   "sante-bien-etre", "photographe-createur", "coach-sportif", "consultant-startup", "fleuriste-paysagiste", "architecte-decorateur", "commerce-boutique"] as const;
@@ -20,6 +28,8 @@ export const profilSchema = z.object({
   tiktok: z.string().trim().max(120).default(""),
   avis: url,                                            // page d'avis Google
   rdv: url,                                             // prise de rendez-vous
+  paiement: url,                                        // lien de paiement (PayPal, Lydia, SumUp, Stripe…)
+  video: url.refine((v) => !v || videoEmbed(v) !== null, "Vidéo : lien YouTube ou Vimeo"),   // vidéo de présentation
   message: z.string().trim().max(240).default(""),
   messageEn: z.string().trim().max(240).default(""),     // message affiché aux visiteurs anglophones
   whatsapp: z.string().trim().max(30).default(""),       // numéro WhatsApp (bouton « WhatsApp »)
@@ -74,14 +84,14 @@ export function ouvertMaintenant(horaires: string[], d = new Date(), tz = "Europ
 /** Textes de la page au scan (français / anglais, selon la langue du téléphone du visiteur). */
 export const TEXTES = {
   fr: { appeler: "Appeler", email: "Email", site: "Site", yAller: "Y aller", whatsapp: "WhatsApp", sms: "SMS", ajouter: "Ajouter aux contacts",
-    telephone: "Téléphone", siteWeb: "Site web", adresse: "Adresse", avis: "Laisser un avis Google", rdv: "Prendre rendez-vous",
+    telephone: "Téléphone", siteWeb: "Site web", adresse: "Adresse", avis: "Laisser un avis Google", rdv: "Prendre rendez-vous", payer: "Payer",
     horaires: "Horaires", ouvert: "Ouvert maintenant", ferme: "Fermé maintenant", fermeJour: "Fermé", realisations: "Réalisations",
     partager: "Partager", qr: "QR code", qrAide: "Faites scanner ce code pour partager la carte.", copie: "Lien copié",
     recontacter: "Me recontacter", recontacterAide: "Laissez vos coordonnées, je vous rappelle.", votreNom: "Votre nom",
     votreTel: "Téléphone ou email", votreMessage: "Message (facultatif)", envoyer: "Envoyer", envoye: "Merci, votre demande est envoyée.",
     fermer: "Fermer", jours: JOURS },
   en: { appeler: "Call", email: "Email", site: "Website", yAller: "Directions", whatsapp: "WhatsApp", sms: "Text", ajouter: "Save contact",
-    telephone: "Phone", siteWeb: "Website", adresse: "Address", avis: "Leave a Google review", rdv: "Book an appointment",
+    telephone: "Phone", siteWeb: "Website", adresse: "Address", avis: "Leave a Google review", rdv: "Book an appointment", payer: "Pay",
     horaires: "Opening hours", ouvert: "Open now", ferme: "Closed now", fermeJour: "Closed", realisations: "Our work",
     partager: "Share", qr: "QR code", qrAide: "Let someone scan this code to share the card.", copie: "Link copied",
     recontacter: "Call me back", recontacterAide: "Leave your details and I will get back to you.", votreNom: "Your name",
@@ -98,7 +108,7 @@ export function langueVisiteur(acceptLanguage: string | null | undefined): Langu
 }
 
 /** Boutons suivis par les statistiques (clés stockées en base). */
-export const ACTIONS = ["scan", "contact", "appel", "email", "site", "itineraire", "whatsapp", "sms", "avis", "rdv", "reseau", "partage", "recontact"] as const;
+export const ACTIONS = ["scan", "contact", "appel", "email", "site", "itineraire", "whatsapp", "sms", "avis", "rdv", "reseau", "partage", "recontact", "paiement"] as const;
 export type Action = (typeof ACTIONS)[number];
 
 /** Une carte est « active » (modifiable, statistiques, formulaire) pendant les mois offerts ou tant que l'abonnement est payé. */

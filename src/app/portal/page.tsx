@@ -3,10 +3,12 @@ import { requirePortalCustomer } from "@/lib/portal-auth";
 import { db } from "@/lib/db";
 import { formatCents, formatDateTime } from "@/lib/utils";
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle, StatusBadge } from "@/components/ui";
-import { demarrerAbonnement, modifierCarteContact, portalSignOut, resilierAbonnement, setPortalConsent } from "./actions";
+import { demarrerAbonnement, modifierCarteContact, portalSignOut, resilierAbonnement, setPortalConsent, suspendreCarte } from "./actions";
+import { OutilsCarte } from "./outils-carte";
+import { appUrl } from "@/lib/stripe";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { CarteContactForm } from "./carte-contact-form";
-import { carteVierge, profilSchema } from "@/lib/contact";
+import { carteVierge, imagesCarte, profilSchema } from "@/lib/contact";
 import { statsCarte } from "@/lib/carte-stats";
 import { CarteStatsVue } from "@/components/carte-stats-vue";
 import { DemandeConfig } from "./demande-config";
@@ -57,6 +59,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
   const tz = settings?.timezone ?? "Europe/Paris";
   const cartes = await db.shortLink.findMany({
     where: { bookingId: { in: bookings.map((b) => b.id) } }, orderBy: { createdAt: "desc" },
+    include: { demandes: { orderBy: { createdAt: "desc" }, take: 5 }, _count: { select: { demandes: true } } },
   });
   const stats = new Map(await Promise.all(cartes.filter((c) => c.mode === "carte" && c.modifiableJusquau && c.modifiableJusquau > now)
     .map(async (c) => [c.id, await statsCarte(c.id)] as const)));
@@ -174,6 +177,21 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
                       <a href={`/r/${c.code}`} target="_blank" rel="noreferrer" className="font-medium underline">shw3d.pro/r/{c.code}</a>
                       <span className="text-xs text-muted-foreground">{c.clics} scan(s)</span>
                     </div>
+                    {c.suspendu && <p className="rounded-md bg-red-50 p-2 text-xs text-red-700">Carte désactivée : le scan affiche « Carte désactivée ».</p>}
+                    {c._count.demandes > 0 && (
+                      <div className="space-y-0.5 text-xs">
+                        <div className="flex justify-between"><span className="font-medium">Demandes de rappel ({c._count.demandes})</span>
+                          <a href={`/portal/demandes/${c.id}`} className="underline">Exporter (CSV)</a></div>
+                        {c.demandes.map((d) => <p key={d.id} className="text-muted-foreground">{formatDateTime(d.createdAt.toISOString(), tz)} · {d.nom} · {d.coordonnee}{d.message ? ` · ${d.message}` : ""}</p>)}
+                      </div>
+                    )}
+                    {c.mode === "carte" && !carteVierge(profil) && (
+                      <OutilsCarte p={profil} code={c.code} pageUrl={appUrl(`/r/${c.code}`)} photo={imagesCarte(c.code, profil).photoSrc ?? imagesCarte(c.code, profil).logoSrc} />
+                    )}
+                    <form action={suspendreCarte} className="text-xs">
+                      <input type="hidden" name="id" value={c.id} /><input type="hidden" name="suspendre" value={c.suspendu ? "0" : "1"} />
+                      <button className="text-muted-foreground underline">{c.suspendu ? "Réactiver ma carte" : "Carte perdue ? Désactiver la carte"}</button>
+                    </form>
                     {modifiable ? (
                       <>
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
