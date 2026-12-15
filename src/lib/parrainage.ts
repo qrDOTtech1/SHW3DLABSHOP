@@ -81,3 +81,36 @@ export async function validerParrainages(maintenant = new Date()) {
   }
   return { valides, annules };
 }
+
+/** Email de suivi apres livraison (une seule fois par client, J+7 apres le passage en « terminee ») : code de parrainage.
+ *  Modele « suivi_livraison » de l'admin Campagnes ; balises {{entreprise}} {{prenom}} {{code_parrainage}}
+ *  {{lien_parrainage}} {{lien_desinscription}}. Envoye par Resend : c'est un email a nos clients, pas de la prospection. */
+export async function envoyerSuivis(maintenant = new Date()) {
+  const site = (process.env.NEXT_PUBLIC_APP_URL ?? "https://shw3d.pro").replace(/\/$/, "");
+  const limite = new Date(maintenant.getTime() - 7 * 86400_000);
+  const clients = await db.customer.findMany({
+    where: { suiviEnvoyeLe: null, refusEmails: false, email: { contains: "@" },
+      bookings: { some: { statusHistory: { some: { newStatus: "completed", changedAt: { lte: limite } } } } } },
+    select: { id: true, businessId: true, email: true, fullName: true, jetonEmail: true,
+      bookings: { orderBy: { createdAt: "desc" }, take: 1, select: { configJson: true } } }, take: 50,
+  });
+  let envoyes = 0;
+  for (const c of clients) {
+    const modele = await db.modeleEmail.findUnique({ where: { businessId_cle: { businessId: c.businessId, cle: "suivi_livraison" } } });
+    if (!modele) continue;                                   // pas de modele : rien n'est envoye
+    const code = await assurerCode(c.id);
+    const carte = (c.bookings[0]?.configJson as { _config?: { nom?: string } } | null)?._config?.nom;
+    const v: Record<string, string> = { entreprise: carte || c.fullName, prenom: c.fullName.split(/\s+/)[0] ?? "",
+      code_parrainage: code, lien_parrainage: `${site}/parrainage/${code}`, lien_desinscription: `${site}/desinscription/c/${c.jetonEmail}` };
+    const remplir = (t: string) => t.replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => v[k] ?? m);
+    const echap = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const html = echap(remplir(modele.corps)).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, "<br>");
+    await sendEmail({ type: "suivi_parrainage", to: c.email!, subject: remplir(modele.objet).replace(/\*\*/g, ""),
+      html: `<div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;line-height:1.6;color:#18181b;max-width:560px">${html}</div>`,
+      businessId: c.businessId });
+    await db.customer.update({ where: { id: c.id }, data: { suiviEnvoyeLe: maintenant } });
+    envoyes++;
+  }
+  return envoyes;
+}

@@ -53,6 +53,7 @@ enum PaymentStatus {
 
 enum EmailType {
   parrainage_valide
+  suivi_parrainage
   welcome
   booking_confirmation
   payment_confirmation
@@ -300,6 +301,9 @@ model Customer {
   @@map("customers")
   codeParrain    String?  @unique @map("code_parrain")      // code personnel, cree a la 1re commande payee
   avoirCents     Int      @default(0) @map("avoir_cents")   // credit de parrainage utilisable a la prochaine commande
+  suiviEnvoyeLe  DateTime? @map("suivi_envoye_le")           // email de suivi apres livraison (une seule fois)
+  refusEmails    Boolean  @default(false) @map("refus_emails") // desinscrit des emails non transactionnels
+  jetonEmail     String   @unique @default(uuid()) @map("jeton_email")
   parrainages    Parrainage[] @relation("parrain")
   filleulDe      Parrainage[] @relation("filleul")
 }

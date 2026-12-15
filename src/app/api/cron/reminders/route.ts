@@ -4,7 +4,7 @@ import { sendEmail } from "@/lib/mailer";
 import { reviewRequestEmail, rebookingEmail } from "@/lib/emails";
 import { appUrl } from "@/lib/stripe";
 import { rappelsFinEssai } from "@/lib/abonnement-stripe";
-import { validerParrainages } from "@/lib/parrainage";
+import { envoyerSuivis, validerParrainages } from "@/lib/parrainage";
 
 export const dynamic = "force-dynamic";
 
@@ -104,8 +104,9 @@ export async function GET(request: Request) {
   const rappelsCartes = await rappelsFinEssai(now).catch((e) => { console.error("[cron] cartes", e); return 0; });
 
   const parrainages = await validerParrainages(now).catch((e) => { console.error("[cron] parrainages", e); return null; });
+  const suivis = await envoyerSuivis(now).catch((e) => { console.error("[cron] suivis", e); return 0; });
 
   return NextResponse.json({
-    ok: true, expired: stale.length, reviews, rebookings, rappelsCartes, parrainages,
+    ok: true, expired: stale.length, reviews, rebookings, rappelsCartes, parrainages, suivis,
   });
 }
