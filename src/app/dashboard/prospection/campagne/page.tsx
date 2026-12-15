@@ -20,6 +20,7 @@ export default async function Campagne() {
   return (
     <div className="space-y-6">
       <Link href="/dashboard/prospection" className="text-sm text-muted-foreground hover:underline">← Prospection</Link>
+      <div className="flex justify-end"><a href="/dashboard/prospection/campagne/export"><Button variant="outline" size="sm">Exporter (CSV)</Button></a></div>
       <div>
         <h1 className="text-xl font-bold">Campagnes email</h1>
         <p className="text-sm text-muted-foreground">
