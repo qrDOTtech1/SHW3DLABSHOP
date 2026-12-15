@@ -4,9 +4,10 @@ import { SiteFooter, SiteHeader } from "@/components/site";
 import { Comparatif } from "@/components/difference";
 import { Confiance } from "@/components/confiance";
 import { Button } from "@/components/ui";
+import { APropos } from "@/components/a-propos";
 
 export const metadata: Metadata = {
-  title: "Pourquoi SHW3D : carte NFC en relief contre carte PVC",
+  title: "Pourquoi SHW3D : carte NFC en relief contre carte PVC, et qui nous sommes",
   description: "Carte NFC en relief fabriquée en France contre carte PVC imprimée : matière, design, couleurs, fabrication, liens et page de contact comparés.",
   alternates: { canonical: "/pourquoi-shw3d" },
 };
@@ -17,6 +18,7 @@ export default function Pourquoi() {
       <SiteHeader />
       <section className="mx-auto w-full max-w-6xl px-4 py-10">
         <Comparatif />
+        <APropos />
         <Confiance />
         <div className="mt-10 rounded-2xl bg-primary p-8 text-center text-primary-foreground">
           <p className="text-2xl font-black">Voyez la vôtre avant de commander</p>
