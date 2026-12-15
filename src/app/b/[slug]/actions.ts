@@ -80,7 +80,9 @@ export async function createPublicOrder(slug: string, input: unknown) {
       const mois = service.contactMoisInclus;
       try {
         const court = await creerLienCourt(carte ? appUrl("/") : d.config.lien, null, {
-          mode: carte ? "carte" : "lien", profil: carte ? profilEffectif(d.config) : undefined,
+          // modifiable : livree vierge (seul ce que le client a saisi), il la configure a reception ;
+          // QR / Essentiel (non modifiable) : pre-remplie avec la carte, sinon elle resterait « en configuration »
+          mode: carte ? "carte" : "lien", profil: carte ? (mois ? d.config.contact.profil : profilEffectif(d.config)) : undefined,
           modifiableJusquau: mois ? new Date(Date.now() + mois * 30.44 * 86400_000) : null,
         });
         codeCourt = court.split("/r/")[1] ?? null;

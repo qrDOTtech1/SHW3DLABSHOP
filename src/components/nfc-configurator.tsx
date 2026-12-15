@@ -522,7 +522,7 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
                 <div className="space-y-4">
                 <p className="rounded-md bg-muted px-3 py-2 text-xs">
                   {options.contactModifiable
-                    ? "Rien n'est figé : vous pourrez modifier cette page à tout moment depuis votre espace client, même après réception de la carte."
+                    ? "Facultatif : votre page est livrée vierge et vous la configurez à réception depuis votre espace client (ou nous la configurons pour vous, gratuitement). Ce que vous remplissez ici sera déjà en place."
                     : "Cette page est enregistrée telle quelle à la commande. Pour pouvoir la modifier ensuite, choisissez la NFC Pro ou un pack."}
                 </p>
                 <div className="grid gap-5 sm:grid-cols-[1fr_220px]">
