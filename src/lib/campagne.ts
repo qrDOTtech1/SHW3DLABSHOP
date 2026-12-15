@@ -9,7 +9,7 @@ import { SITE } from "@/lib/seo";
  * PROSPECTION_LIMITE_JOUR (20 par defaut). Texte brut, un lien de desinscription unique par prospect.
  */
 export const LIMITE_JOUR = Math.max(1, Number(process.env.PROSPECTION_LIMITE_JOUR) || 20);
-export const BALISES = ["entreprise", "nom", "ville", "metier", "lien_desinscription", "lien_offre", "lien_demo", "lien_bitag", "lien_presentoir"] as const;
+export const BALISES = ["entreprise", "nom", "ville", "metier", "lien_desinscription", "lien_offre", "lien_demo", "lien_bitag", "lien_presentoir", "lien_pro"] as const;
 
 export function smtpPret() {
   return Boolean(process.env.PROSPECTION_SMTP_URL?.trim() && process.env.PROSPECTION_FROM?.trim());
@@ -25,6 +25,7 @@ export function remplir(texte: string, p: { entreprise: string; nom: string; vil
     entreprise: p.entreprise || p.nom, nom: p.nom, ville: p.ville, metier: p.metier,
     lien_desinscription: lienDesinscription(p.jeton), lien_offre: `${SITE}/produits/offre-lancement-artisan${p.ville ? `?ville=${encodeURIComponent(p.ville)}` : ""}`, lien_demo: `${SITE}/demo`,
     lien_bitag: `${SITE}/produits/carte-bi-tag`, lien_presentoir: `${SITE}/produits/presentoir-avis`,
+    lien_pro: `${SITE}/pro/${({ coiffure: "coiffeur", coiffeur: "coiffeur", garage: "garage", mecanique: "garage", restaurant: "resto", resto: "resto" } as Record<string, string>)[p.metier.toLowerCase()] ?? "artisan"}${p.ville ? `?ville=${encodeURIComponent(p.ville)}` : ""}`,
   };
   return texte.replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => (k in v ? v[k] : m)).replace(/ ,/g, ",").replace(/[ \t]+\n/g, "\n");
 }
