@@ -10,7 +10,9 @@ export type EmailType =
   | "rebooking_reminder"
   | "new_booking_pro"
   | "invoice_sent"
-  | "carte_recontact";
+  | "carte_recontact"
+  | "carte_fin_essai"
+  | "carte_config_demande";
 
 type SendArgs = {
   type: EmailType;

@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import QRCode from "qrcode";
 import { db } from "@/lib/db";
-import { carteActive, imagesCarte, langueVisiteur, profilSchema } from "@/lib/contact";
+import { carteActive, carteVierge, imagesCarte, langueVisiteur, profilSchema } from "@/lib/contact";
 import { compter } from "@/lib/carte-stats";
 import { appUrl } from "@/lib/stripe";
 import { CarteContact } from "@/components/carte-contact";
@@ -28,6 +28,15 @@ export default async function LienCourt({ params }: { params: Promise<{ code: st
   await compter(l, "scan");
   const p = profilSchema.safeParse(l.profil);
   if (l.mode !== "carte" || !p.success) redirect(l.url);
+  if (carteVierge(p.data)) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center bg-[#f4f3f0] px-8 text-center text-[#1d1d1f]">
+        <p className="text-lg font-semibold">Carte en cours de configuration</p>
+        <p className="mt-2 text-sm text-neutral-600">Son propriétaire n&apos;a pas encore renseigné ses coordonnées. Revenez bientôt : ce lien restera le même.</p>
+        <p className="mt-10 text-[10px] text-neutral-400">Carte SHW3D · shw3d.pro</p>
+      </main>
+    );
+  }
   const pageUrl = appUrl(`/r/${code}`);
   const qrSvg = await QRCode.toString(pageUrl, { type: "svg", margin: 0, errorCorrectionLevel: "M" }).catch(() => undefined);
   const langue = langueVisiteur((await headers()).get("accept-language"));

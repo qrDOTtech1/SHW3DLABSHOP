@@ -22,6 +22,7 @@ export const profilSchema = z.object({
   sms: z.boolean().default(false),                       // bouton « SMS » vers le téléphone
   horaires: z.array(z.string().trim().max(40).refine((v) => !v || plagesValides(v), "Horaires : ex. 9:00-12:00, 14:00-18:00")).max(7).default([]),   // lundi -> dimanche, vide = fermé
   theme: z.enum(["clair", "sombre", "epure"]).default("clair"),
+  motif: z.enum(["degrade", "lignes", "points", "ondes", "grille", "uni"]).default("degrade"),   // fond du haut sans image (dessiné, libre de droits)
   galerieIds: z.array(z.string().uuid()).max(6).default([]),   // 3 à 6 réalisations
   recontact: z.boolean().default(true),                  // formulaire « Me recontacter » (cartes actives)
   couleur: z.string().regex(/^(#[0-9a-fA-F]{6})?$/).default(""),   // vide = couleurs de la carte
@@ -155,4 +156,24 @@ export function imagesCarte(code: string, p: Profil) {
     logoSrc: src("logo", p.logoId), photoSrc: src("photo", p.photoId), couvertureSrc: src("couverture", p.couvertureId),
     galerieSrcs: p.galerieIds.map((id, i) => src(`galerie-${i}`, id)!),
   };
+}
+
+/** Motifs du bandeau du haut quand le client n'a pas mis d'image : dessinés à la couleur de la carte (aucun droit d'image). */
+export function fondMotif(motif: Profil["motif"], couleur: string): string {
+  const svg = (corps: string, t = 40) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${t}' height='${t}'>`)}${corps}${encodeURIComponent("</svg>")}")`;
+  const blanc = (o: number) => `rgba(255,255,255,${o})`;
+  const base = `linear-gradient(135deg, ${couleur}, ${couleur}cc 55%, #1d1d1f)`;
+  switch (motif) {
+    case "uni": return couleur;
+    case "lignes": return `${svg(encodeURIComponent(`<path d='M-10 50 L50 -10 M10 50 L50 10 M-10 30 L30 -10' stroke='${blanc(0.14)}' stroke-width='2'/>`))}, ${base}`;
+    case "points": return `${svg(encodeURIComponent(`<circle cx='10' cy='10' r='2' fill='${blanc(0.22)}'/><circle cx='30' cy='30' r='2' fill='${blanc(0.22)}'/>`))}, ${base}`;
+    case "ondes": return `${svg(encodeURIComponent(`<path d='M0 20 Q20 5 40 20 T80 20' fill='none' stroke='${blanc(0.16)}' stroke-width='2'/><path d='M0 36 Q20 21 40 36 T80 36' fill='none' stroke='${blanc(0.1)}' stroke-width='2'/>`), 40)}, ${base}`;
+    case "grille": return `${svg(encodeURIComponent(`<path d='M40 0 H0 V40' fill='none' stroke='${blanc(0.12)}' stroke-width='1'/>`), 24)}, ${base}`;
+    default: return base;
+  }
+}
+
+/** Carte encore vierge (rien de configuré) : le visiteur voit « carte en cours de configuration ». */
+export function carteVierge(p: Profil) {
+  return !(p.nom || p.entreprise || p.telephone || p.email || p.site || p.avis || p.rdv);
 }

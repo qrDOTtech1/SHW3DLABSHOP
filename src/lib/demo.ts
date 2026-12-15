@@ -9,6 +9,6 @@ export const DEMO = profilSchema.parse({
   messageEn: "This is a demo card: exactly what your customers will see when they scan your card.",
   whatsapp: "06 00 00 00 00", sms: true,
   horaires: ["", "9:00-12:00, 14:00-19:00", "9:00-12:00, 14:00-19:00", "9:00-19:00", "9:00-19:00", "9:00-17:00", ""],
-  couleur: "#b8860b",
+  couleur: "#b8860b", motif: "ondes",
 });
 

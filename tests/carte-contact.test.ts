@@ -49,3 +49,39 @@ describe("page au scan", () => {
     expect(vcard(profilSchema.parse({ telephone: "0600", whatsapp: "06 00" }))).not.toContain("WHATSAPP");
   });
 });
+
+import { echeanceApresPaiement, finEssai, rappelFinEssaiDu } from "@/lib/abonnement";
+import { carteVierge, fondMotif } from "@/lib/contact";
+
+describe("abonnement 2,90 €/mois", () => {
+  const J = 86400_000, t0 = new Date("2026-12-15T12:00:00Z");
+  it("le premier prélèvement tombe à la fin des mois offerts", () => {
+    const fin = new Date(t0.getTime() + 80 * J);
+    expect(finEssai(fin, t0)).toBe(Math.floor(fin.getTime() / 1000));
+    expect(finEssai(new Date(t0.getTime() + 24 * 3600_000), t0)).toBeUndefined();   // < 48 h : facturé tout de suite
+    expect(finEssai(null, t0)).toBeUndefined();
+  });
+  it("chaque paiement prolonge jusqu'à la fin de la période + 3 jours, sans jamais raccourcir", () => {
+    const periode = new Date(t0.getTime() + 30 * J);
+    expect(echeanceApresPaiement(t0, periode).getTime()).toBe(periode.getTime() + 3 * J);
+    const loin = new Date(t0.getTime() + 200 * J);
+    expect(echeanceApresPaiement(loin, periode)).toBe(loin);
+  });
+  it("rappel 7 jours avant la fin, seulement sans abonnement actif", () => {
+    const dans5 = new Date(t0.getTime() + 5 * J);
+    expect(rappelFinEssaiDu({ modifiableJusquau: dans5, abonnement: null }, t0)).toBe(true);
+    expect(rappelFinEssaiDu({ modifiableJusquau: dans5, abonnement: "actif" }, t0)).toBe(false);
+    expect(rappelFinEssaiDu({ modifiableJusquau: new Date(t0.getTime() + 20 * J), abonnement: null }, t0)).toBe(false);
+  });
+});
+
+describe("carte vierge et bandeau", () => {
+  it("une carte vierge attend sa configuration", () => {
+    expect(carteVierge(profilSchema.parse({}))).toBe(true);
+    expect(carteVierge(profilSchema.parse({ nom: "Léa" }))).toBe(false);
+  });
+  it("motifs dessinés à la couleur de la carte", () => {
+    expect(fondMotif("uni", "#112233")).toBe("#112233");
+    expect(fondMotif("points", "#112233")).toContain("data:image/svg+xml");
+  });
+});

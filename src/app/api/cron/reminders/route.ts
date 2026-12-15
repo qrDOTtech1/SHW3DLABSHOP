@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/mailer";
 import { reviewRequestEmail, rebookingEmail } from "@/lib/emails";
 import { appUrl } from "@/lib/stripe";
+import { rappelsFinEssai } from "@/lib/abonnement-stripe";
 
 export const dynamic = "force-dynamic";
 
@@ -98,7 +99,10 @@ export async function GET(request: Request) {
     rebookings++;
   }
 
+  // ── Cartes de contact : rappel 7 jours avant la fin des mois offerts
+  const rappelsCartes = await rappelsFinEssai(now).catch((e) => { console.error("[cron] cartes", e); return 0; });
+
   return NextResponse.json({
-    ok: true, expired: stale.length, reviews, rebookings,
+    ok: true, expired: stale.length, reviews, rebookings, rappelsCartes,
   });
 }

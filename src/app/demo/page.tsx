@@ -17,7 +17,7 @@ export default async function Demo() {
       <div className="bg-primary px-4 py-2 text-center text-xs font-semibold text-primary-foreground">
         Démo SHW3D · <a href="/boutique" className="underline">Créer la mienne</a>
       </div>
-      <CarteContact p={DEMO} vcfHref="/demo/vcf" couvertureSrc="/nfc-photos/carte-coiffure-situation.jpg"
+      <CarteContact p={DEMO} vcfHref="/demo/vcf"
         qrSvg={qrSvg} pageUrl={pageUrl} langue={langue} />
     </main>
   );

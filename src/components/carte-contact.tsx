@@ -1,5 +1,5 @@
 import { CalendarDays, ChevronRight, Clock, Facebook, Globe, Instagram, Linkedin, Mail, MapPin, MessageCircle, MessageSquareText, Music2, Phone, Star, UserPlus } from "lucide-react";
-import { ouvertMaintenant, reseaux, TEXTES, maintenantLocal, type Action, type Langue, type Profil } from "@/lib/contact";
+import { fondMotif, ouvertMaintenant, reseaux, TEXTES, maintenantLocal, type Action, type Langue, type Profil } from "@/lib/contact";
 import { CarteOutils, SuiviClics } from "@/components/carte-contact-outils";
 
 const ICONES_RESEAUX = { Instagram, Facebook, LinkedIn: Linkedin, TikTok: Music2 } as const;
@@ -62,10 +62,10 @@ export function CarteContact({ p, vcfHref, logoSrc, photoSrc, couvertureSrc, gal
     <div className="carte-contact flex min-h-full flex-col pb-6" style={{ background: th.fond, color: th.texte }}>
       {code && !apercu && <SuiviClics code={code} />}
       <div className={`relative shrink-0 overflow-hidden ${p.theme === "epure" ? "h-28" : "h-44"}`}
-        style={{ background: p.theme === "epure" ? `${couleur}14` : `linear-gradient(135deg, ${couleur}, ${couleur}cc 55%, #1d1d1f)` }}>
+        style={{ background: p.theme === "epure" && p.motif === "degrade" ? `${couleur}14` : fondMotif(p.motif, couleur) }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {couvertureSrc && <img src={couvertureSrc} alt="" className="absolute inset-0 h-full w-full object-cover" />}
-        {p.theme !== "epure" && <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/25" />}
+        {p.theme !== "epure" && couvertureSrc && <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/25" />}
       </div>
 
       <div className="-mt-12 px-4">

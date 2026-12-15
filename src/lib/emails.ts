@@ -208,3 +208,32 @@ export function carteRecontactEmail(a: { titulaire: string; nom: string; coordon
     ),
   };
 }
+
+/** 7 jours avant la fin des mois offerts de la carte de contact. */
+export function carteFinEssaiEmail(a: { nom: string; fin: Date; prix: string; portailUrl: string }) {
+  const date = a.fin.toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
+  return {
+    subject: `Votre carte de contact : mois offerts jusqu'au ${date}`,
+    html: layout(
+      "Vos mois offerts se terminent bientôt",
+      `<p>Bonjour ${html(a.nom)},</p>
+       <p>Votre carte de contact reste modifiable jusqu'au <strong>${date}</strong>, statistiques et formulaire « Me recontacter » compris.</p>
+       <p>Pour continuer à la modifier : ${a.prix} par mois, sans engagement, résiliable en un clic depuis votre espace client.</p>
+       <p>Sans abonnement, rien ne change pour vos contacts : la carte reste en ligne telle qu'elle est.</p>
+       <p style="text-align:center;margin:20px 0;"><a href="${a.portailUrl}" style="display:inline-block;background:#1d1d1f;color:#fff;padding:10px 24px;border-radius:6px;text-decoration:none;">Mon espace client</a></p>`,
+    ),
+  };
+}
+
+/** Le client demande que l'atelier configure sa carte de contact (service gratuit). */
+export function carteConfigDemandeEmail(a: { client: string; email: string; carteUrl: string; commandeUrl: string; note?: string }) {
+  return {
+    subject: `Configuration de carte demandée : ${a.client.slice(0, 60)}`,
+    html: layout(
+      "Un client demande la configuration de sa carte",
+      `<p><strong>${html(a.client)}</strong> (${html(a.email)}) souhaite que vous configuriez sa carte de contact.</p>
+       ${a.note ? `<p style="white-space:pre-line;border-left:3px solid #ddd;padding-left:10px;">${html(a.note)}</p>` : ""}
+       <p>Carte : <a href="${a.carteUrl}">${a.carteUrl}</a><br/>Commande : <a href="${a.commandeUrl}">${a.commandeUrl}</a></p>`,
+    ),
+  };
+}

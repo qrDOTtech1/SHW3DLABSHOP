@@ -8,7 +8,11 @@ import { Badge, Button, Card, CardContent, CardHeader, CardTitle, StatusBadge } 
 import { PhotoPanel } from "./photo-panel";
 import { RefundButton } from "./refund-button";
 import { nfcConfigSchema } from "@/lib/nfc-catalog";
-import { changerDestination, prolongerCarte } from "../../liens/actions";
+import { adminModifierCarte, changerDestination, prolongerCarte } from "../../liens/actions";
+import { profilSchema } from "@/lib/contact";
+import { statsCarte } from "@/lib/carte-stats";
+import { CarteStatsVue } from "@/components/carte-stats-vue";
+import { CarteContactForm } from "@/app/portal/carte-contact-form";
 
 /** La commande stocke le réglage moteur + la config d'origine (_config) pour ré-afficher l'aperçu. */
 function rebuildCfg(j: Record<string, unknown>) {
@@ -49,7 +53,8 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
   const render = renderHash
     ? await db.nfcRender.findUnique({ where: { hash: renderHash }, select: { status: true } })
     : null;
-  const liens = await db.shortLink.findMany({ where: { bookingId: booking.id } });
+  const liens = await db.shortLink.findMany({ where: { bookingId: booking.id }, include: { demandes: { orderBy: { createdAt: "desc" }, take: 5 } } });
+  const statsLiens = new Map(await Promise.all(liens.filter((l) => l.mode === "carte").map(async (l) => [l.id, await statsCarte(l.id)] as const)));
   const nfc = nfcConfigSchema.safeParse(booking.configJson ? { ...(booking.configJson as object), ...rebuildCfg(booking.configJson as Record<string, unknown>) } : null);
 
   return (
@@ -202,6 +207,27 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
                     <Button size="sm" variant="outline">Prolonger de {m} mois</Button>
                   </form>
                 ))}
+              </div>
+            ))}
+            {liens.filter((l) => l.mode === "carte").map((l) => (
+              <div key={`c-${l.id}`} className="space-y-2">
+                <p className="text-xs text-muted-foreground">
+                  Abonnement : {l.abonnement ?? "aucun"}{l.stripeSubscriptionId ? ` (${l.stripeSubscriptionId})` : ""}
+                </p>
+                <CarteStatsVue s={statsLiens.get(l.id)!} total={l.clics} />
+                {l.demandes.length > 0 && (
+                  <div className="text-xs">
+                    <p className="font-medium">Demandes « Me recontacter »</p>
+                    {l.demandes.map((d) => <p key={d.id} className="text-muted-foreground">{d.createdAt.toLocaleDateString("fr-FR")} · {d.nom} · {d.coordonnee}{d.message ? ` · ${d.message}` : ""}</p>)}
+                  </div>
+                )}
+                <details className="rounded-md border p-2">
+                  <summary className="cursor-pointer text-sm font-medium">Configurer la carte du client (service gratuit)</summary>
+                  <div className="mt-3">
+                    <CarteContactForm id={l.id} code={l.code} mode={l.mode} url={l.url} action={adminModifierCarte}
+                      profil={profilSchema.safeParse(l.profil).data ?? profilSchema.parse({})} />
+                  </div>
+                </details>
               </div>
             ))}
           </CardContent>
