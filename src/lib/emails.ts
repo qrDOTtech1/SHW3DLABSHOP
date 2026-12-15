@@ -190,3 +190,21 @@ export function orderStatusEmail(args: {
       `Commande chez ${args.businessName}.`),
   };
 }
+
+const html = (v: string) => v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+/** « Me recontacter » : un visiteur de la carte de contact laisse ses coordonnées. */
+export function carteRecontactEmail(a: { titulaire: string; nom: string; coordonnee: string; message?: string | null; carteUrl: string }) {
+  return {
+    subject: `Demande de contact : ${a.nom.slice(0, 60)}`,
+    html: layout(
+      "Quelqu'un souhaite que vous le recontactiez",
+      `<p>Bonjour ${html(a.titulaire)},</p>
+       <p>Une personne a scanné votre carte et vous a laissé ses coordonnées :</p>
+       <p><strong>${html(a.nom)}</strong><br/>${html(a.coordonnee)}</p>
+       ${a.message ? `<p style="white-space:pre-line;border-left:3px solid #ddd;padding-left:10px;">${html(a.message)}</p>` : ""}
+       <p style="font-size:13px;color:#666;">Carte : <a href="${a.carteUrl}">${a.carteUrl}</a></p>`,
+      "Message transmis par votre carte de contact SHW3D.",
+    ),
+  };
+}

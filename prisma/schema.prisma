@@ -60,6 +60,7 @@ enum EmailType {
   rebooking_reminder
   new_booking_pro
   invoice_sent
+  carte_recontact
 }
 
 enum PhotoKind {
@@ -627,10 +628,42 @@ model ShortLink {
   modifiableJusquau DateTime? @map("modifiable_jusquau")
   bookingId String?  @map("booking_id")
   clics     Int      @default(0)
+  /// abonnement mensuel de la carte (Stripe Billing, compte de l'atelier) : null = aucun, "actif", "resilie" (court jusqu'à la fin du mois payé), "impaye"
+  abonnement           String?
+  stripeSubscriptionId String?  @unique @map("stripe_subscription_id")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
+  stats     ShortLinkStat[]
+  demandes  ContactDemande[]
 
   @@map("short_links")
+}
+
+/// Statistiques d'une carte de contact, par jour et par bouton (seulement pour les cartes actives : mois offerts ou abonnement).
+model ShortLinkStat {
+  shortLinkId String    @map("short_link_id")
+  shortLink   ShortLink @relation(fields: [shortLinkId], references: [id], onDelete: Cascade)
+  jour        DateTime  @db.Date
+  /// scan, contact, appel, email, site, itineraire, whatsapp, sms, avis, rdv, reseau, partage, recontact
+  action      String
+  n           Int       @default(0)
+
+  @@id([shortLinkId, jour, action])
+  @@map("short_link_stats")
+}
+
+/// « Me recontacter » : demande laissée par un visiteur sur la carte de contact (transmise par email au titulaire).
+model ContactDemande {
+  id          String    @id @default(uuid())
+  shortLinkId String    @map("short_link_id")
+  shortLink   ShortLink @relation(fields: [shortLinkId], references: [id], onDelete: Cascade)
+  nom         String
+  coordonnee  String
+  message     String?
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([shortLinkId, createdAt])
+  @@map("contact_demandes")
 }
 
 /// Fichiers envoyés par les clients (logo pour la carte Pro).

@@ -9,7 +9,8 @@ export type EmailType =
   | "review_request"
   | "rebooking_reminder"
   | "new_booking_pro"
-  | "invoice_sent";
+  | "invoice_sent"
+  | "carte_recontact";
 
 type SendArgs = {
   type: EmailType;

@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import QRCode from "qrcode";
 import { db } from "@/lib/db";
-import { profilSchema } from "@/lib/contact";
+import { carteActive, imagesCarte, langueVisiteur, profilSchema } from "@/lib/contact";
+import { compter } from "@/lib/carte-stats";
+import { appUrl } from "@/lib/stripe";
 import { CarteContact } from "@/components/carte-contact";
 
 export const dynamic = "force-dynamic";
@@ -21,13 +25,16 @@ export default async function LienCourt({ params }: { params: Promise<{ code: st
   const { code } = await params;
   const l = await lien(code);
   if (!l) redirect("/");
-  await db.shortLink.update({ where: { id: l.id }, data: { clics: { increment: 1 } } }).catch(() => null);
+  await compter(l, "scan");
   const p = profilSchema.safeParse(l.profil);
   if (l.mode !== "carte" || !p.success) redirect(l.url);
+  const pageUrl = appUrl(`/r/${code}`);
+  const qrSvg = await QRCode.toString(pageUrl, { type: "svg", margin: 0, errorCorrectionLevel: "M" }).catch(() => undefined);
+  const langue = langueVisiteur((await headers()).get("accept-language"));
   return (
-    <main className="mx-auto min-h-screen max-w-md">
-      <CarteContact p={p.data} vcfHref={`/r/${code}/vcf`} logoSrc={p.data.logoId ? `/r/${code}/image/logo` : null}
-        photoSrc={p.data.photoId ? `/r/${code}/image/photo` : null} couvertureSrc={p.data.couvertureId ? `/r/${code}/image/couverture` : null} />
+    <main className="mx-auto min-h-screen max-w-md" lang={langue} style={{ background: p.data.theme === "sombre" ? "#0f0f10" : undefined }}>
+      <CarteContact p={p.data} vcfHref={`/r/${code}/vcf`} {...imagesCarte(code, p.data)}
+        code={code} langue={langue} active={carteActive(l)} qrSvg={qrSvg} pageUrl={pageUrl} />
     </main>
   );
 }
