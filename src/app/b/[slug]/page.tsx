@@ -97,7 +97,7 @@ export default async function PublicShopPage({ params, searchParams }: {
     <main className="flex min-h-screen flex-col">
       <PageView />
       <SiteHeader bandeau={offers.length ? offers.map((o) => o.label).join("  ·  ") : null} />
-      <div className="mx-auto max-w-6xl px-4 py-8">
+      <div className="mx-auto w-full min-w-0 max-w-6xl px-4 py-8">
         <header className="mb-6">
           <h1 className="text-3xl font-black tracking-tight sm:text-4xl">La gamme</h1>
           <p className="mt-1 text-muted-foreground">Choisissez un produit : vous le personnalisez ensuite et voyez les photos du vôtre avant de commander.</p>
