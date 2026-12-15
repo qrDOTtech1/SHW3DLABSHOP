@@ -13,6 +13,6 @@ export function legal() {
     tva: process.env.LEGAL_VAT?.trim() || "",       // vide = TVA non applicable, art. 293 B du CGI
     directeur: v("LEGAL_PUBLISHER"),     // directeur de la publication
     mediateur: v("LEGAL_MEDIATOR"),      // médiateur de la consommation (nom + site)
-    hebergeur: "Railway Corporation, 548 Market St PMB 68956, San Francisco, CA 94104, États-Unis — railway.com",
+    hebergeur: "Railway Corporation, 548 Market St PMB 68956, San Francisco, CA 94104, États-Unis — railway.com. Serveurs situés en Europe (Pays-Bas).",
   };
 }
