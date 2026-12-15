@@ -25,7 +25,7 @@ export default function Confidentialite() {
 
       <h2>3. Destinataires et sous-traitants</h2>
       <p>
-        Ateliers SHW 3DLAB chargés de la fabrication ; Stripe (paiement) ; Resend (emails) ; Railway (hébergement).
+        Ateliers SHW 3DLAB chargés de la fabrication ; Stripe (paiement) ; Resend (emails) ; Railway (hébergement, serveurs en Europe, aux Pays-Bas).
         Aucune donnée n&apos;est vendue ni utilisée à des fins publicitaires.
       </p>
 

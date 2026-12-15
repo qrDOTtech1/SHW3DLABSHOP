@@ -4,7 +4,7 @@ import { DrapeauFr } from "@/components/fabrique-en-france";
 /** Arguments d'achat : réassurance, fonctionnement, questions fréquentes (vitrine et boutique). */
 const ARGUMENTS = [
   [Smartphone, "Un geste suffit", "Votre client approche son téléphone : votre carte de contact s'ouvre, il vous enregistre en un geste. Sans appli."],
-  ["fr", "Fabriqué en France", "Fabriqué à la commande dans nos ateliers, vérifié et photographié avant l'envoi."],
+  ["fr", "Fabriqué en France", "Fabriqué à la commande dans nos ateliers du Val-de-Marne et de Vannes, vérifié et photographié avant l'envoi."],
   [RotateCcw, "Satisfait ou refait", "Un défaut ? Une photo suffit : on refait ou on rembourse."],
   [Lock, "Paiement sécurisé", "Paiement par carte via Stripe, suivi de commande par email à chaque étape."],
 ] as const;
