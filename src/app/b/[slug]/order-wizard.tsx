@@ -127,8 +127,8 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex gap-1 overflow-x-auto border-b [scrollbar-width:none]">
+    <div className="min-w-0 space-y-5">
+      <div className="flex max-w-full min-w-0 gap-1 overflow-x-auto border-b [scrollbar-width:none]">
         {familles.map(([f, l]) => (
           <button key={f} type="button" onClick={() => { setFamille(f); track("famille", { detail: f }); }}
             className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm ${famille === f ? "border-primary font-semibold" : "border-transparent text-muted-foreground hover:text-foreground"}`}>

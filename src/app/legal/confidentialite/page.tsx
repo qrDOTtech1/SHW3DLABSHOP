@@ -1,6 +1,6 @@
 import { legal } from "@/lib/legal";
 
-export const metadata = { title: "Politique de confidentialité — SHW3D" };
+export const metadata = { title: "Politique de confidentialité", alternates: { canonical: "/legal/confidentialite" } };
 
 export default function Confidentialite() {
   const L = legal();

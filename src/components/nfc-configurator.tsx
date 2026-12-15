@@ -90,6 +90,11 @@ function Photos({ cfg, valide }: { cfg: NfcConfig; valide: boolean }) {
         {rendu.etat === "attente" && (
           <span className="absolute right-2 top-2 h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-hidden />
         )}
+        {!lib && rendu.etat !== "pret" && (
+          <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[11px] text-white">
+            {rendu.etat === "attente" ? "Photo de votre carte en préparation…" : "Photo du modèle : la vôtre vous est envoyée avant fabrication"}
+          </span>
+        )}
         <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] text-white opacity-0 transition-opacity group-hover:opacity-100">
           Agrandir ⤢
         </span>
@@ -174,7 +179,7 @@ function Couleurs({ valeur, onChange }: { valeur: string; onChange: (id: string)
         ))}
       </div>
       {liste.length > visibles.length && (
-        <button type="button" onClick={() => setToutes(true)} className="text-xs text-muted-foreground underline">Toutes les couleurs ({liste.length})</button>
+        <button type="button" onClick={() => setToutes(true)} className="text-xs text-muted-foreground underline">Voir les {liste.length} teintes de cette famille</button>
       )}
     </div>
   );

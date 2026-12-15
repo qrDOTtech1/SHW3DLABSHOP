@@ -72,4 +72,4 @@ Si vous préférez commander une carte toute simple pour commencer : la carte NF
 
 ---
 
-*Steven Franco — SHW3D, Val-de-Marne et Vannes. On a monté ça à deux avec Hugo, pour que les professionnels du bâtiment n'aient plus à expliquer qu'ils ou elles ont changé de numéro.*
+*Steven — SHW3D, Val-de-Marne et Vannes. On a monté ça à deux avec Hugo, pour que les professionnels du bâtiment n'aient plus à expliquer qu'ils ou elles ont changé de numéro.*

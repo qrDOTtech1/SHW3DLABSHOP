@@ -47,7 +47,7 @@ export default async function Campagne() {
       {!pret && (
         <p className="rounded-md border border-destructive/40 p-3 text-sm">
           À ajouter dans les variables Railway : <code>PROSPECTION_SMTP_URL</code> (ex. <code>smtps://steven%40shw3d.pro:motdepasse@smtp.fournisseur.fr:465</code>)
-          et <code>PROSPECTION_FROM</code> (ex. <code>Steven Franco &lt;steven@shw3d.pro&gt;</code>). Pas Resend : il reste réservé aux emails des commandes.
+          et <code>PROSPECTION_FROM</code> (ex. <code>Steven &lt;steven@shw3d.pro&gt;</code>). Pas Resend : il reste réservé aux emails des commandes.
         </p>
       )}
       <Card>

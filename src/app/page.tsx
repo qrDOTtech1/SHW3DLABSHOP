@@ -15,6 +15,8 @@ export const dynamic = "force-dynamic";
 const ORDRE: Record<string, number> = { nfc: 0, keychain: 1, card_holder: 2 };
 const ORDRE_CODES = ["pack-artisan", "carte-nfc-pro", "carte-bi-tag", "pack-lancement", "carte-nfc-essentiel", "carte-qr", "porte-cle-nfc", "porte-cle-bi-tag", "carte-aimantee", "carte-peigne", "carte-regle", "carte-jauge", "carte-pied", "carte-denudeur", "presentoir-avis"];
 
+export const metadata = { alternates: { canonical: "/" } };
+
 export default async function Home() {
   const shopSlug = process.env.SHOP_SLUG?.trim() || "shw-3dlab";
   const [products, offers] = await Promise.all([

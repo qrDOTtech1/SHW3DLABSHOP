@@ -1,6 +1,6 @@
 import { legal } from "@/lib/legal";
 
-export const metadata = { title: "Conditions générales de vente — SHW3D" };
+export const metadata = { title: "Conditions générales de vente", alternates: { canonical: "/legal/cgv" } };
 
 export default function CGV() {
   const L = legal();

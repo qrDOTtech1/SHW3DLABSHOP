@@ -33,7 +33,7 @@ export default async function PageArticle({ params, searchParams }: { params: Pr
   const img = await image(a);
   const schema = { "@context": "https://schema.org", "@type": "Article", headline: a.titre, description: a.description,
     ...(img ? { image: [img.src] } : {}), ...(a.date ? { datePublished: a.date } : {}), keywords: a.tags.join(", "),
-    author: { "@type": "Person", name: "Steven Franco" },
+    author: { "@type": "Person", name: "Steven" },
     publisher: { "@type": "Organization", name: "SHW3D", logo: { "@type": "ImageObject", url: `${SITE}/brand/icone-192.png` } },
     mainEntityOfPage: `${SITE}/blog/${a.slug}` };
   return (

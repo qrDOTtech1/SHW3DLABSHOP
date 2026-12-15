@@ -10,7 +10,6 @@ export const metadata: Metadata = {
   title: { default: "Carte de visite NFC et QR fabriquée en France — SHW3D", template: "%s — SHW3D" },
   description:
     "Cartes de visite NFC et QR, porte-clés et présentoirs avis Google, fabriqués en France à votre nom. Votre client approche son téléphone : votre contact s'enregistre.",
-  alternates: { canonical: "/" },
   openGraph: { siteName: "SHW3D — Boutique officielle", locale: "fr_FR", type: "website", images: ["/nfc-photos/carte-mecanique-situation.jpg"] },
   twitter: { card: "summary_large_image" },
   icons: { icon: [{ url: "/brand/favicon.ico" }, { url: "/brand/shw-icone.svg", type: "image/svg+xml" }], apple: "/brand/apple-touch-icon.png" },

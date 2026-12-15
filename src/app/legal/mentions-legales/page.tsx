@@ -1,6 +1,6 @@
 import { legal } from "@/lib/legal";
 
-export const metadata = { title: "Mentions légales — SHW3D" };
+export const metadata = { title: "Mentions légales", alternates: { canonical: "/legal/mentions-legales" } };
 
 export default function MentionsLegales() {
   const L = legal();

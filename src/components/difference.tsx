@@ -15,7 +15,7 @@ const LIGNES: [string, string, string][] = [
 export function Comparatif() {
   return (
       <div>
-        <h2 className="text-center text-2xl font-black tracking-tight">Pas une carte PVC de plus</h2>
+        <h1 className="text-center text-2xl font-black tracking-tight">Pas une carte PVC de plus</h1>
         <p className="mx-auto mt-2 max-w-2xl text-center text-muted-foreground">
           La plupart des cartes NFC se ressemblent : un rectangle de plastique imprimé. Les nôtres sont des objets, fabriqués pour vous.
         </p>
