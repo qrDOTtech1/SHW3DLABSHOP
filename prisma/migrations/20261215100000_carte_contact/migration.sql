@@ -12,8 +12,7 @@ ALTER TYPE "EmailType" ADD VALUE 'carte_config_demande';
 
 -- AlterTable
 ALTER TABLE "short_links" ADD COLUMN     "abonnement" TEXT,
-ADD COLUMN     "stripe_subscription_id" TEXT,
-ADD COLUMN     "suspendu" BOOLEAN NOT NULL DEFAULT false;
+ADD COLUMN     "stripe_subscription_id" TEXT;
 
 -- CreateTable
 CREATE TABLE "short_link_stats" (
