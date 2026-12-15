@@ -188,3 +188,20 @@ describe("logo patriot", () => {
     expect(logoPatriot(new Date("2027-03-03T12:00:00+01:00"))).toBe(false);
   });
 });
+
+describe("prospection : import CSV du commercial", () => {
+  it("lit le format partagé, guillemets compris, et repère les doublons", async () => {
+    const { lireCsv, cleDoublon, ecrireCsv } = await import("@/lib/prospection");
+    const csv = "\uFEFFnom;entreprise;metier;ville;code_postal;telephone;email;site;source;notes\r\n"
+      + 'Léa Martin;Atelier Léa;coiffure;Créteil;94000;06 12 34 56 78;;;OpenStreetMap;"ouvert ; le lundi"\r\n'
+      + ";;;;;;;;;\r\n"
+      + "Paul;Garage Paul;garage;Vannes;56000;+33 6 12 34 56 78;;;OSM;\r\n";
+    const { lignes, erreurs } = lireCsv(csv);
+    expect(lignes).toHaveLength(2);
+    expect(erreurs).toHaveLength(1);
+    expect(lignes[0].notes).toBe("ouvert ; le lundi");
+    expect(cleDoublon(lignes[0])).toContain("t:612345678");
+    expect(cleDoublon(lignes[1])).toContain("t:612345678");          // même numéro écrit autrement = doublon
+    expect(lireCsv(ecrireCsv(lignes)).lignes[0].entreprise).toBe("Atelier Léa");
+  });
+});

@@ -153,6 +153,7 @@ model Business {
   offers             Offer[]
 
   @@map("businesses")
+  prospects  Prospect[]
 }
 
 model BusinessPhoto {
@@ -679,4 +680,44 @@ model Upload {
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("uploads")
+}
+
+
+/// Prospection (onglet admin) : professionnels a demarcher, leur statut et l'historique des echanges.
+model Prospect {
+  id               String    @id @default(uuid())
+  businessId       String    @map("business_id")
+  business         Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  nom              String    @default("")
+  entreprise       String    @default("")
+  metier           String    @default("")
+  ville            String    @default("")
+  codePostal       String    @default("") @map("code_postal")
+  telephone        String    @default("")
+  email            String    @default("")
+  site             String    @default("")
+  source           String    @default("")            // d'ou vient le contact (RGPD : toujours notee)
+  notes            String    @default("")
+  statut           String    @default("a_contacter")
+  prochaineAction  DateTime? @map("prochaine_action")
+  montantCents     Int?      @map("montant_cents")    // devis ou commande gagnee
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  actions          ProspectAction[]
+
+  @@index([businessId, statut])
+  @@index([businessId, prochaineAction])
+  @@map("prospects")
+}
+
+model ProspectAction {
+  id          String   @id @default(uuid())
+  prospectId  String   @map("prospect_id")
+  prospect    Prospect @relation(fields: [prospectId], references: [id], onDelete: Cascade)
+  type        String                                // appel, email, visite, sms, reseau, note
+  resume      String   @default("")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([prospectId, createdAt])
+  @@map("prospect_actions")
 }
