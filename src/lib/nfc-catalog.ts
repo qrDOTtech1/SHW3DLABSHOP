@@ -155,21 +155,29 @@ export function lignesImprimees(cfg: NfcConfig): number {
 export type Fit = { cap: number; min: number; ok: boolean };
 
 function fit(text: string, largeurDispo: number, capMax: number, min: number, largeurPolice: number, tol: number): Fit {
-  const cap = Math.min(capMax, largeurDispo / (Math.max(1, text.length) * largeurPolice));
+  // le moteur ajoute entre les lettres a + b × capitales (ESPACE_LETTRES) : largeur = n × (police × cap + a + b × cap)
+  const [a, b] = (RULES as { ESPACE_LETTRES?: number[] }).ESPACE_LETTRES ?? [0, 0];
+  const n = Math.max(1, text.length);
+  const cap = Math.min(capMax, Math.max(0, largeurDispo - n * a) / (n * (largeurPolice + b)));
   return { cap, min, ok: cap >= min - tol };
 }
 
 export function layoutFor(cfg: NfcConfig) {
   const { w } = dims(cfg);
   const lp = POLICES[cfg.police]?.largeur ?? 0.6;
+  const p2 = (MODELES[cfg.modele]?.[cfg.objet] as { police2?: string } | undefined)?.police2;   // lignes 2-3 : police2 du modele
+  const lp2 = (p2 && POLICES[p2]?.largeur) || lp;
   const facteur: Record<string, number> = { hexagone: 0.95, bouclier: 0.9, cercle: 0.9, medaille: 0.9, goutte: 0.95, ovale: 0.9 };
   const textW = cfg.objet === "porte_cle" ? (w - 5) * (facteur[cfg.forme] ?? 1) : w - 10;
-  const minNom = Math.max(RULES.CAP_NOM_MIN, RULES.POLICE_MIN[cfg.police] ?? 0);
+  // cartes : tailles minimales propres (CAP_CARTE) ; porte-cles et supports : CAP_NOM_MIN / CAP_MIN
+  const [capNom, capLigne] = cfg.objet === "carte"
+    ? ((RULES as { CAP_CARTE?: number[] }).CAP_CARTE ?? [RULES.CAP_NOM_MIN, RULES.CAP_MIN]) : [RULES.CAP_NOM_MIN, RULES.CAP_MIN];
+  const minNom = Math.max(capNom, RULES.POLICE_MIN[cfg.police] ?? 0);
   return {
     textW,
-    nom: fit(cfg.nom, textW, 8, minNom, lp, 0.15),
-    l2: fit(cfg.ligne2, textW, 5, RULES.CAP_MIN, lp, 0.3),
-    l3: fit(cfg.ligne3, textW, 5, RULES.CAP_MIN, lp, 0.3),
+    nom: fit(cfg.nom, textW, 8, minNom, lp, 0.3),   // tolerance calee sur le moteur (espacement des lettres, 15/12)
+    l2: fit(cfg.ligne2, textW, 5, capLigne, lp2, 0.3),
+    l3: fit(cfg.ligne3, textW, 5, capLigne, lp2, 0.3),
   };
 }
 

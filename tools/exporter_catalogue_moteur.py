@@ -69,7 +69,7 @@ def main() -> None:
         for objet in ("carte", "porte_cle", "support"):
             q = mo.appliquer({"objet": objet}, k, cn.defauts(objet))
             par_objet[objet] = {
-                "police": q["police"], "logo": q.get("logo"), "picto": q.get("logo_picto") or "",
+                "police": q["police"], "police2": q.get("police2"), "logo": q.get("logo"), "picto": q.get("logo_picto") or "",
                 "forme": q.get("forme"), "texte_face": q.get("texte_face"), "texte_lignes": q.get("texte_lignes"),
                 "largeur": q.get("largeur"), "hauteur": q.get("hauteur"),
             }
@@ -80,7 +80,9 @@ def main() -> None:
            "formes": {k: {"nom": v[0], "largeur": v[1], "hauteur": v[2], "anneau": v[3], "anneau_type": v[4]} for k, v in cn.FORMES.items()
                       if k != "contour_logo"},
            "pastilles": {k: {"nom": v[0], "forme": v[1], "taille": v[2], "epaisseur": v[3]} for k, v in cn.PASTILLES.items()},
-           "regles": {"CAP_NOM_MIN": cn.CAP_NOM_MIN, "CAP_MIN": cn.CAP_MIN, "POLICE_MIN": cn.POLICE_MIN}}
+           "regles": {"CAP_NOM_MIN": cn.CAP_NOM_MIN, "CAP_MIN": cn.CAP_MIN, "POLICE_MIN": cn.POLICE_MIN,
+                      "ESPACE_LETTRES": list(getattr(cn, "ESPACE_LETTRES", (0.0, 0.0))),
+                      "CAP_CARTE": list(getattr(cn, "CAP_CARTE", (cn.CAP_NOM_MIN, cn.CAP_MIN)))}}
     (RACINE / "src" / "lib" / "nfc-moteur.json").write_text(json.dumps(cat, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(polices)} polices, {len(pictos)} pictogrammes, {len(modeles)} modeles exportes")
 
