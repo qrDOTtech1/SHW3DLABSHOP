@@ -39,9 +39,8 @@ def photos(cn, RB, B, q, cols, vues) -> dict[str, bytes]:
     if q.get("objet") == "presentoir":                 # photo du presentoir MONTE (debout dans son socle)
         q = {**q, "monte": 1}
     ms = cn.generer(q)
-    inf = ms[0].metadata["infos"]
-    coupe = inf["reglages"]["epaisseur"] if inf["reglages"].get("couleurs") == "hauteur" and not inf.get("monte") else None
-    return {v: B.png_vers_jpeg(RB.rendre(ms, list(cols), vue=v, fond="blanc", taille=TAILLE, coupe_z=coupe), 82) for v in vues}
+    ms, cols, coupe = cn.pour_photo(ms, list(cols))      # tranches de couleur (QR au verso en pause manuelle)
+    return {v: B.png_vers_jpeg(RB.rendre(ms, cols, vue=v, fond="blanc", taille=TAILLE, coupe_z=coupe), 82) for v in vues}
 
 
 def bibliotheque(args) -> None:
@@ -64,11 +63,14 @@ def bibliotheque(args) -> None:
             q = mo.appliquer({"objet": objet, **ex, "lien": "https://shw3d.pro"}, cle, cn.defauts(objet))
             q["apercu"] = False
             cols = [c[1] for c in m["couleurs"]]
+            if q.get("couleurs") in ("hauteur", "details"):   # QR lisible tel quel, comme sur la commande (params_moteur)
+                q["qr_clair"] = B.qr_clair_de(cols[0], cols[1])
             t0 = time.time()
             try:
                 for v, data in photos(cn, RB, B, q, cols, VUES_BIB).items():
                     (out / f"{objet}-{cle}-{v}.jpg").write_bytes(data); n += 1
-                for v, data in photos(cn, RB, B, q, cols[::-1], VUES_INV).items():
+                qi = {**q, "qr_clair": B.qr_clair_de(cols[1], cols[0])} if q.get("qr_clair") else q
+                for v, data in photos(cn, RB, B, qi, cols[::-1], VUES_INV).items():
                     (out / f"{objet}-{cle}-inv-{v}.jpg").write_bytes(data); n += 1
                 print(f"[biblio] {objet}/{cle} ok ({time.time() - t0:.1f}s)", flush=True)
                 if objet == "presentoir":                  # autres usages : leur phrase, leurs etoiles (2 vues)

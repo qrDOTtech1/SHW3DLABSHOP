@@ -156,7 +156,7 @@ export function couleurs(cfg: NfcConfig): { fond: Couleur; accent: Couleur } {
 
 export const SURFACES = {
   originale: { nom: "Originale", detail: "Le relief du modèle : textes et décor en volume." },
-  lisse: { nom: "Lisse", detail: "Carte plate, tout gravé : glisse dans un portefeuille." },
+  lisse: { nom: "Gravée deux couleurs", detail: "Carte plate, tout gravé : le texte apparaît dans la couleur du dessous, à fleur. Glisse dans un portefeuille." },
   carbone: { nom: "Face carbone", detail: "Recto imprimé contre le plateau carbone : finition texturée premium." },
 } as const;
 export const SUPPLEMENT_CARBONE = 300;
@@ -219,8 +219,23 @@ export function legibilite(cfg: NfcConfig): string[] {
   }
   if (cfg.objet === "presentoir" && cfg.contact.mode === "lien" && !/^https?:\/\/\S{3,}$/.test(cfg.lien))
     out.push("Indiquez le lien qui s'ouvre au scan (votre page d'avis Google, votre Instagram, votre prise de rendez-vous…).");
+  if ((cfg.qr || cfg.sansNfc || cfg.objet === "presentoir") && !cfg.unicolore) {   // QR : contraste suffisant pour se lire
+    const { fond, accent } = couleurs(cfg);
+    if (contrasteCouleurs(fond.hex, accent.hex) < 2) out.push("Ces deux couleurs sont trop proches pour que le QR code se lise : choisissez une couleur nettement plus claire ou plus foncée.");
+  }
   if (cfg.biTag && !/^https?:\/\/\S{3,}$/.test(cfg.lienVerso)) out.push("Indiquez le lien de la face verso (par exemple votre page d'avis Google).");
   return out;
+}
+
+/** Rapport de contraste (1 à 21, WCAG) : même calcul que le moteur (atelier/boutique/shw3d.py, contraste). */
+export function contrasteCouleurs(a: string, b: string): number {
+  const lum = (h: string) => {
+    const c = [1, 3, 5].map((i) => parseInt(h.replace("#", "").padEnd(6, "0").slice(i - 1, i + 1), 16) / 255)
+      .map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
 }
 
 /* ───────────── prix, résumé, export moteur ───────────── */

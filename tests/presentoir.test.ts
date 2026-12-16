@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyModele, applyVariante, defaultConfig, legibilite, libraryPhotos, nfcConfigSchema, objetOf, toEngineSettings } from "@/lib/nfc-catalog";
+import { contrasteCouleurs } from "@/lib/nfc-catalog";
 import { FAQ_PRESENTOIR, METIERS_PRESENTOIR } from "@/lib/presentoir";
 
 describe("présentoir avis Google", () => {
@@ -40,6 +41,12 @@ describe("présentoir avis Google", () => {
   it("changer de modèle garde le nom saisi", () => {
     const c = { ...defaultConfig("presentoir", "restaurant"), nom: "Chez Léa" };
     expect(applyModele(c, "coiffure").nom).toBe("Chez Léa");
+  });
+  it("QR : contraste des deux couleurs", () => {
+    expect(contrasteCouleurs("#1d1d1f", "#f4f2ee")).toBeGreaterThan(15);
+    expect(contrasteCouleurs("#3a3d42", "#3a3d42")).toBeCloseTo(1);
+    const c = { ...defaultConfig("presentoir", "restaurant"), lien: "https://g.page/r/x/review" };
+    expect(legibilite({ ...c, fond: c.accent })).toContain("Ces deux couleurs sont trop proches pour que le QR code se lise : choisissez une couleur nettement plus claire ou plus foncée.");
   });
   it("pages : métiers et FAQ", () => {
     expect(METIERS_PRESENTOIR.length).toBeGreaterThanOrEqual(6);
