@@ -247,3 +247,27 @@ export function carteConfigDemandeEmail(a: { client: string; email: string; cart
     ),
   };
 }
+
+/** Relance unique d'un paiement en ligne non finalisé (aucune remise, aucune urgence). */
+export function relancePanierEmail(a: {
+  customerName: string; produit: string; montantCents: number; lien: string; lienDesinscription: string;
+}) {
+  return {
+    subject: "Votre commande SHW3D vous attend",
+    html: layout(
+      "Votre commande SHW3D vous attend",
+      `<p>Bonjour ${a.customerName || ""},</p>
+       <p>Votre commande a bien été enregistrée, mais le paiement n'a pas été finalisé :</p>
+       <table style="width:100%;font-size:14px;">
+         <tr><td style="padding:4px 0;color:#71717a;">Produit</td><td><strong>${a.produit}</strong></td></tr>
+         <tr><td style="padding:4px 0;color:#71717a;">Montant</td><td><strong>${formatCents(a.montantCents)}</strong></td></tr>
+       </table>
+       <p style="text-align:center;margin:20px 0;">
+         <a href="${a.lien}" style="display:inline-block;background:#ff6410;color:#fff;padding:10px 24px;border-radius:6px;text-decoration:none;">Finaliser ma commande</a>
+       </p>
+       <p>Une question ? Répondez simplement à cet email.</p>`,
+      `SHW3D — Boutique officielle · <a href="https://shw3d.pro" style="color:#71717a;">shw3d.pro</a><br>
+       Vous ne souhaitez plus recevoir ce type d'email ? <a href="${a.lienDesinscription}" style="color:#71717a;">Se désinscrire</a>`
+    ),
+  };
+}

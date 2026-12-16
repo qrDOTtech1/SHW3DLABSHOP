@@ -292,6 +292,7 @@ export async function createPublicOrder(slug: string, input: unknown) {
           metadata: { booking_id: order.id, business_id: business.id },
           success_url: appUrl(`/b/${slug}/confirmed/${order.id}?paid=1`),
           cancel_url: appUrl(`/b/${slug}/confirmed/${order.id}?paid=0`),
+          expires_at: Math.floor(Date.now() / 1000) + 24 * 3600 - 60, // max Stripe : 24 h
         },
         optionsCompte(business)
       );

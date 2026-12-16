@@ -16,7 +16,8 @@ export type EmailType =
   | "carte_recontact"
   | "carte_fin_essai"
   | "carte_config_demande"
-  | "post_google";
+  | "post_google"
+  | "relance_panier";
 
 type SendArgs = {
   type: EmailType;

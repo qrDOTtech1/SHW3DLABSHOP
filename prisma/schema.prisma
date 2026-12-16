@@ -67,6 +67,7 @@ enum EmailType {
   carte_fin_essai
   carte_config_demande
   post_google
+  relance_panier
 }
 
 enum PhotoKind {

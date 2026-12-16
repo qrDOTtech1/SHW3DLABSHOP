@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/mailer";
-import { reviewRequestEmail, rebookingEmail } from "@/lib/emails";
-import { appUrl } from "@/lib/stripe";
+import { reviewRequestEmail, rebookingEmail, relancePanierEmail } from "@/lib/emails";
+import { appUrl, stripe, optionsCompte } from "@/lib/stripe";
+import { relanceEligible, RELANCE_MAX_MS, RELANCE_MIN_MS } from "@/lib/relance-panier";
 import { rappelsFinEssai } from "@/lib/abonnement-stripe";
 import { envoyerSuivis, validerParrainages } from "@/lib/parrainage";
 import { collecteCron, emailDuSite } from "@/lib/collecte-serveur";
@@ -27,12 +28,46 @@ export async function GET(request: Request) {
 
   const now = new Date();
 
-  // Expire abandoned online checkouts: pending + unpaid + older than 2h → cancel
-  // (Stripe Checkout expires at 24h anyway).
+  // ── Relance unique des paiements en ligne non finalisés (créés il y a 1 h à 23 h).
+  let relancesPanier = 0;
+  const aRelancer = await db.booking.findMany({
+    where: {
+      status: "pending", depositPaid: false, depositAmountCents: { gt: 0 },
+      createdAt: { lte: new Date(now.getTime() - RELANCE_MIN_MS), gte: new Date(now.getTime() - RELANCE_MAX_MS) },
+      payments: { some: { status: "pending", stripeCheckoutSessionId: { not: null } } },
+    },
+    include: {
+      customer: true, service: true, business: true,
+      payments: { where: { status: "pending", stripeCheckoutSessionId: { not: null } }, orderBy: { createdAt: "desc" }, take: 1 },
+    },
+    take: 200,
+  });
+  for (const b of aRelancer) {
+    const dejaEnvoyee = (await db.emailLog.count({ where: { bookingId: b.id, type: "relance_panier" } })) > 0;
+    if (!relanceEligible({ createdAt: b.createdAt, email: b.customer.email, refusEmails: b.customer.refusEmails, dejaEnvoyee }, now)) continue;
+    const pageProduit = appUrl(`/b/${b.business.slug}?p=${b.serviceId}`);
+    let lien = pageProduit;
+    const sessionId = b.payments[0]?.stripeCheckoutSessionId;
+    if (sessionId) {
+      try {
+        const session = await stripe.checkout.sessions.retrieve(sessionId, undefined, optionsCompte(b.business));
+        if (session.status === "open" && session.url) lien = session.url;
+      } catch (e) { console.error("[cron] relance panier session", e); }
+    }
+    const email = relancePanierEmail({
+      customerName: b.customer.fullName, produit: b.service.name, montantCents: b.depositAmountCents,
+      lien, lienDesinscription: appUrl(`/desinscription/c/${b.customer.jetonEmail}`),
+    });
+    await sendEmail({ type: "relance_panier", to: b.customer.email!, ...email, businessId: b.businessId, bookingId: b.id });
+    relancesPanier++;
+  }
+
+  // Expire abandoned online checkouts: pending + unpaid + older than 25h → cancel
+  // (la session Stripe expire à 24 h ; le webhook checkout.session.expired annule le paiement).
   const stale = await db.booking.findMany({
     where: {
       status: "pending", depositPaid: false, depositAmountCents: { gt: 0 },
-      createdAt: { lt: new Date(now.getTime() - 2 * 3600_000) },
+      createdAt: { lt: new Date(now.getTime() - 25 * 3600_000) },
     },
     select: { id: true, businessId: true },
   });
@@ -133,6 +168,6 @@ export async function GET(request: Request) {
   const postsGoogle = await publierPostsDus(now).catch((e) => { console.error("[cron] posts google", e); return null; });
 
   return NextResponse.json({
-    ok: true, postsGoogle, expired: stale.length, reviews, rebookings, rappelsCartes, parrainages, suivis, collecte, emailsRecuperes, localises, emailsTrouves, campagne,
+    ok: true, relancesPanier, postsGoogle, expired: stale.length, reviews, rebookings, rappelsCartes, parrainages, suivis, collecte, emailsRecuperes, localises, emailsTrouves, campagne,
   });
 }
