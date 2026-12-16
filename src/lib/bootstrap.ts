@@ -14,7 +14,7 @@ type Article = {
   addons?: { name: string; priceCents: number }[];
 };
 /** Proposition de prix du présentoir (centimes) : à confirmer par Steven avant activation. */
-const PRIX_PRESENTOIR_PROPOSE = 3490;
+const PRIX_PRESENTOIR_PROPOSE = 2900;   // valide par Steven le 16/12/2026
 
 const CATALOGUE: Article[] = [
   { code: "carte-qr", name: "Carte QR", category: "nfc", withNfc: false, priceCents: 900, surfaceImposee: "lisse", sansAbonnement: true,
@@ -52,9 +52,9 @@ const CATALOGUE: Article[] = [
     name: "Carte NFC dénudeur", category: "nfc", withNfc: true, priceCents: 2500,
     description: "Pour les électriciens : quatre calibres de 1,5 à 6 mm² et une lame de cutter noyée, accessible seulement dans les trous." },
   // le VRAI présentoir avis : plaque debout + socle, puce NFC noyée, QR de secours, étoiles en relief.
-  // PRIX À VALIDER PAR STEVEN (proposition : voir le compte rendu) : créé inactif, il s'active dans le back-office.
+  // Prix valide par Steven le 16/12/2026 : 29 €.
   { code: "presentoir-avis", name: "Présentoir avis Google NFC", category: "presentoir", withNfc: true, priceCents: PRIX_PRESENTOIR_PROPOSE,
-    sansAbonnement: true, inactif: true, logoClient: true,
+    sansAbonnement: true, logoClient: true,
     description: "Une plaque debout pour votre comptoir : vos clients approchent leur téléphone (ou scannent le QR) et tombent directement sur votre page d'avis Google. Nom de votre établissement, étoiles en relief, votre logo ; aussi en version Instagram, prise de rendez-vous ou Wi-Fi. Fabriqué en France, sans abonnement." },
   { code: "support-cartes-nfc", contactMoisInclus: 3, contactAbonnementCents: 290, name: "Support de cartes NFC", category: "card_holder", withNfc: true, priceCents: 2900,
     description: "Pour le bureau ou le comptoir : vos cartes de visite à portée de main, et une tablette NFC où le client pose son téléphone pour ouvrir votre lien." },
