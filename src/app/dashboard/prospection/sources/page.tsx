@@ -3,7 +3,7 @@ import { requireBusiness } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Button, Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
 import { estFrequence, FREQUENCES, lignes, prochainRun } from "@/lib/collecte";
-import { basculerRegle, supprimerRegle } from "./actions";
+import { basculerRegle, supprimerRegle, creerReglesRecommandees } from "./actions";
 import { FormulaireRegle, type ValeursRegle } from "./formulaire";
 import { LancerMaintenant } from "./lancer";
 
@@ -33,7 +33,10 @@ export default async function Sources({ searchParams }: { searchParams: Promise<
           <h1 className="text-xl font-bold">Sources automatiques</h1>
           <p className="text-sm text-muted-foreground">Des règles qui ajoutent d&apos;elles-mêmes les professionnels trouvés dans OpenStreetMap à votre liste de prospection.</p>
         </div>
-        <Link href="/dashboard/prospection"><Button variant="outline" size="sm">Retour à la prospection</Button></Link>
+        <div className="flex gap-2">
+          <form action={creerReglesRecommandees}><Button size="sm" type="submit">Créer les règles recommandées</Button></form>
+          <Link href="/dashboard/prospection"><Button variant="outline" size="sm">Retour à la prospection</Button></Link>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">

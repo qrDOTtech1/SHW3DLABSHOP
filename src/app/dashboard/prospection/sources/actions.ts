@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireBusiness } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { estFrequence, lignes, lireTags, RAYON_MAX_KM } from "@/lib/collecte";
+import { estFrequence, lignes, lireTags, RAYON_MAX_KM, REGLES_RECOMMANDEES } from "@/lib/collecte";
 import { lancerRegle } from "@/lib/collecte-serveur";
 
 const champ = (fd: FormData, k: string, max = 300) => String(fd.get(k) ?? "").trim().slice(0, max);
@@ -65,4 +65,16 @@ export async function lancerMaintenant(_prev: EtatLancer, fd: FormData): Promise
   revalidatePath("/dashboard/prospection");
   const bilan = `${res.ajouts} ajouté(s), ${res.majs} mis à jour, ${res.archives} archivé(s), ${res.emails} email(s) trouvé(s).`;
   return res.erreur ? { error: `${bilan} Erreur : ${res.erreur}` } : { success: bilan };
+}
+
+/** Crée d'un clic les règles recommandées absentes (vague 1 active, vague 2 en pause). */
+export async function creerReglesRecommandees() {
+  const ctx = await requireBusiness();
+  const deja = new Set((await db.regleCollecte.findMany({ where: { businessId: ctx.business.id }, select: { nom: true } })).map((r) => r.nom));
+  for (const r of REGLES_RECOMMANDEES) {
+    if (deja.has(r.nom)) continue;
+    await db.regleCollecte.create({ data: { businessId: ctx.business.id, nom: r.nom, metier: r.metier, tags: r.tags, zoneType: "villes",
+      villes: r.villes, centre: "", frequence: r.frequence, active: r.active, enrichirEmails: true } });
+  }
+  revalidatePath(CHEMIN);
 }

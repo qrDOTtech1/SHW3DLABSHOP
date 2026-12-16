@@ -10,7 +10,7 @@ export const USER_AGENT = "SHW3D-collecte/1.0 (+https://shw3d.pro)";
 export const RAYON_MAX_KM = 30;
 export const MAX_SITES_PAR_RUN = 30;
 
-export const FREQUENCES = { quotidienne: { nom: "Quotidienne", ms: 24 * 3600_000 }, hebdomadaire: { nom: "Hebdomadaire", ms: 7 * 24 * 3600_000 } } as const;
+export const FREQUENCES = { quotidienne: { nom: "Quotidienne", ms: 24 * 3600_000 }, hebdomadaire: { nom: "Hebdomadaire", ms: 7 * 24 * 3600_000 }, mensuelle: { nom: "Mensuelle", ms: 30 * 24 * 3600_000 } } as const;
 export type Frequence = keyof typeof FREQUENCES;
 export const estFrequence = (f: string): f is Frequence => f in FREQUENCES;
 
@@ -161,3 +161,21 @@ export function robotsInterdit(robots: string): boolean {
   }
   return false;
 }
+
+/** Règles recommandées par le commercial (vague 1 active, vague 2 en pause) : créées d'un clic, sans doublon de nom. */
+const IDF_COIF = "Créteil\nMaisons-Alfort\nSaint-Maur-des-Fossés\nVincennes\nNogent-sur-Marne\nFontenay-sous-Bois\nAlfortville\nIvry-sur-Seine\nVillejuif\nChoisy-le-Roi";
+export const REGLES_RECOMMANDEES: { nom: string; metier: string; tags: string; villes: string; frequence: Frequence; active: boolean }[] = [
+  { nom: "Coiffeurs IDF", metier: "coiffeur / barbier", tags: "shop=hairdresser\nshop=barber", villes: IDF_COIF, frequence: "hebdomadaire", active: true },
+  { nom: "Garages IDF", metier: "garage automobile", tags: "shop=car_repair\nshop=tyres\nshop=car", villes: "Créteil\nVitry-sur-Seine\nChampigny-sur-Marne\nMaisons-Alfort\nSaint-Maur-des-Fossés", frequence: "hebdomadaire", active: true },
+  { nom: "Artisans IDF", metier: "artisan batiment", tags: "craft=plumber\ncraft=electrician\ncraft=carpenter\ncraft=painter", villes: "Créteil\nVitry-sur-Seine\nChampigny-sur-Marne\nMaisons-Alfort\nSaint-Maur-des-Fossés\nNogent-sur-Marne\nVincennes", frequence: "hebdomadaire", active: true },
+  { nom: "Restaurants IDF", metier: "restaurant", tags: "amenity=restaurant", villes: "Créteil\nMaisons-Alfort\nSaint-Maur-des-Fossés\nNogent-sur-Marne\nVincennes", frequence: "hebdomadaire", active: true },
+  { nom: "Coiffeurs Vannes", metier: "coiffeur / barbier", tags: "shop=hairdresser\nshop=barber", villes: "Vannes\nSéné\nSaint-Avé\nArradon\nTheix-Noyalo\nPloeren\nElven\nAuray", frequence: "hebdomadaire", active: true },
+  { nom: "Garages Vannes", metier: "garage automobile", tags: "shop=car_repair\nshop=tyres\nshop=car", villes: "Vannes\nSéné\nSaint-Avé\nTheix-Noyalo\nPloeren\nElven", frequence: "hebdomadaire", active: true },
+  { nom: "Artisans Vannes", metier: "artisan batiment", tags: "craft=plumber\ncraft=electrician\ncraft=carpenter\ncraft=painter", villes: "Vannes\nSéné\nSaint-Avé\nArradon\nPloeren\nElven\nAuray\nLorient\nPontivy", frequence: "hebdomadaire", active: true },
+  { nom: "Restaurants Vannes", metier: "restaurant", tags: "amenity=restaurant", villes: "Vannes\nSéné\nArradon\nAuray", frequence: "hebdomadaire", active: true },
+  { nom: "Dentistes IDF", metier: "dentiste", tags: "amenity=dentist", villes: "Créteil\nMaisons-Alfort\nSaint-Maur-des-Fossés\nVincennes\nFontenay-sous-Bois\nVitry-sur-Seine\nChampigny-sur-Marne\nMontreuil", frequence: "mensuelle", active: false },
+  { nom: "Pharmacies IDF", metier: "pharmacie", tags: "amenity=pharmacy", villes: "Créteil\nMaisons-Alfort\nSaint-Maur-des-Fossés\nVincennes\nFontenay-sous-Bois", frequence: "mensuelle", active: false },
+  { nom: "Hôtels Vannes", metier: "hôtel", tags: "tourism=hotel", villes: "Vannes\nSéné\nArradon\nAuray\nLarmor-Plage\nBaden", frequence: "mensuelle", active: false },
+  { nom: "Notaires IDF", metier: "notaire", tags: "office=notary", villes: "Créteil\nMaisons-Alfort\nSaint-Maur-des-Fossés\nVincennes\nVitry-sur-Seine", frequence: "mensuelle", active: false },
+  { nom: "Notaires Vannes", metier: "notaire", tags: "office=notary", villes: "Vannes\nSéné\nAuray", frequence: "mensuelle", active: false },
+];

@@ -46,7 +46,7 @@ export function FormulaireRegle({ v }: { v: ValeursRegle }) {
       </div>
       <div className="space-y-1"><Label className="text-xs">Fréquence</Label>
         <select name="frequence" defaultValue={v.frequence} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm">
-          <option value="quotidienne">Quotidienne</option><option value="hebdomadaire">Hebdomadaire</option>
+          <option value="quotidienne">Quotidienne</option><option value="hebdomadaire">Hebdomadaire</option><option value="mensuelle">Mensuelle</option>
         </select>
       </div>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="enrichirEmails" defaultChecked={v.enrichirEmails} /> Chercher l&apos;email sur le site des nouveaux prospects</label>
