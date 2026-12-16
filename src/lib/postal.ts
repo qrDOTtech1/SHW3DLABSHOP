@@ -181,7 +181,7 @@ export function tonMot(metier: string): TonMot {
   return "mix";
 }
 
-/** « les 10 premiers <métier au pluriel> » : libellé lisible même pour « coiffeur / barbier ». */
+/** Métier au pluriel (libellés). */
 export function metierPluriel(metier: string): string {
   const m = metier.toLowerCase();
   const table: [RegExp, string][] = [[/coiff|barb/, "salons"], [/garage|m[ée]cani|auto/, "garages"], [/resto|restaur/, "restaurants"],
@@ -226,7 +226,7 @@ export function texteMot(o: { responsable: Responsable; metier: string; ville: s
     aide: "(gratuit, sans engagement, valable un an)",
     apres: [
       choix, "",
-      `Pour nos premiers clients : les 10 premiers ${metierPluriel(o.metier)} de ${ville} ont le Pack Artisan à 49\u00a0€ au lieu de 69\u00a0€, modifications offertes à vie. shw3d.pro/offre`, "",
+      `Vous faites partie des professionnels de ${ville} que nous avons choisis pour recevoir cette carte. Vous pouvez aussi profiter de l'offre réservée à nos premiers clients : le Pack Artisan à 49\u00a0€ au lieu de 69\u00a0€, modifications offertes à vie. shw3d.pro/offre`, "",
       o.responsable,
       `SHW3D, ${r.atelier} · ${r.email}`,
     ],

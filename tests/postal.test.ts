@@ -72,7 +72,8 @@ describe("postal : texte du mot", () => {
   it("code, métier, ville, désinscription et email du responsable", () => {
     const t = texteMot({ responsable: "Hugo", metier: "coiffeurs", ville: "Vannes", code: "ABC123", jeton: "j-1" });
     expect(t.code).toBe("Votre code : ABC123");
-    expect(t.apres.join(" ")).toContain("les 10 premiers salons de Vannes");
+    expect(t.apres.join(" ")).toContain("Vous faites partie des professionnels de Vannes que nous avons choisis");
+    expect(t.apres.join(" ")).not.toMatch(/10 premiers/);
     expect(t.ton).toBe("mix");
     expect(t.avant.join(" ")).toContain("de Vannes");
     expect(t.apres.join(" ")).toContain("hugo@shw3d.pro");

@@ -85,7 +85,7 @@ export default async function PageProduit({ params, searchParams }: { params: Pr
           {p.description && <p className="mt-4 text-lg text-muted-foreground">{p.description}</p>}
           {places !== null && (
             <p className={`mt-3 inline-block rounded-full px-3 py-1 text-sm font-semibold ${places > 0 ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
-              {places > 0 ? `${places} place${places > 1 ? "s" : ""} restante${places > 1 ? "s" : ""} à ${ville}` : `Offre complète à ${ville}`}
+              {places > 0 ? `Offre encore disponible à ${ville}` : `Offre complète à ${ville}`}
             </p>
           )}
           <ul className="mt-5 space-y-2 text-sm">

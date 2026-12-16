@@ -74,7 +74,7 @@ const CATALOGUE: Article[] = [
     packContents: [{ objet: "carte", quantite: 1, libelle: "1 carte NFC Pro" }, { objet: "porte_cle", quantite: 1, libelle: "1 porte-clé NFC" },
       { objet: "support", quantite: 1, libelle: "1 support de cartes NFC" },
       { objet: "carte", sansNfc: true, quantite: 10, surface: "lisse", libelle: "10 cartes QR" }],
-    description: "Réservée aux 10 premiers professionnels de votre métier dans votre ville : le Pack Artisan complet à 49 € au lieu de 69 €, et la modification de votre carte de contact offerte à vie." },
+    description: "Réservée à nos premiers clients : le Pack Artisan complet à 49 € au lieu de 69 €, et la modification de votre carte de contact offerte à vie." },
 ];
 
 const OFFRES = [
