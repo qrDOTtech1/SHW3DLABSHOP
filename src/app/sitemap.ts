@@ -16,6 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE}/bi-tag`, lastModified: maj, changeFrequency: "monthly", priority: 0.9 },
     { url: `${SITE}/pourquoi-shw3d`, lastModified: maj, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE}/impression-3d-sur-mesure`, lastModified: maj, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${SITE}/reparation-piece-3d`, lastModified: maj, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE}/cartes-nfc`, lastModified: maj, changeFrequency: "monthly", priority: 0.8 },
     ...produits.map((p) => ({ url: `${SITE}/produits/${p.code}`, lastModified: maj, changeFrequency: "weekly" as const, priority: 0.8 })),
     { url: `${SITE}/blog`, lastModified: maj, changeFrequency: "weekly", priority: 0.6 },

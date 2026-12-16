@@ -136,6 +136,16 @@ export default async function Home() {
       {/* 3. Teaser Bi Tag */}
       <section className="mx-auto w-full max-w-6xl px-4 pt-12">
         <BiTag biTagDispo={products.some((p) => p.biTag)} biTagHref="/bi-tag" lien="Découvrir le Bi Tag" />
+        <div className="mt-10 rounded-2xl border p-6 sm:flex sm:items-center sm:justify-between sm:gap-6">
+          <div>
+            <p className="text-lg font-bold">Une pièce cassée, un objet sur mesure ?</p>
+            <p className="mt-1 text-sm text-muted-foreground">Nos deux ateliers impriment aussi en 3D vos pièces de rechange introuvables, vos prototypes et vos petites séries.</p>
+          </div>
+          <div className="mt-4 flex shrink-0 flex-wrap gap-2 sm:mt-0">
+            <Link href="/reparation-piece-3d"><Button size="sm">Réparation 3D</Button></Link>
+            <Link href="/impression-3d-sur-mesure"><Button size="sm" variant="outline">Impression 3D sur mesure</Button></Link>
+          </div>
+        </div>
       </section>
 
       {/* 4. Pourquoi SHW3D, en 3 points */}

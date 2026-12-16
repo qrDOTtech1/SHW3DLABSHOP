@@ -42,6 +42,7 @@ export function SiteFooter() {
           <Link href="/guides" className="hover:text-foreground">Guides</Link>
           <Link href="/blog" className="hover:text-foreground">Blog</Link>
           <Link href="/impression-3d-sur-mesure" className="hover:text-foreground">Impression 3D sur mesure</Link>
+          <Link href="/reparation-piece-3d" className="hover:text-foreground">Réparation 3D</Link>
           <Link href="/pourquoi-shw3d#a-propos" className="hover:text-foreground">À propos</Link>
           <Link href="/boutique/portail" className="hover:text-foreground">Mes commandes</Link>
         </div>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SiteFooter, SiteHeader } from "@/components/site";
+import Link from "next/link";
 import { Button } from "@/components/ui";
 import { jsonLd, SITE } from "@/lib/seo";
 import { legal } from "@/lib/legal";
@@ -56,6 +57,11 @@ export default function ImpressionSurMesure() {
             </div>
           ))}
         </div>
+
+        <p className="mt-6 text-sm text-muted-foreground">
+          Une pièce cassée à remplacer ? Voir notre page dédiée :{" "}
+          <Link href="/reparation-piece-3d" className="font-semibold underline hover:text-foreground">réparation par impression 3D</Link>.
+        </p>
 
         <h2 className="mt-12 text-center text-xl font-bold">Comment ça marche</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
