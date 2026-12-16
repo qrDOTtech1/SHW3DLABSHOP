@@ -16,11 +16,12 @@ export async function POST(request: Request) {
   const brut = await request.text();
   let evt: { type?: string; data?: Record<string, unknown> };
   try {
-    evt = new Webhook(secret).verify(brut, {
+    new Webhook(secret).verify(brut, {
       "svix-id": request.headers.get("svix-id") ?? "",
       "svix-timestamp": request.headers.get("svix-timestamp") ?? "",
       "svix-signature": request.headers.get("svix-signature") ?? "",
-    }) as unknown as typeof evt;
+    });
+    evt = JSON.parse(brut) as typeof evt;     // svix v2 : verify() valide sans renvoyer le contenu
   } catch {
     return NextResponse.json({ error: "signature invalide" }, { status: 401 });
   }
