@@ -15,7 +15,7 @@ export const OBJETS: Record<NfcObjet, string> = { carte: "Carte de visite", port
 
 type DefautObjet = { police: string; logo: string | null; picto: string; forme: string | null; texte_face: string | null;
   texte_lignes: number | null; largeur: number | null; hauteur: number | null; nom_exemple?: string;
-  couleurs?: "une" | "hauteur" | "details" | null };
+  couleurs?: "une" | "hauteur" | "details" | null; qr_tient?: boolean };
 export type Modele = { nom: string; idee: string; couleurs: [string, string][]; exemple: { nom: string; ligne2: string; ligne3: string } }
   & Record<NfcObjet, DefautObjet>;
 
@@ -220,6 +220,7 @@ export function legibilite(cfg: NfcConfig): string[] {
   }
   if (cfg.objet === "presentoir" && cfg.contact.mode === "lien" && !/^https?:\/\/\S{3,}$/.test(cfg.lien))
     out.push("Indiquez le lien qui s'ouvre au scan (votre page d'avis Google, votre Instagram, votre prise de rendez-vous…).");
+  if (!qrPossible(cfg)) out.push(QR_TROP_PETIT);
   if ((cfg.qr || cfg.sansNfc || cfg.objet === "presentoir") && !cfg.unicolore) {   // QR : contraste suffisant pour se lire
     const { fond, accent } = couleurs(cfg);
     if (contrasteCouleurs(fond.hex, accent.hex) < 2) out.push("Ces deux couleurs sont trop proches pour que le QR code se lise : choisissez une couleur nettement plus claire ou plus foncée.");
@@ -251,6 +252,15 @@ export function amsRequis(reglages: Record<string, unknown> | null | undefined):
   return [...objets].some((o) => (m as unknown as Record<string, DefautObjet | undefined>)[o]?.couleurs === "details");
 }
 export const ATELIER_AMS = "hugo";
+
+/** Le QR tient-il sur cet objet ? (calculé par le moteur, réglages par défaut : catalogue « qr_tient ».) Porte-clés et
+ *  supports : souvent trop petits ; avec la puce NFC, le QR n'est alors pas demandé (la puce suffit). */
+export const QR_TROP_PETIT = "Trop petit pour un QR lisible : la puce NFC suffit. Choisissez la version NFC, ou une carte pour le QR.";
+export function qrPossible(cfg: NfcConfig): boolean {
+  if (cfg.objet !== "porte_cle" && cfg.objet !== "support") return true;
+  if (!cfg.sansNfc) return true;                // avec la puce, le QR est simplement retiré (toEngineSettings)
+  return (MODELES[cfg.modele]?.[cfg.objet] as DefautObjet | undefined)?.qr_tient !== false;
+}
 
 /* ───────────── prix, résumé, export moteur ───────────── */
 
@@ -290,7 +300,8 @@ export function toEngineSettings(cfg: NfcConfig) {
     logo: cfg.picto === "aucun" ? "aucun" : cfg.picto === "monogramme" ? "monogramme" : "picto",
     logo_picto: cfg.picto === "aucun" || cfg.picto === "monogramme" ? "" : cfg.picto,
     nfc_forme: p.forme, nfc_taille: p.taille, nfc_epaisseur: p.epaisseur, nfc_mode: "noyee",
-    qr: cfg.qr || cfg.sansNfc ? 1 : 0, sans_nfc: cfg.sansNfc,
+    // porte-clé / support NFC : pas de QR (souvent trop petit, la puce suffit) ; QR seul : refusé avant par legibilite
+    qr: (cfg.qr || cfg.sansNfc) && (cfg.sansNfc || (cfg.objet !== "porte_cle" && cfg.objet !== "support")) ? 1 : 0, sans_nfc: cfg.sansNfc,
     couleurs_filament: { fond: col(fond), accent: col(accent) },
     unicolore: cfg.unicolore,
     finition: cfg.surface === "originale" ? "modele" : "grave",

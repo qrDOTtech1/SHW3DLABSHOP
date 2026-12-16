@@ -506,6 +506,9 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
                         <input type="checkbox" checked={value.qr} onChange={(e) => set("qr", e.target.checked)} /> QR code au dos (pour les téléphones sans NFC)
                       </label>
                     )}
+                    {(value.objet === "porte_cle" || value.objet === "support") && MODELES[value.modele]?.[value.objet]?.qr_tient === false && (
+                      <p className="text-xs text-muted-foreground">Pas de QR code : trop petit pour un QR lisible, la puce suffit.</p>
+                    )}
                   </div>
                 </details>
               )}

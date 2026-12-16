@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyModele, applyVariante, defaultConfig, legibilite, libraryPhotos, nfcConfigSchema, objetOf, toEngineSettings } from "@/lib/nfc-catalog";
-import { amsRequis, contrasteCouleurs, MODELES } from "@/lib/nfc-catalog";
+import { amsRequis, contrasteCouleurs, MODELES, QR_TROP_PETIT, qrPossible } from "@/lib/nfc-catalog";
 import { FAQ_PRESENTOIR, METIERS_PRESENTOIR } from "@/lib/presentoir";
 
 describe("présentoir avis Google", () => {
@@ -58,6 +58,18 @@ describe("présentoir avis Google", () => {
     const packDetails = Object.keys(MODELES).find((k) => MODELES[k].carte.couleurs !== "details" && ["porte_cle", "support"].some((o) => (MODELES[k] as unknown as Record<string, { couleurs?: string }>)[o].couleurs === "details"));
     if (packDetails) expect(amsRequis({ objet: "carte", modele: packDetails, pack: [{ objet: "porte_cle" }, { objet: "support" }] })).toBe(true);
     expect(amsRequis(null)).toBe(false);
+  });
+  it("QR qui ne tient pas : jamais commandable (porte-clé, support)", () => {
+    const petit = Object.keys(MODELES).find((k) => MODELES[k].porte_cle.qr_tient === false)!;
+    expect(petit).toBeTruthy();
+    const cle = defaultConfig("porte_cle", petit, true);                  // porte-clé QR seul
+    expect(qrPossible(cle)).toBe(false);
+    expect(legibilite(cle)).toContain(QR_TROP_PETIT);
+    const nfc = { ...defaultConfig("porte_cle", petit), qr: true };       // avec la puce : QR retiré à l'export
+    expect(qrPossible(nfc)).toBe(true);
+    expect(legibilite(nfc)).not.toContain(QR_TROP_PETIT);
+    expect(toEngineSettings(nfc).qr).toBe(0);
+    expect(Object.values(MODELES).every((m) => m.presentoir.qr_tient)).toBe(true);
   });
   it("pages : métiers et FAQ", () => {
     expect(METIERS_PRESENTOIR.length).toBeGreaterThanOrEqual(6);

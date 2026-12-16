@@ -170,7 +170,8 @@
     "texte_lignes": 1,
     "largeur": 80,
     "hauteur": 44,
-    "couleurs": "details"
+    "couleurs": "details",
+    "qr_tient": false
    },
    "support": {
     "police": "georgia_gras",
@@ -182,7 +183,8 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0,
-    "couleurs": "details"
+    "couleurs": "details",
+    "qr_tient": false
    },
    "presentoir": {
     "police": "georgia_gras",
@@ -195,6 +197,7 @@
     "largeur": null,
     "hauteur": null,
     "couleurs": "details",
+    "qr_tient": true,
     "nom_exemple": "Cabinet Duval"
    }
   },
@@ -238,7 +241,8 @@
     "texte_lignes": 1,
     "largeur": 66.0,
     "hauteur": 34.0,
-    "couleurs": "hauteur"
+    "couleurs": "hauteur",
+    "qr_tient": true
    },
    "support": {
     "police": "segoe_gras",
@@ -250,7 +254,8 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0,
-    "couleurs": "hauteur"
+    "couleurs": "hauteur",
+    "qr_tient": false
    },
    "presentoir": {
     "police": "segoe_gras",
@@ -263,6 +268,7 @@
     "largeur": null,
     "hauteur": null,
     "couleurs": "hauteur",
+    "qr_tient": true,
     "nom_exemple": "Agence du Centre"
    }
   },
@@ -306,7 +312,8 @@
     "texte_lignes": 1,
     "largeur": 66.0,
     "hauteur": 34.0,
-    "couleurs": "details"
+    "couleurs": "details",
+    "qr_tient": false
    },
    "support": {
     "police": "impact",
@@ -318,7 +325,8 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0,
-    "couleurs": "details"
+    "couleurs": "details",
+    "qr_tient": false
    },
    "presentoir": {
     "police": "impact",
@@ -331,6 +339,7 @@
     "largeur": null,
     "hauteur": null,
     "couleurs": "hauteur",
+    "qr_tient": true,
     "nom_exemple": "Garage du Centre"
    }
   },
@@ -374,7 +383,8 @@
     "texte_lignes": 1,
     "largeur": 52,
     "hauteur": 52,
-    "couleurs": "details"
+    "couleurs": "details",
+    "qr_tient": false
    },
    "support": {
     "police": "georgia_italique",
@@ -386,7 +396,8 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0,
-    "couleurs": "details"
+    "couleurs": "details",
+    "qr_tient": false
    },
    "presentoir": {
     "police": "bebas",
@@ -399,6 +410,7 @@
     "largeur": null,
     "hauteur": null,
     "couleurs": "hauteur",
+    "qr_tient": true,
     "nom_exemple": "Salon Élégance"
    }
   },
@@ -442,7 +454,8 @@
     "texte_lignes": 1,
     "largeur": 66.0,
     "hauteur": 34.0,
-    "couleurs": "details"
+    "couleurs": "details",
+    "qr_tient": true
    },
    "support": {
     "police": "lobster",
@@ -454,7 +467,8 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0,
-    "couleurs": "details"
+    "couleurs": "details",
+    "qr_tient": false
    },
    "presentoir": {
     "police": "georgia_gras",
@@ -467,6 +481,7 @@
     "largeur": null,
     "hauteur": null,
     "couleurs": "details",
+    "qr_tient": true,
     "nom_exemple": "Le Bistrot du Port"
    }
   },
@@ -510,7 +525,8 @@
     "texte_lignes": 1,
     "largeur": 66.0,
     "hauteur": 34.0,
-    "couleurs": "hauteur"
+    "couleurs": "hauteur",
+    "qr_tient": true
    },
    "support": {
     "police": "impact",
@@ -522,7 +538,8 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0,
-    "couleurs": "hauteur"
+    "couleurs": "hauteur",
+    "qr_tient": false
    },
    "presentoir": {
     "police": "impact",
@@ -535,6 +552,7 @@
     "largeur": null,
     "hauteur": null,
     "couleurs": "hauteur",
+    "qr_tient": true,
     "nom_exemple": "Bâti Rénov"
    }
   },
@@ -578,7 +596,8 @@
     "texte_lignes": 1,
     "largeur": 66.0,
     "hauteur": 34.0,
-    "couleurs": "details"
+    "couleurs": "details",
+    "qr_tient": false
    },
    "support": {
     "police": "candara_gras",
@@ -590,7 +609,8 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0,
-    "couleurs": "details"
+    "couleurs": "details",
+    "qr_tient": false
    },
    "presentoir": {
     "police": "segoe_gras",
@@ -603,6 +623,7 @@
     "largeur": null,
     "hauteur": null,
     "couleurs": "hauteur",
+    "qr_tient": true,
     "nom_exemple": "Cabinet Santé"
    }
   },
@@ -646,7 +667,8 @@
     "texte_lignes": 1,
     "largeur": 66.0,
     "hauteur": 34.0,
-    "couleurs": "hauteur"
+    "couleurs": "hauteur",
+    "qr_tient": true
    },
    "support": {
     "police": "bebas",
@@ -658,7 +680,8 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0,
-    "couleurs": "hauteur"
+    "couleurs": "hauteur",
+    "qr_tient": false
    },
    "presentoir": {
     "police": "bebas",
@@ -671,6 +694,7 @@
     "largeur": null,
     "hauteur": null,
     "couleurs": "hauteur",
+    "qr_tient": true,
     "nom_exemple": "Studio Lumière"
    }
   },
@@ -714,7 +738,8 @@
     "texte_lignes": 1,
     "largeur": 66.0,
     "hauteur": 34.0,
-    "couleurs": "hauteur"
+    "couleurs": "hauteur",
+    "qr_tient": false
    },
    "support": {
     "police": "bebas",
@@ -726,7 +751,8 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0,
-    "couleurs": "hauteur"
+    "couleurs": "hauteur",
+    "qr_tient": false
    },
    "presentoir": {
     "police": "impact",
@@ -739,6 +765,7 @@
     "largeur": null,
     "hauteur": null,
     "couleurs": "hauteur",
+    "qr_tient": true,
     "nom_exemple": "Salle Énergie"
    }
   },
@@ -782,7 +809,8 @@
     "texte_lignes": 1,
     "largeur": 66.0,
     "hauteur": 34.0,
-    "couleurs": "details"
+    "couleurs": "details",
+    "qr_tient": true
    },
    "support": {
     "police": "segoe_gras",
@@ -794,7 +822,8 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0,
-    "couleurs": "details"
+    "couleurs": "details",
+    "qr_tient": false
    },
    "presentoir": {
     "police": "segoe_gras",
@@ -807,6 +836,7 @@
     "largeur": null,
     "hauteur": null,
     "couleurs": "hauteur",
+    "qr_tient": true,
     "nom_exemple": "Atelier Numérique"
    }
   },
@@ -850,7 +880,8 @@
     "texte_lignes": 1,
     "largeur": 66.0,
     "hauteur": 34.0,
-    "couleurs": "details"
+    "couleurs": "details",
+    "qr_tient": false
    },
    "support": {
     "police": "georgia_italique",
@@ -862,7 +893,8 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0,
-    "couleurs": "details"
+    "couleurs": "details",
+    "qr_tient": false
    },
    "presentoir": {
     "police": "georgia_gras",
@@ -875,6 +907,7 @@
     "largeur": null,
     "hauteur": null,
     "couleurs": "details",
+    "qr_tient": true,
     "nom_exemple": "Fleurs de Saison"
    }
   },
@@ -918,7 +951,8 @@
     "texte_lignes": 1,
     "largeur": 66.0,
     "hauteur": 34.0,
-    "couleurs": "details"
+    "couleurs": "details",
+    "qr_tient": true
    },
    "support": {
     "police": "segoe_gras",
@@ -930,7 +964,8 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0,
-    "couleurs": "details"
+    "couleurs": "details",
+    "qr_tient": false
    },
    "presentoir": {
     "police": "segoe_gras",
@@ -943,6 +978,7 @@
     "largeur": null,
     "hauteur": null,
     "couleurs": "hauteur",
+    "qr_tient": true,
     "nom_exemple": "Atelier Archi"
    }
   },
@@ -986,7 +1022,8 @@
     "texte_lignes": 1,
     "largeur": 76,
     "hauteur": 36,
-    "couleurs": "hauteur"
+    "couleurs": "hauteur",
+    "qr_tient": false
    },
    "support": {
     "police": "righteous",
@@ -998,7 +1035,8 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0,
-    "couleurs": "hauteur"
+    "couleurs": "hauteur",
+    "qr_tient": false
    },
    "presentoir": {
     "police": "bebas",
@@ -1011,6 +1049,7 @@
     "largeur": null,
     "hauteur": null,
     "couleurs": "hauteur",
+    "qr_tient": true,
     "nom_exemple": "La Boutique"
    }
   },
@@ -1054,7 +1093,8 @@
     "texte_lignes": 0,
     "largeur": 70,
     "hauteur": 36,
-    "couleurs": "details"
+    "couleurs": "details",
+    "qr_tient": true
    },
    "support": {
     "police": "bebas",
@@ -1066,7 +1106,8 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0,
-    "couleurs": "details"
+    "couleurs": "details",
+    "qr_tient": true
    },
    "presentoir": {
     "police": "bebas",
@@ -1079,6 +1120,7 @@
     "largeur": null,
     "hauteur": null,
     "couleurs": "hauteur",
+    "qr_tient": true,
     "nom_exemple": "Camille Durand"
    }
   },
@@ -1122,7 +1164,8 @@
     "texte_lignes": 1,
     "largeur": 66.0,
     "hauteur": 34.0,
-    "couleurs": "une"
+    "couleurs": "une",
+    "qr_tient": false
    },
    "support": {
     "police": "bebas",
@@ -1134,7 +1177,8 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0,
-    "couleurs": "une"
+    "couleurs": "une",
+    "qr_tient": false
    },
    "presentoir": {
     "police": "bebas",
@@ -1147,6 +1191,7 @@
     "largeur": null,
     "hauteur": null,
     "couleurs": "hauteur",
+    "qr_tient": true,
     "nom_exemple": "Durand"
    }
   },
@@ -1190,7 +1235,8 @@
     "texte_lignes": 1,
     "largeur": 66.0,
     "hauteur": 34.0,
-    "couleurs": "une"
+    "couleurs": "une",
+    "qr_tient": false
    },
    "support": {
     "police": "bebas",
@@ -1202,7 +1248,8 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0,
-    "couleurs": "une"
+    "couleurs": "une",
+    "qr_tient": false
    },
    "presentoir": {
     "police": "bebas",
@@ -1215,6 +1262,7 @@
     "largeur": null,
     "hauteur": null,
     "couleurs": "hauteur",
+    "qr_tient": true,
     "nom_exemple": "Atelier Léa"
    }
   },
@@ -1258,7 +1306,8 @@
     "texte_lignes": 1,
     "largeur": 66.0,
     "hauteur": 34.0,
-    "couleurs": "une"
+    "couleurs": "une",
+    "qr_tient": false
    },
    "support": {
     "police": "bebas",
@@ -1270,7 +1319,8 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0,
-    "couleurs": "une"
+    "couleurs": "une",
+    "qr_tient": false
    },
    "presentoir": {
     "police": "bebas",
@@ -1283,6 +1333,7 @@
     "largeur": null,
     "hauteur": null,
     "couleurs": "hauteur",
+    "qr_tient": true,
     "nom_exemple": "Durand Rénovation"
    }
   },
@@ -1326,7 +1377,8 @@
     "texte_lignes": 1,
     "largeur": 66.0,
     "hauteur": 34.0,
-    "couleurs": "une"
+    "couleurs": "une",
+    "qr_tient": false
    },
    "support": {
     "police": "bebas",
@@ -1338,7 +1390,8 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0,
-    "couleurs": "une"
+    "couleurs": "une",
+    "qr_tient": false
    },
    "presentoir": {
     "police": "bebas",
@@ -1351,6 +1404,7 @@
     "largeur": null,
     "hauteur": null,
     "couleurs": "hauteur",
+    "qr_tient": true,
     "nom_exemple": "Garage Lefèvre"
    }
   },
@@ -1394,7 +1448,8 @@
     "texte_lignes": 1,
     "largeur": 66.0,
     "hauteur": 34.0,
-    "couleurs": "une"
+    "couleurs": "une",
+    "qr_tient": false
    },
    "support": {
     "police": "bebas",
@@ -1406,7 +1461,8 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0,
-    "couleurs": "une"
+    "couleurs": "une",
+    "qr_tient": false
    },
    "presentoir": {
     "police": "bebas",
@@ -1419,6 +1475,7 @@
     "largeur": null,
     "hauteur": null,
     "couleurs": "hauteur",
+    "qr_tient": true,
     "nom_exemple": ""
    }
   },
@@ -1462,7 +1519,8 @@
     "texte_lignes": 1,
     "largeur": 66.0,
     "hauteur": 34.0,
-    "couleurs": "une"
+    "couleurs": "une",
+    "qr_tient": false
    },
    "support": {
     "police": "bebas",
@@ -1474,7 +1532,8 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0,
-    "couleurs": "une"
+    "couleurs": "une",
+    "qr_tient": false
    },
    "presentoir": {
     "police": "bebas",
@@ -1487,6 +1546,7 @@
     "largeur": null,
     "hauteur": null,
     "couleurs": "hauteur",
+    "qr_tient": true,
     "nom_exemple": "Garage Lefèvre"
    }
   },
@@ -1530,7 +1590,8 @@
     "texte_lignes": 1,
     "largeur": 66.0,
     "hauteur": 34.0,
-    "couleurs": "une"
+    "couleurs": "une",
+    "qr_tient": false
    },
    "support": {
     "police": "bebas",
@@ -1542,7 +1603,8 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0,
-    "couleurs": "une"
+    "couleurs": "une",
+    "qr_tient": false
    },
    "presentoir": {
     "police": "bebas",
@@ -1555,6 +1617,7 @@
     "largeur": null,
     "hauteur": null,
     "couleurs": "hauteur",
+    "qr_tient": true,
     "nom_exemple": "Martin Électricité"
    }
   }

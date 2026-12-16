@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { computeDeposit, slugify } from "@/lib/utils";
 import { serviceSchema, promotionSchema, publicOrderSchema } from "@/lib/validators";
-import { MODELES, applyModele, defaultConfig, legibilite, libraryPhotos, summarize, supplement, toEngineSettings, nfcConfigSchema } from "@/lib/nfc-catalog";
+import { MODELES, QR_TROP_PETIT, applyModele, defaultConfig, legibilite, libraryPhotos, summarize, supplement, toEngineSettings, nfcConfigSchema } from "@/lib/nfc-catalog";
 import { applyOffers } from "@/lib/offers";
 
 
@@ -75,7 +75,9 @@ describe("configurateur NFC (catalogue exporté du moteur 3DLAB)", () => {
         for (const sansNfc of [false, true]) {
           const cfg = defaultConfig(objet, k, sansNfc);
           expect(nfcConfigSchema.safeParse(cfg).success, `${objet}/${k}`).toBe(true);
-          expect(legibilite(cfg), `${objet}/${k}`).toEqual([]);
+          // QR seul sur un porte-clé / support trop petit : refusé exprès (QR_TROP_PETIT), jamais commandable
+          const attendu = sansNfc && objet !== "carte" && MODELES[k][objet].qr_tient === false ? [QR_TROP_PETIT] : [];
+          expect(legibilite(cfg), `${objet}/${k}`).toEqual(attendu);
         }
       }
     }

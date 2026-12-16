@@ -74,6 +74,12 @@ def main() -> None:
                 "largeur": q.get("largeur"), "hauteur": q.get("hauteur"),
                 "couleurs": q.get("couleurs"),            # « details » : 2 corps, exige un AMS / CFS (atelier de Hugo)
             }
+            if objet in ("porte_cle", "support", "presentoir"):   # le QR tient-il (reglages par defaut, lien court) ?
+                ex = (m.get("exemple_presentoir") if objet == "presentoir" else None) or m["exemple"]
+                inf = cn.infos({**q, **{k: ex[k] for k in ("nom",) if k in ex}, "qr": 1, "sans_nfc": False,
+                                "lien": "https://shw3d.pro/r/AB12CDE"})
+                par_objet[objet]["qr_tient"] = bool(inf.get("qr")) and not any(
+                    r.startswith("Le qr code ne tient pas") for r in inf.get("remarques") or [])
             if objet == "presentoir":                          # nom d'exemple : un etablissement
                 par_objet[objet]["nom_exemple"] = (m.get("exemple_presentoir") or {}).get("nom") or m["exemple"]["nom"]
         modeles[k] = {"nom": m["nom"], "idee": m["idee"], "couleurs": m["couleurs"],
