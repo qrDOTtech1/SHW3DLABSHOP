@@ -15,6 +15,7 @@ export default async function Demo() {
   const langue = langueVisiteur((await headers()).get("accept-language"));
   return (
     <main className="mx-auto min-h-screen max-w-md">
+      <h1 className="sr-only">Démonstration d'une carte de contact SHW3D</h1>
       <div className="bg-primary px-4 py-2 text-center text-xs font-semibold text-primary-foreground">
         Démo SHW3D · <a href="/boutique" className="underline">Créer la mienne</a>
       </div>

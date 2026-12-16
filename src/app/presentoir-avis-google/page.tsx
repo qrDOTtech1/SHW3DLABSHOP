@@ -85,7 +85,7 @@ export default async function PagePresentoir() {
         <img src={photos[0]} alt="Présentoir avis Google NFC personnalisé pour restaurant, plaque debout dans son socle" className="w-full rounded-xl border bg-white" />
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 pb-10">
+      <section className="mx-auto w-full min-w-0 max-w-6xl px-4 pb-10">
         <h2 className="text-2xl font-bold">Comment ça marche</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {ETAPES.map(([t, d]) => (

@@ -62,7 +62,7 @@ export default async function PageMetier({ params }: { params: Promise<{ metier:
         <img src={photos[0]} alt={`${m.titre} — modèle ${m.nom}`} className="w-full rounded-xl border bg-white" />
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 pb-10">
+      <section className="mx-auto w-full min-w-0 max-w-6xl px-4 pb-10">
         <h2 className="text-xl font-bold">Comment l&apos;utiliser</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {m.usages.map(([t, d]) => (
