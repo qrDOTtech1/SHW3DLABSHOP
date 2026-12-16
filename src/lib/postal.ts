@@ -1,0 +1,171 @@
+/** Courrier postal : fonctions pures (tournée, distances, liens Google Maps, GPX, CSV, texte du mot). */
+
+export type Point = { lat: number; lon: number };
+export type Mode = "pied" | "velo" | "voiture";
+
+export const MODES: Record<Mode, { nom: string; kmh: number; osrm: string; google: string }> = {
+  pied: { nom: "À pied", kmh: 4.5, osrm: "foot", google: "walking" },
+  velo: { nom: "À vélo", kmh: 14, osrm: "bike", google: "bicycling" },
+  voiture: { nom: "En voiture", kmh: 25, osrm: "driving", google: "driving" },
+};
+/** Les rues ne sont pas des lignes droites : distance à vol d'oiseau x 1,3 (estimation). */
+export const DETOUR = 1.3;
+
+export const STATUTS_LOT = {
+  preparation: "En préparation",
+  imprime: "Imprimé",
+  distribue: "Distribué",
+  relance: "Relancé",
+  clos: "Clos",
+} as const;
+export type StatutLot = keyof typeof STATUTS_LOT;
+
+export const RESPONSABLES = {
+  Steven: { email: "steven@shw3d.pro", atelier: "Val-de-Marne", atelierDans: "du Val-de-Marne", depart: "40 rue du Bois des Joncs Marins, 94170 Le Perreux-sur-Marne" },
+  Hugo: { email: "hugo@shw3d.pro", atelier: "Vannes", atelierDans: "de Vannes", depart: "" },
+} as const;
+export type Responsable = keyof typeof RESPONSABLES;
+export const estResponsable = (r: string): r is Responsable => r in RESPONSABLES;
+
+/** Distance à vol d'oiseau en km. */
+export function haversineKm(a: Point, b: Point): number {
+  const R = 6371, rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/** Longueur d'un trajet ouvert : départ puis les arrêts dans l'ordre donné. */
+export function longueurTrajet(depart: Point, pts: Point[], ordre: number[]): number {
+  let d = 0, prec = depart;
+  for (const i of ordre) { d += haversineKm(prec, pts[i]); prec = pts[i]; }
+  return d;
+}
+
+/** Ordre de visite : plus proche voisin depuis le départ, puis amélioration 2-opt (trajet ouvert, sans retour). */
+export function ordreTournee(depart: Point, pts: Point[]): number[] {
+  const n = pts.length;
+  if (n === 0) return [];
+  const reste = new Set(pts.map((_, i) => i));
+  const ordre: number[] = [];
+  let prec = depart;
+  while (reste.size) {
+    let best = -1, bd = Infinity;
+    for (const i of reste) { const d = haversineKm(prec, pts[i]); if (d < bd) { bd = d; best = i; } }
+    ordre.push(best); reste.delete(best); prec = pts[best];
+  }
+  // 2-opt : noeud 0 = départ (fixe), on inverse des segments tant que ça raccourcit
+  const P = (k: number) => (k === 0 ? depart : pts[ordre[k - 1]]);
+  let mieux = true, tours = 0;
+  while (mieux && tours++ < 200) {
+    mieux = false;
+    for (let i = 1; i < n; i++) {
+      for (let j = i + 1; j <= n; j++) {
+        const a = P(i - 1), b = P(i), c = P(j), d = j < n ? P(j + 1) : null;
+        const avant = haversineKm(a, b) + (d ? haversineKm(c, d) : 0);
+        const apres = haversineKm(a, c) + (d ? haversineKm(b, d) : 0);
+        if (apres < avant - 1e-9) {
+          const seg = ordre.slice(i - 1, j).reverse();
+          ordre.splice(i - 1, seg.length, ...seg);
+          mieux = true;
+        }
+      }
+    }
+  }
+  return ordre;
+}
+
+/** Étapes avec distance cumulée (km, détour inclus) et durée estimée (minutes). */
+export function etapes(depart: Point, pts: Point[], mode: Mode): { km: number; cumulKm: number; cumulMin: number }[] {
+  let prec = depart, cumul = 0;
+  return pts.map((p) => {
+    const km = haversineKm(prec, p) * DETOUR;
+    cumul += km; prec = p;
+    return { km, cumulKm: cumul, cumulMin: (cumul / MODES[mode].kmh) * 60 };
+  });
+}
+
+export function decouper<T>(xs: T[], taille: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < xs.length; i += taille) out.push(xs.slice(i, i + taille));
+  return out;
+}
+
+const coord = (p: Point) => `${p.lat.toFixed(6)},${p.lon.toFixed(6)}`;
+
+/** Liens Google Maps par tranches de 10 arrêts (1 destination + 9 étapes) ; chaque tranche part du dernier arrêt de la précédente. */
+export function liensGoogleMaps(depart: Point, stops: Point[], mode: Mode, parLien = 10): string[] {
+  let origine = depart;
+  return decouper(stops, parLien).map((tr) => {
+    const dest = tr[tr.length - 1];
+    const q = new URLSearchParams({ api: "1", origin: coord(origine), destination: coord(dest), travelmode: MODES[mode].google });
+    if (tr.length > 1) q.set("waypoints", tr.slice(0, -1).map(coord).join("|"));
+    origine = dest;
+    return "https://www.google.com/maps/dir/?" + q.toString();
+  });
+}
+
+const xml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** GPX 1.1 : un point de passage par arrêt + une route dans l'ordre de la tournée. */
+export function gpx(nom: string, depart: Point | null, stops: (Point & { nom: string; desc?: string })[]): string {
+  const wpt = stops.map((s, i) => `  <wpt lat="${s.lat}" lon="${s.lon}"><name>${i + 1}. ${xml(s.nom)}</name>${s.desc ? `<desc>${xml(s.desc)}</desc>` : ""}</wpt>`);
+  const rte = [...(depart ? [{ ...depart, nom: "Départ" }] : []), ...stops]
+    .map((s) => `    <rtept lat="${s.lat}" lon="${s.lon}"><name>${xml(s.nom)}</name></rtept>`);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="SHW3D" xmlns="http://www.topografix.com/GPX/1/1">\n  <metadata><name>${xml(nom)}</name></metadata>\n${wpt.join("\n")}\n  <rte><name>${xml(nom)}</name>\n${rte.join("\n")}\n  </rte>\n</gpx>\n`;
+}
+
+function cel(v: unknown): string {
+  const s = v == null ? "" : String(v);
+  return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+/** CSV `;` avec BOM UTF-8 (Excel). */
+export function csvPostal(entetes: readonly string[], lignes: unknown[][]): string {
+  return "﻿" + [entetes, ...lignes].map((l) => l.map(cel).join(";")).join("\r\n");
+}
+
+export const COLONNES_RAPPORT = ["lot", "date", "responsable", "prospects", "cartes_revendiquees", "commandes", "ca_attribue", "statut"] as const;
+
+/** Requête BAN : adresse + code postal + ville. */
+export const requeteBan = (adresse: string, cp: string, ville: string) => [adresse, cp, ville].map((x) => x.trim()).filter(Boolean).join(" ");
+
+/** Lit la réponse de api-adresse.data.gouv.fr : point accepté si score >= 0,5. */
+export function lireBan(json: unknown): Point | null {
+  const f = (json as { features?: { geometry?: { coordinates?: number[] }; properties?: { score?: number } }[] })?.features?.[0];
+  const c = f?.geometry?.coordinates;
+  if (!c || c.length < 2 || typeof c[0] !== "number" || typeof c[1] !== "number") return null;
+  if ((f?.properties?.score ?? 0) < 0.5) return null;
+  return { lon: c[0], lat: c[1] };
+}
+
+/** Géocode via la Base Adresse Nationale (fetch injectable pour les tests). Jamais d'exception : null si échec. */
+export async function geocoder(q: string, f: typeof fetch = fetch): Promise<Point | null> {
+  if (!q.trim()) return null;
+  try {
+    const r = await f(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(q)}&limit=1`, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return null;
+    return lireBan(await r.json());
+  } catch { return null; }
+}
+
+/** Texte du mot A6 (paragraphes ; "" = espace). */
+export function texteMot(o: { responsable: Responsable; metier: string; ville: string; code: string | null; jeton: string }) {
+  const r = RESPONSABLES[o.responsable];
+  return {
+    avant: [
+      "Bonjour,", "",
+      `Dans cette enveloppe, une carte de visite imprimée en 3D dans notre atelier ${r.atelierDans}, avec une puce NFC et un QR code.`, "",
+      "Elle est pour vous : scannez-la, saisissez le code ci-dessous, et vous la personnalisez à votre nom, avec votre numéro, vos avis Google et vos horaires. C'est gratuit et sans engagement.",
+    ],
+    code: o.code ? `Votre code : ${o.code}` : null,
+    aide: "(à saisir sur la page qui s'ouvre quand vous scannez la carte, valable un an)",
+    apres: [
+      `Pour équiper toute votre équipe, les 10 premiers ${o.metier || "professionnels"} de ${o.ville || "votre ville"} ont le Pack Artisan à 49\u00a0€ au lieu de 69\u00a0€, modifications offertes à vie : shw3d.pro/offre`, "",
+      "À votre disposition,", "",
+      o.responsable,
+      `SHW3D, ${r.atelier}`,
+      `${r.email} · shw3d.pro`,
+    ],
+    rgpd: `Prospection B2B. Vos coordonnées professionnelles proviennent d'annuaires publics (OpenStreetMap). Pour ne plus être sollicité, écrivez à ${r.email} ou suivez shw3d.pro/desinscription/${o.jeton}.`,
+  };
+}

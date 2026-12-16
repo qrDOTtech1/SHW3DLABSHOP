@@ -28,7 +28,10 @@ export async function creerProspect(fd: FormData) {
 export async function modifierProspect(fd: FormData) {
   const p = await mien(String(fd.get("id")));
   const statut = champ(fd, "statut") as Statut;
+  const adresse = champ(fd, "adresse"), codePostal = champ(fd, "code_postal", 10), ville = champ(fd, "ville");
+  const bouge = adresse !== p.adresse || codePostal !== p.codePostal || ville !== p.ville;
   await db.prospect.update({ where: { id: p.id }, data: {
+    adresse, ...(bouge ? { lat: null, lon: null, geoEchec: false } : {}),
     nom: champ(fd, "nom"), entreprise: champ(fd, "entreprise"), metier: champ(fd, "metier"), ville: champ(fd, "ville"),
     codePostal: champ(fd, "code_postal", 10), telephone: champ(fd, "telephone", 30), email: champ(fd, "email"),
     site: champ(fd, "site"), source: champ(fd, "source"), notes: champ(fd, "notes", 2000),
@@ -85,7 +88,7 @@ export async function importerCsv(_prev: unknown, fd: FormData) {
     if (cles.some((k) => vus.has(k))) { doublons++; continue; }
     cles.forEach((k) => vus.add(k));
     await db.prospect.create({ data: {
-      businessId: ctx.business.id, nom: l.nom, entreprise: l.entreprise, metier: l.metier, ville: l.ville, codePostal: l.code_postal,
+      businessId: ctx.business.id, nom: l.nom, entreprise: l.entreprise, metier: l.metier, adresse: l.adresse, ville: l.ville, codePostal: l.code_postal,
       telephone: l.telephone, email: l.email, site: l.site, source: l.source || `import ${f.name}`, notes: l.notes,
     } });
     ajoutes++;

@@ -16,7 +16,7 @@ export const TYPES_ACTION = { appel: "Appel", visite: "Visite", email: "Email", 
 export type TypeAction = keyof typeof TYPES_ACTION;
 
 /** Entete exacte du CSV (separateur `;`, UTF-8) : identique pour l'import, l'export et les listes du commercial. */
-export const COLONNES = ["nom", "entreprise", "metier", "ville", "code_postal", "telephone", "email", "site", "source", "notes"] as const;
+export const COLONNES = ["nom", "entreprise", "metier", "adresse", "ville", "code_postal", "telephone", "email", "site", "source", "notes"] as const;
 export type LigneProspect = Record<(typeof COLONNES)[number], string>;
 
 /** Decoupe une ligne CSV `;` (guillemets doubles acceptes, "" = guillemet). */
@@ -38,8 +38,8 @@ export function lireCsv(texte: string): { lignes: LigneProspect[]; erreurs: stri
   const brut = texte.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim());
   if (!brut.length) return { lignes: [], erreurs: ["Fichier vide."] };
   const entete = cellules(brut[0]).map((h) => h.toLowerCase());
-  const manquantes = COLONNES.filter((c) => !entete.includes(c));
-  if (manquantes.length === COLONNES.length) return { lignes: [], erreurs: [`Entête attendue : ${COLONNES.join(";")}`] };
+  const manquantes = COLONNES.filter((c) => c !== "adresse").filter((c) => !entete.includes(c));
+  if (manquantes.length === COLONNES.length - 1) return { lignes: [], erreurs: [`Entête attendue : ${COLONNES.join(";")}`] };
   const lignes: LigneProspect[] = [], erreurs: string[] = [];
   brut.slice(1).forEach((l, i) => {
     const v = cellules(l);

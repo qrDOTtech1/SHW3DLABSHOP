@@ -67,7 +67,7 @@ export default async function FicheProspect({ params }: { params: Promise<{ id: 
           <CardContent>
             <form action={modifierProspect} className="grid gap-2 sm:grid-cols-2">
               <input type="hidden" name="id" value={p.id} />
-              {([["entreprise", "Entreprise", p.entreprise], ["nom", "Contact", p.nom], ["metier", "Métier", p.metier], ["ville", "Ville", p.ville],
+              {([["entreprise", "Entreprise", p.entreprise], ["nom", "Contact", p.nom], ["metier", "Métier", p.metier], ["adresse", "Adresse (rue)", p.adresse], ["ville", "Ville", p.ville],
                  ["code_postal", "Code postal", p.codePostal], ["telephone", "Téléphone", p.telephone], ["email", "Email", p.email],
                  ["site", "Site", p.site], ["source", "Source", p.source]] as const).map(([k, l, v]) => (
                 <div key={k} className="space-y-1"><Label className="text-xs">{l}</Label><Input name={k} defaultValue={v} /></div>

@@ -156,6 +156,8 @@ model Business {
 
   @@map("businesses")
   prospects  Prospect[]
+  lotsCourrier LotCourrier[]
+  postalReglages PostalReglages?
   modelesEmail ModeleEmail[]
 }
 
@@ -744,13 +746,52 @@ model Prospect {
   jeton            String    @unique @default(uuid())  // lien de desinscription unique
   envois           Int       @default(0)               // emails de campagne envoyes
   dernierEnvoi     DateTime? @map("dernier_envoi")
+  /// courrier postal : adresse (rue), position (géocodage BAN), lot, carte offerte associée
+  adresse          String    @default("")
+  lat              Float?
+  lon              Float?
+  geoEchec         Boolean   @default(false) @map("geo_echec")
+  lotCourrierId    String?   @map("lot_courrier_id")
+  lotCourrier      LotCourrier? @relation(fields: [lotCourrierId], references: [id], onDelete: SetNull)
+  lotOrdre         Int?      @map("lot_ordre")
+  tourneeOrdre     Int?      @map("tournee_ordre")
+  carteCode        String?   @map("carte_code")
+  distribueLe      DateTime? @map("distribue_le")
+  /// icône du site du prospect (PNG, JPEG ou WebP, 1 Mo max), imprimée sur le mot si l'option du lot est cochée ; jamais sur la carte
+  logoMime         String?   @map("logo_mime")
+  logoData         Bytes?    @map("logo_data")
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
   actions          ProspectAction[]
 
   @@index([businessId, statut])
   @@index([businessId, prochaineAction])
+  @@index([lotCourrierId])
   @@map("prospects")
+}
+
+/// Lot de courrier postal : prospects + cartes offertes (un lot de ShortLink), impression, distribution, ROI.
+model LotCourrier {
+  id          String    @id @default(uuid())
+  businessId  String    @map("business_id")
+  business    Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  nom         String
+  responsable String                                    // Steven | Hugo
+  statut      String    @default("preparation")         // preparation, imprime, distribue, relance, clos
+  lotCartes   String    @map("lot_cartes")              // ShortLink.lot
+  coutCents   Int?      @map("cout_cents")
+  depart      String    @default("")                    // adresse de départ de la tournée
+  modeTournee String?   @map("mode_tournee")            // pied, velo, voiture
+  filtres     Json?                                     // filtres de l'assistant (pour « Dupliquer la tournée »)
+  logoMot     Boolean   @default(false) @map("logo_mot") // imprimer le logo du prospect sur le mot A6
+  creeLe      DateTime  @default(now()) @map("cree_le")
+  imprimeLe   DateTime? @map("imprime_le")
+  distribueLe DateTime? @map("distribue_le")
+  closLe      DateTime? @map("clos_le")
+  prospects   Prospect[]
+
+  @@index([businessId, creeLe])
+  @@map("lots_courrier")
 }
 
 model ProspectAction {
@@ -802,4 +843,17 @@ model Parrainage {
   @@index([businessId, statut])
   @@index([parrainId, statut])
   @@map("parrainages")
+}
+
+/// Coûts unitaires d'un kit courrier (centimes), un jeu par atelier.
+model PostalReglages {
+  businessId     String   @id @map("business_id")
+  business       Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  carteCents     Int      @default(0) @map("carte_cents")
+  papierCents    Int      @default(0) @map("papier_cents")
+  enveloppeCents Int      @default(0) @map("enveloppe_cents")
+  timbreCents    Int      @default(0) @map("timbre_cents")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("postal_reglages")
 }
