@@ -92,6 +92,7 @@ export function Assistant({ initial, villes, metiers, nomInitial }: { initial: F
           )}
           <Button type="button" size="sm" variant="outline" disabled={loc} onClick={() => startLoc(async () => {
             const r = await localiserProspects(f.statut);
+            if (!r.ok && !r.echecs.length && !r.restants) { setMessage("Aucun prospect à localiser : tous ceux qui ont une adresse sont déjà sur la carte. S'il n'y en a aucun, la liste de prospection est vide : importez un CSV ou activez les sources automatiques (Prospection > Sources automatiques)."); return; }
             setMessage(`${r.ok} prospect(s) localisé(s)${r.echecs.length ? `, ${r.echecs.length} adresse(s) introuvable(s) : ${r.echecs.slice(0, 10).join(", ")}${r.echecs.length > 10 ? "…" : ""}` : ""}${r.restants ? `. Encore ${r.restants} à localiser : cliquez à nouveau.` : "."}`);
             setVersion((v) => v + 1);
           })}>{loc ? "Localisation en cours…" : "Localiser les prospects sans coordonnées"}</Button>

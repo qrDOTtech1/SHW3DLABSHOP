@@ -33,7 +33,7 @@ export async function apercuTournee(filtres: unknown): Promise<Apercu> {
 /** Géocode (BAN) les prospects éligibles sans coordonnées (200 par clic au plus). */
 export async function localiserProspects(statut: string): Promise<{ ok: number; echecs: string[]; restants: number }> {
   const ctx = await requireBusiness();
-  const sans = (await eligibles(ctx.business.id, lireFiltres({ statut }).statut)).filter((p) => p.lat == null && !p.geoEchec);
+  const sans = (await eligibles(ctx.business.id, lireFiltres({ statut }).statut)).filter((p) => p.lat == null);   // y compris les échecs passés : les géocodeurs de secours peuvent les trouver
   const r = await geocoderProspects(sans.slice(0, 200).map((p) => p.id));
   return { ...r, restants: Math.max(0, sans.length - 200) };
 }

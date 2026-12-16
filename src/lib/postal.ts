@@ -141,11 +141,34 @@ export function lireBan(json: unknown): Point | null {
 /** Géocode via la Base Adresse Nationale (fetch injectable pour les tests). Jamais d'exception : null si échec. */
 export async function geocoder(q: string, f: typeof fetch = fetch): Promise<Point | null> {
   if (!q.trim()) return null;
+  // 1. Base Adresse Nationale (la plus précise en France)
   try {
     const r = await f(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(q)}&limit=1`, { signal: AbortSignal.timeout(8000) });
-    if (!r.ok) return null;
-    return lireBan(await r.json());
-  } catch { return null; }
+    if (r.ok) { const p = lireBan(await r.json()); if (p) return p; }
+  } catch { /* secours ci-dessous */ }
+  // 2. Photon (OpenStreetMap, Komoot) limité à la France
+  try {
+    const r = await f(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=1&lang=fr&bbox=-5.5,41.2,9.8,51.2`, { signal: AbortSignal.timeout(8000) });
+    if (r.ok) { const p = lirePhoton(await r.json()); if (p) return p; }
+  } catch { /* secours ci-dessous */ }
+  // 3. Nominatim (OpenStreetMap), France seulement
+  try {
+    const r = await f(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=fr&q=${encodeURIComponent(q)}`,
+      { signal: AbortSignal.timeout(8000), headers: { "User-Agent": "SHW3D-postal/1.0 (+https://shw3d.pro)" } });
+    if (r.ok) return lireNominatim(await r.json());
+  } catch { /* introuvable */ }
+  return null;
+}
+
+export function lirePhoton(json: unknown): Point | null {
+  const c = (json as { features?: { geometry?: { coordinates?: number[] } }[] })?.features?.[0]?.geometry?.coordinates;
+  return c && typeof c[0] === "number" && typeof c[1] === "number" ? { lon: c[0], lat: c[1] } : null;
+}
+
+export function lireNominatim(json: unknown): Point | null {
+  const x = (json as { lat?: string; lon?: string }[])?.[0];
+  const lat = Number(x?.lat), lon = Number(x?.lon);
+  return x && Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
 }
 
 /** Texte du mot A6 (paragraphes ; "" = espace). */

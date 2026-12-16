@@ -6,6 +6,7 @@ import { appUrl } from "@/lib/stripe";
 import { rappelsFinEssai } from "@/lib/abonnement-stripe";
 import { envoyerSuivis, validerParrainages } from "@/lib/parrainage";
 import { collecteCron } from "@/lib/collecte-serveur";
+import { geocoderProspects } from "@/lib/postal-serveur";
 import { recupererEnAttente } from "@/lib/courriels-serveur";
 
 export const dynamic = "force-dynamic";
@@ -109,12 +110,14 @@ export async function GET(request: Request) {
   const suivis = await envoyerSuivis(now).catch((e) => { console.error("[cron] suivis", e); return 0; });
 
   // ── Prospection : une seule règle de collecte OpenStreetMap due par passage (passage court)
+  const aLocaliser = await db.prospect.findMany({ where: { lat: null, geoEchec: false, archive: false, adresse: { not: "" } }, select: { id: true }, take: 100 });
+  const localises = aLocaliser.length ? (await geocoderProspects(aLocaliser.map((p) => p.id)).catch(() => ({ ok: 0 }))).ok : 0;
   const collecte = await collecteCron(now).catch((e) => { console.error("[cron] collecte", e); return null; });
 
   // ── Emails reçus dont le contenu n'a pas pu être récupéré (50 max par passage)
   const emailsRecuperes = await recupererEnAttente().catch((e) => { console.error("[cron] emails", e); return 0; });
 
   return NextResponse.json({
-    ok: true, expired: stale.length, reviews, rebookings, rappelsCartes, parrainages, suivis, collecte, emailsRecuperes,
+    ok: true, expired: stale.length, reviews, rebookings, rappelsCartes, parrainages, suivis, collecte, emailsRecuperes, localises,
   });
 }

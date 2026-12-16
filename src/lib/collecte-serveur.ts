@@ -12,15 +12,21 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Requête Overpass : miroirs essayés dans l'ordre (échec réseau, 429 ou 5xx = miroir suivant). */
 async function overpass(q: string): Promise<ElementOsm[]> {
   let derniere = "";
+  // Les serveurs publics saturent souvent (429/502/503/504) : plusieurs essais espacés avant de passer au miroir suivant.
   for (const url of OVERPASS) {
-    try {
-      const r = await fetch(url, {
-        method: "POST", body: new URLSearchParams({ data: q }), signal: AbortSignal.timeout(75_000),
-        headers: { "User-Agent": USER_AGENT, "Content-Type": "application/x-www-form-urlencoded" },
-      });
-      if (r.ok) return ((await r.json()) as { elements?: ElementOsm[] }).elements ?? [];
-      derniere = `${new URL(url).hostname} : HTTP ${r.status}`;
-    } catch (e) { derniere = `${new URL(url).hostname} : ${(e as Error).message}`; }
+    for (const attente of [0, 15_000, 45_000]) {
+      if (attente) await pause(attente);
+      try {
+        const r = await fetch(url, {
+          method: "POST", body: new URLSearchParams({ data: q }), signal: AbortSignal.timeout(75_000),
+          headers: { "User-Agent": USER_AGENT, "Content-Type": "application/x-www-form-urlencoded" },
+        });
+        const texte = await r.text();
+        if (r.ok && texte.trimStart().startsWith("{")) return (JSON.parse(texte) as { elements?: ElementOsm[] }).elements ?? [];
+        derniere = `${new URL(url).hostname} : ${r.ok ? "réponse invalide" : `HTTP ${r.status}`}`;
+        if (r.ok || ![429, 502, 503, 504].includes(r.status)) break;      // erreur durable : miroir suivant
+      } catch (e) { derniere = `${new URL(url).hostname} : ${(e as Error).message}`; }
+    }
     await pause(2000);
   }
   throw new Error(derniere || "Overpass injoignable");
@@ -86,6 +92,7 @@ type Regle = NonNullable<Awaited<ReturnType<typeof db.regleCollecte.findUnique>>
 export async function lancerRegle(regle: Regle): Promise<ResultatRun> {
   const debut = new Date();
   const run = await db.runCollecte.create({ data: { regleId: regle.id, debut } });
+  await db.regleCollecte.update({ where: { id: regle.id }, data: { dernierRun: debut } });   // verrou : pas de second passage en parallèle
   const res: ResultatRun = { ajouts: 0, majs: 0, archives: 0, emails: 0, erreur: null };
   const erreurs: string[] = [];
   try {
@@ -186,6 +193,9 @@ async function creer(regle: Regle, p: ProspectOsm): Promise<string | null> {
 
 /** Cron horaire : au plus UNE règle due par appel (la plus en retard), pour qu'un passage reste court. */
 export async function collecteCron(maintenant = new Date()) {
+  const ilYa2h = new Date(maintenant.getTime() - 2 * 3600_000);
+  await db.runCollecte.updateMany({ where: { fin: null, debut: { lt: ilYa2h } }, data: { fin: maintenant, erreur: "Interrompu (redémarrage du serveur)." } });
+  if (await db.runCollecte.count({ where: { fin: null } })) return null;          // un passage est déjà en cours
   const regles = await db.regleCollecte.findMany({ where: { active: true }, orderBy: { dernierRun: { sort: "asc", nulls: "first" } } });
   const due = regles.find((r) => regleDue(r, maintenant));
   if (!due) return null;

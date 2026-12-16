@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireBusiness } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { geocoderProspects } from "@/lib/postal-serveur";
 import { cleDoublon, lireCsv, STATUTS, TYPES_ACTION, type Statut, type TypeAction } from "@/lib/prospection";
 
 const champ = (fd: FormData, k: string, max = 300) => String(fd.get(k) ?? "").trim().slice(0, max);
@@ -83,18 +84,22 @@ export async function importerCsv(_prev: unknown, fd: FormData) {
     select: { telephone: true, email: true, entreprise: true, ville: true } });
   const vus = new Set(existants.flatMap(cleDoublon));
   let ajoutes = 0, doublons = 0;
+  const nouveaux: string[] = [];
   for (const l of lignes) {
     const cles = cleDoublon(l);
     if (cles.some((k) => vus.has(k))) { doublons++; continue; }
     cles.forEach((k) => vus.add(k));
-    await db.prospect.create({ data: {
+    const cree = await db.prospect.create({ select: { id: true }, data: {
       businessId: ctx.business.id, nom: l.nom, entreprise: l.entreprise, metier: l.metier, adresse: l.adresse, ville: l.ville, codePostal: l.code_postal,
       telephone: l.telephone, email: l.email, site: l.site, source: l.source || `import ${f.name}`, notes: l.notes,
     } });
+    nouveaux.push(cree.id);
     ajoutes++;
   }
+  // Localisation immédiate (tournées Postal) : BAN, puis Photon, puis Nominatim
+  const geo = nouveaux.length ? await geocoderProspects(nouveaux).catch(() => ({ ok: 0, echecs: [] as string[] })) : { ok: 0, echecs: [] as string[] };
   revalidatePath("/dashboard/prospection");
-  return { success: `${ajoutes} prospect(s) ajouté(s), ${doublons} doublon(s) ignoré(s)${erreurs.length ? `, ${erreurs.length} ligne(s) illisible(s)` : ""}.` };
+  return { success: `${ajoutes} prospect(s) ajouté(s), ${doublons} doublon(s) ignoré(s)${erreurs.length ? `, ${erreurs.length} ligne(s) illisible(s)` : ""}. ${geo.ok} localisé(s) sur la carte${geo.echecs.length ? `, ${geo.echecs.length} adresse(s) introuvable(s) (à corriger dans leur fiche)` : ""}.` };
 }
 
 /** Action groupee sur les lignes cochees : « courrier envoye » (note + contacte + relance J+14) ou changement de statut. */

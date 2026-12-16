@@ -77,3 +77,16 @@ describe("postal : texte du mot", () => {
     expect(t.rgpd).toContain("shw3d.pro/desinscription/j-1");
   });
 });
+
+import { lirePhoton, lireNominatim } from "@/lib/postal";
+describe("géocodeurs de secours", () => {
+  it("lit Photon et Nominatim", () => {
+    expect(lirePhoton({ features: [{ geometry: { coordinates: [2.45, 48.79] } }] })).toEqual({ lon: 2.45, lat: 48.79 });
+    expect(lireNominatim([{ lat: "48.79", lon: "2.45" }])).toEqual({ lat: 48.79, lon: 2.45 });
+    expect(lireNominatim([])).toBeNull();
+  });
+  it("passe à Photon quand la BAN ne trouve rien", async () => {
+    const f = (async (u: string) => ({ ok: true, json: async () => u.includes("data.gouv") ? { features: [] } : { features: [{ geometry: { coordinates: [2.4, 48.8] } }] } })) as unknown as typeof fetch;
+    expect(await geocoder("1 rue X 94000 Créteil", f)).toEqual({ lon: 2.4, lat: 48.8 });
+  });
+});
