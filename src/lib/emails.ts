@@ -1,14 +1,20 @@
 import { formatCents, formatDateTime } from "@/lib/utils";
 
-const layout = (title: string, body: string, footer = "") => `<!DOCTYPE html>
+/** Logo hébergé sur le site (PNG : Gmail et Outlook n'affichent pas le SVG). */
+const LOGO = "https://shw3d.pro/brand/email/logo.png";
+
+export const layout = (title: string, body: string, footer = "") => `<!DOCTYPE html>
 <html><body style="margin:0;padding:0;background:#f4f4f5;font-family:Segoe UI,Arial,sans-serif;color:#18181b;">
 <div style="max-width:560px;margin:24px auto;background:#ffffff;border-radius:8px;border:1px solid #e4e4e7;overflow:hidden;">
-  <div style="padding:20px 28px;border-bottom:1px solid #e4e4e7;">
+  <div style="padding:20px 28px 0 28px;">
+    <a href="https://shw3d.pro"><img src="${LOGO}" width="150" alt="SHW3D" style="display:block;border:0;height:auto;width:150px;"></a>
+  </div>
+  <div style="padding:14px 28px 18px 28px;border-bottom:1px solid #e4e4e7;">
     <strong style="font-size:16px;">${title}</strong>
   </div>
   <div style="padding:24px 28px;font-size:14px;line-height:1.6;">${body}</div>
   <div style="padding:16px 28px;border-top:1px solid #e4e4e7;font-size:12px;color:#71717a;">
-    ${footer || "SHW3D — Boutique officielle."}
+    ${footer || 'SHW3D — Boutique officielle · <a href="https://shw3d.pro" style="color:#71717a;">shw3d.pro</a>'}
   </div>
 </div></body></html>`;
 

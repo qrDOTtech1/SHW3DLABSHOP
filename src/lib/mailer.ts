@@ -1,3 +1,4 @@
+import { layout } from "@/lib/emails";
 import { Resend } from "resend";
 import { db } from "@/lib/db";
 
@@ -51,6 +52,8 @@ export async function sendEmail({ type, to, subject, html, businessId, bookingId
       console.log(`[mailer/dev] ${type} -> ${to}: ${subject}`);
     } else {
       const resend = new Resend(process.env.RESEND_API_KEY);
+      // Tout email part avec l'en-tête SHW3D (logo) : un fragment HTML est mis dans la mise en page commune.
+      if (!/<html[\s>]/i.test(html)) html = layout(subject, html);
       const { data, error } = await resend.emails.send({
         from: process.env.RESEND_FROM_EMAIL ?? "SHW3D <onboarding@resend.dev>",
         to,

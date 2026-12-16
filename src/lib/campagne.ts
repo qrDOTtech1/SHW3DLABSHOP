@@ -61,7 +61,7 @@ export async function envoyerCampagne(businessId: string, cle: string, f: { meti
     const lien = lienDesinscription(p.jeton);
     try {
       await transport.sendMail({
-        from: process.env.PROSPECTION_FROM!.trim(), to: p.email, subject: remplir(modele.objet, p), text: remplir(modele.corps, p),
+        from: process.env.PROSPECTION_FROM!.trim(), to: p.email, subject: remplir(modele.objet, p), text: remplir(modele.corps, p), html: htmlCampagne(remplir(modele.corps, p)),
         headers: { "List-Unsubscribe": `<${lien}/un-clic>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
       });
       await db.$transaction([
@@ -101,4 +101,12 @@ export async function sante(businessId: string) {
   const taux = (n: number) => (envois ? (n * 100) / envois : 0);
   const alerte = envois >= 20 && (taux(desinscrits) > 5 || taux(echecs) > 5);
   return { envois, desinscrits, echecs, tauxDesinscription: taux(desinscrits), tauxEchec: taux(echecs), alerte };
+}
+
+/** Version HTML d'un email de campagne : le texte tel quel (liens cliquables) + la signature SHW3D (logo). */
+export function htmlCampagne(texte: string): string {
+  const esc = texte.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, "<br>");
+  return `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#18181b;max-width:600px">${esc}`
+    + `<br><br><a href="https://shw3d.pro"><img src="https://shw3d.pro/brand/email/logo.png" width="150" alt="SHW3D" style="border:0;width:150px;height:auto"></a></div>`;
 }
