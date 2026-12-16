@@ -41,7 +41,7 @@ export default async function LienCourt({ params }: { params: Promise<{ code: st
   const offre = etatOffre(l);
   if (offre === "stock" || offre === "en_attente") {
     const lim = limiteReclamation(l).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
-    return <ReclamerForm code={code} limite={lim} />;
+    return <ReclamerForm code={code} limite={lim} destinataire={l.destinataire} logoSrc={l.destinataireLogoId ? `/r/${code}/image/destinataire` : null} />;
   }
   if (offre === "expiree") {
     return (

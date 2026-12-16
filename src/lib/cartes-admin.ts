@@ -55,7 +55,7 @@ export async function listeCartes(businessId: string, q = ""): Promise<LigneCart
     const offre = etatOffre(l);
     return {
       id: l.id, code: l.code, creeLe: l.createdAt,
-      produit: b?.service.name ?? (offre ? `Carte offerte${l.lot ? ` (${l.lot})` : ""}` : "—"),
+      produit: b?.service.name ?? (offre ? `Carte offerte${l.lot ? ` (${l.lot})` : ""}${l.destinataire ? ` pour ${l.destinataire}` : ""}` : "—"),
       destination: l.mode === "carte" ? "Carte de contact" : l.url,
       scans: l.clics, ios: nb(l.id, "ios"), android: nb(l.id, "android"), autre: nb(l.id, "autre"),
       scans30: nb(l.id, "ios") + nb(l.id, "android") + nb(l.id, "autre"),
@@ -64,4 +64,23 @@ export async function listeCartes(businessId: string, q = ""): Promise<LigneCart
       offre, lot: l.lot, suspendu: l.suspendu, statsCoupees: l.statsDesactivees,
     };
   });
+}
+
+const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];   // pas de SVG venu de l'extérieur
+
+/**
+ * Carte offerte envoyée à un prospect précis (courrier) : on note son entreprise et son logo public,
+ * affichés sur la page de réclamation (« Si vous êtes bien … »). À appeler à la création du lot courrier.
+ */
+export async function attribuerDestinataire(businessId: string, code: string,
+  d: { entreprise: string; logo?: { mime: string; data: Buffer } | null }): Promise<{ ok: true } | { error: string }> {
+  const l = await db.shortLink.findFirst({ where: { code, businessId, codeReclamation: { not: null }, customerId: null, bookingId: null } });
+  if (!l) return { error: "Carte offerte introuvable ou déjà réclamée." };
+  const entreprise = d.entreprise.trim().slice(0, 80);
+  let logoId: string | null = null;
+  if (d.logo && LOGO_TYPES.includes(d.logo.mime) && d.logo.data.length > 0 && d.logo.data.length <= 1_000_000) {
+    logoId = (await db.upload.create({ data: { mime: d.logo.mime, data: d.logo.data, nom: `logo-${code}` } })).id;
+  }
+  await db.shortLink.update({ where: { id: l.id }, data: { destinataire: entreprise || null, destinataireLogoId: logoId } });
+  return { ok: true };
 }

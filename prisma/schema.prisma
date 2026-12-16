@@ -661,6 +661,9 @@ model ShortLink {
   /// propriétaire d'une carte sans commande (carte offerte réclamée)
   customerId       String?   @map("customer_id")
   reclameeLe       DateTime? @map("reclamee_le")
+  /// carte offerte envoyée à un prospect précis (courrier) : son entreprise et son logo public (Upload), affichés sur la page de réclamation
+  destinataire     String?
+  destinataireLogoId String? @map("destinataire_logo_id")
   scans     ShortLinkScan[]
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

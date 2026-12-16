@@ -48,7 +48,7 @@ export async function reclamerCarte(_prev: unknown, fd: FormData): Promise<{ err
   // double réclamation simultanée : seule la première passe
   const r = await db.shortLink.updateMany({
     where: { id: l.id, customerId: null, bookingId: null },
-    data: { customerId: client.id, reclameeLe: new Date(), mode: "carte", profil: profilSchema.parse({ nom, email }),
+    data: { customerId: client.id, reclameeLe: new Date(), mode: "carte", profil: profilSchema.parse({ nom, email, entreprise: l.destinataire ?? "" }),   // le logo, c'est au titulaire de le mettre lui-même
       modifiableJusquau: new Date(Date.now() + MOIS_OFFERTS * 30.44 * 86400_000) },
   });
   if (r.count === 0) return { error: "Cette carte a déjà été personnalisée." };

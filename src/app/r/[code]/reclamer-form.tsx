@@ -3,13 +3,20 @@ import { useActionState } from "react";
 import { reclamerCarte } from "./actions";
 
 /** Page d'une carte offerte non encore personnalisée. */
-export function ReclamerForm({ code, limite }: { code: string; limite: string }) {
+export function ReclamerForm({ code, limite, destinataire, logoSrc }: { code: string; limite: string; destinataire?: string | null; logoSrc?: string | null }) {
   const [state, action, pending] = useActionState(reclamerCarte, null);
   const champ = "h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm outline-none focus:border-neutral-400";
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center bg-[#f4f3f0] px-6 py-10 text-[#1d1d1f]">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {logoSrc && <img src={logoSrc} alt="" className="mb-4 h-20 w-20 rounded-2xl bg-white object-contain p-1.5 shadow-sm" />}
       <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">SHW3D</p>
-      <h1 className="mt-1 text-2xl font-bold leading-tight">Cette carte vous est offerte : personnalisez-la</h1>
+      {destinataire ? (
+        <h1 className="mt-1 text-2xl font-bold leading-tight">Bonjour. Cette carte vous a été offerte par SHW3D.
+          <span className="mt-1 block text-lg font-semibold text-neutral-700">Si vous êtes bien {destinataire}, personnalisez-la en 2 minutes.</span></h1>
+      ) : (
+        <h1 className="mt-1 text-2xl font-bold leading-tight">Cette carte vous est offerte : personnalisez-la</h1>
+      )}
       <p className="mt-2 text-sm text-neutral-600">
         Elle deviendra votre carte de visite : vos clients l&apos;approchent de leur téléphone et votre fiche s&apos;ouvre
         (appeler, WhatsApp, avis Google, horaires…). Trois mois de modifications offerts.
