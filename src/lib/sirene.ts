@@ -41,7 +41,7 @@ export type ReponseSirene = { total_results?: number; total_pages?: number; resu
 
 export type ProspectSirene = {
   siret: string; entreprise: string; adresse: string; codePostal: string; ville: string;
-  lat: number; lon: number; metier: string; source: string; naf: string; ei: boolean; enseigne: boolean;
+  lat: number; lon: number; metier: string; source: string; naf: string; ei: boolean; enseigne: boolean; dateCreation?: string;
 };
 
 export function urlSirene(c: Point, rayonKm: number, naf: string, page: number): string {
@@ -70,6 +70,8 @@ const jour = (d: Date) => d.toISOString().slice(0, 10);
 /** Un résultat de l'API -> prospects (un par établissement actif localisé). */
 export function versProspectsSirene(r: ResultatSirene, o: { metier: string; date: Date }): ProspectSirene[] {
   const ei = r.complements?.est_entrepreneur_individuel === true || String(r.nature_juridique ?? "").startsWith("1");
+  const nj = String(r.nature_juridique ?? "");
+  if (nj.startsWith("92") || nj.startsWith("7") || nj.startsWith("8")) return [];   // associations, organismes publics : pas des commerces
   const out: ProspectSirene[] = [];
   for (const e of r.matching_etablissements ?? []) {
     if (e.etat_administratif !== "A" || !e.siret) continue;
@@ -78,14 +80,22 @@ export function versProspectsSirene(r: ResultatSirene, o: { metier: string; date
     const ens = (e.liste_enseignes ?? []).map((x) => x?.trim()).filter(Boolean) as string[];
     const nom = ens[0] ?? r.nom_complet ?? r.nom_raison_sociale ?? "";
     if (!nom.trim()) continue;
+    if (!ens.length && nomIllisible(nom)) continue;            // « SARL F.G. » : nom juridique sans enseigne, illisible sur un mot
+    const dateCreation = String((e as { date_creation?: string }).date_creation ?? "");
     const cp = (e.code_postal ?? "").trim(), ville = (e.libelle_commune ?? "").trim();
     out.push({
       siret: e.siret, entreprise: casseTitre(nom), adresse: rueSeule(e.adresse ?? "", cp, ville), codePostal: cp, ville: casseTitre(ville),
-      lat, lon, metier: o.metier, naf: e.activite_principale ?? "", ei, enseigne: ens.length > 0,
+      lat, lon, metier: o.metier, naf: e.activite_principale ?? "", ei, enseigne: ens.length > 0, dateCreation,
       source: `SIRENE (Licence Ouverte) - recherche-entreprises.api.gouv.fr - siret ${e.siret} - ${jour(o.date)}`,
     });
   }
   return out;
+}
+
+/** Nom juridique sans valeur pour un client : forme sociale suivie de quelques initiales (« SARL F.G. », « SAS ABC »). */
+export function nomIllisible(nom: string): boolean {
+  const m = /^(sarl|sas|sasu|eurl|sa|snc|sci|selarl)\b[\s.]*(.*)$/i.exec(nom.trim());
+  return Boolean(m && m[2].replace(/[^a-z0-9]/gi, "").length <= 4);
 }
 
 /** Adresse très probablement personnelle : entrepreneur individuel sans enseigne (tous métiers),
@@ -109,8 +119,10 @@ export function trierParDistance<T extends Point>(pts: T[], depart: Point): (T &
 export function selectionner(ps: ProspectSirene[], o: { depart: Point; clesExistantes: Set<string>; inclureEI: boolean }) {
   let deja = 0, exclusEI = 0;
   const vus = new Set<string>(), gardes: ProspectSirene[] = [];
-  for (const p of ps) {
-    const cles = clesSirene(p);
+  // Exploitants successifs d'une même boutique : à adresse et métier égaux, on garde celui avec enseigne, puis le plus récent.
+  const ordre = [...ps].sort((a, b) => Number(b.enseigne) - Number(a.enseigne) || (b.dateCreation ?? "").localeCompare(a.dateCreation ?? ""));
+  for (const p of ordre) {
+    const cles = [...clesSirene(p), `a:${p.metier}|${p.adresse.toLowerCase().replace(/\s+/g, " ").trim()}|${p.codePostal}`];
     if (cles.some((k) => vus.has(k))) continue;
     cles.forEach((k) => vus.add(k));
     if (cles.some((k) => o.clesExistantes.has(k))) { deja++; continue; }

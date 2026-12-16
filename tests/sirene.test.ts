@@ -27,7 +27,7 @@ describe("sirene : mapping", () => {
   });
   it("établissements fermés exclus", () => {
     expect(tous().some((p) => p.siret === "40226275209999")).toBe(false);
-    expect(tous()).toHaveLength(5);
+    expect(tous()).toHaveLength(4);   // « SARL F.G. » (sans enseigne) est écarté : nom illisible
   });
   it("helpers de texte", () => {
     expect(casseTitre("BOULANGERIE DE L'ÉGLISE")).toBe("Boulangerie de L'Église");
@@ -55,13 +55,13 @@ describe("sirene : doublons et distance", () => {
   it("déjà en base par siret ou par entreprise + ville", () => {
     const cles = new Set([...clesSirene({ siret: "81231013400067" }), ...clesSirene({ entreprise: "Kaiss Coiffure", ville: "Fontenay-sous-Bois" })]);
     const r = selectionner(tous(), { depart: DEPART, clesExistantes: cles, inclureEI: false });
-    expect(r.deja).toBe(2);
+    expect(r.deja).toBe(1);
     expect(r.gardes.map((p) => p.siret).sort()).toEqual(["40226275201799", "90000000200011"]);
   });
   it("doublon interne (même siret deux fois) compté une seule fois", () => {
     const ps = tous();
     const r = selectionner([...ps, ...ps], { depart: DEPART, clesExistantes: new Set(), inclureEI: true });
-    expect(r.gardes).toHaveLength(5);
+    expect(r.gardes).toHaveLength(4);
   });
   it("tri du plus proche au plus loin", () => {
     const r = selectionner(tous(), { depart: DEPART, clesExistantes: new Set(), inclureEI: true });
@@ -69,5 +69,23 @@ describe("sirene : doublons et distance", () => {
     const d = r.gardes.map((p) => p.distanceKm);
     expect([...d].sort((a, b) => a - b)).toEqual(d);
     expect(trierParDistance([{ lat: 49, lon: 2.48 }, { lat: 48.855, lon: 2.483 }], DEPART)[0].lat).toBe(48.855);
+  });
+});
+
+import { nomIllisible, selectionner as selectionner2 } from "@/lib/sirene";
+describe("qualité des résultats SIRENE", () => {
+  it("écarte les noms juridiques illisibles", () => {
+    expect(nomIllisible("SARL F.G.")).toBe(true);
+    expect(nomIllisible("SAS Les Délices du Val")).toBe(false);
+    expect(nomIllisible("Joy's Hair")).toBe(false);
+  });
+  it("une seule boutique par adresse et métier, celle avec enseigne d'abord", () => {
+    const base = { codePostal: "94120", ville: "Fontenay-sous-Bois", lat: 48.85, lon: 2.48, metier: "boulangerie", source: "s", naf: "10.71C", ei: false };
+    const ps = [
+      { ...base, siret: "1", entreprise: "Fournil", adresse: "122 avenue du Marechal Joffre", enseigne: false, dateCreation: "2010-01-01" },
+      { ...base, siret: "2", entreprise: "Maison Doree", adresse: "122 Avenue du Marechal Joffre", enseigne: true, dateCreation: "2020-01-01" },
+    ];
+    const r = selectionner2(ps, { depart: { lat: 48.85, lon: 2.48 }, clesExistantes: new Set(), inclureEI: false });
+    expect(r.gardes.map((g) => g.entreprise)).toEqual(["Maison Doree"]);
   });
 });
