@@ -4,7 +4,8 @@ import { appUrl } from "@/lib/stripe";
 import { etatOffre } from "@/lib/cartes-nfc";
 import { listeCartes, type LigneCarte } from "@/lib/cartes-admin";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
-import { EcrireNfc } from "./ecrire-nfc";
+import { AtelierNfc } from "./atelier-nfc";
+import { chargerCartesAtelier } from "@/lib/nfc-atelier-serveur";
 import { LotForm } from "./lot-form";
 
 export const dynamic = "force-dynamic";
@@ -12,28 +13,32 @@ export const dynamic = "force-dynamic";
 const pct = (n: number, t: number) => (t ? `${Math.round((n * 100) / t)} %` : "—");
 
 /** Admin : écrire les puces, cartes offertes, suivi et QR de toutes les cartes NFC / QR. */
-export default async function CartesPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function CartesPage({ searchParams }: { searchParams: Promise<{ q?: string; lot?: string }> }) {
   const ctx = await requireBusiness();
-  const q = ((await searchParams).q ?? "").trim().slice(0, 60);
-  const [cartes, offertes] = await Promise.all([
+  const sp = await searchParams;
+  const q = (sp.q ?? "").trim().slice(0, 60);
+  const lotNfc = sp.lot?.trim().slice(0, 120) || null;
+  const [cartes, offertes, atelier, tournees] = await Promise.all([
     listeCartes(ctx.business.id, q),
     db.shortLink.findMany({ where: { businessId: ctx.business.id, codeReclamation: { not: null } },
       select: { lot: true, codeReclamation: true, customerId: true, bookingId: true, premierScan: true, createdAt: true }, orderBy: { createdAt: "desc" } }),
+    chargerCartesAtelier(ctx.business.id),
+    db.lotCourrier.findMany({ where: { businessId: ctx.business.id }, select: { nom: true, lotCartes: true } }),
   ]);
+  const nomsLots = Object.fromEntries(tournees.map((t) => [t.lotCartes, t.nom]));
   const lots = [...new Set(offertes.map((o) => o.lot ?? "Sans lot"))].map((lot) => {
     const l = offertes.filter((o) => (o.lot ?? "Sans lot") === lot);
     const n = (e: string) => l.filter((o) => etatOffre(o) === e).length;
     return { lot, total: l.length, stock: n("stock"), attente: n("en_attente"), reclamees: n("reclamee"), expirees: n("expiree") };
   });
-  const aEcrire = cartes.filter((c) => !c.suspendu).map((c) => ({ code: c.code, libelle: `${c.code} · ${c.client ?? c.produit}` }));
 
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Cartes NFC / QR</h1>
 
       <Card>
-        <CardHeader><CardTitle>Écrire une puce (téléphone Android)</CardTitle></CardHeader>
-        <CardContent><EcrireNfc cartes={aEcrire} base={appUrl("")} /></CardContent>
+        <CardHeader><CardTitle>Atelier NFC</CardTitle></CardHeader>
+        <CardContent><AtelierNfc cartes={atelier} base={appUrl("")} lotInitial={lotNfc} nomsLots={nomsLots} /></CardContent>
       </Card>
 
       <Card>

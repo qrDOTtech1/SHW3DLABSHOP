@@ -675,6 +675,10 @@ model ShortLink {
   /// carte offerte envoyée à un prospect précis (courrier) : son entreprise et son logo public (Upload), affichés sur la page de réclamation
   destinataire     String?
   destinataireLogoId String? @map("destinataire_logo_id")
+  /// Atelier NFC : puce écrite (date + prénom de qui l'a écrite), puis relue et confirmée identique
+  puceEcriteLe     DateTime? @map("puce_ecrite_le")
+  puceEcritePar    String?   @map("puce_ecrite_par")
+  puceVerifieeLe   DateTime? @map("puce_verifiee_le")
   scans     ShortLinkScan[]
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

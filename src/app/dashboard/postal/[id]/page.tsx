@@ -54,6 +54,7 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link href={`/dashboard/cartes?lot=${encodeURIComponent(lot.lotCartes)}`}><Button size="sm" variant="outline">Écrire les puces de cette tournée</Button></Link>
           <Link href={`/dashboard/postal/nouveau?dupliquer=${lot.id}`}><Button size="sm" variant="outline">Dupliquer la tournée</Button></Link>
           {!fige && <>
             <form action={marquerImprime}><input type="hidden" name="id" value={lot.id} /><Button size="sm" variant="outline">Marquer imprimé</Button></form>
