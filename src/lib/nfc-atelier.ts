@@ -113,7 +113,7 @@ export function progression(cartes: Pick<CarteAtelier, "puceEcriteLe" | "puceVer
   const faites = actives.filter((c) => statutPuce(c) !== "a-ecrire").length;
   const verifiees = actives.filter((c) => statutPuce(c) === "verifiee").length;
   return { faites, verifiees, total: actives.length, restantes: actives.length - faites,
-    texte: `${faites} / ${actives.length} puce${actives.length > 1 ? "s" : ""} écrite${faites > 1 ? "s" : ""}` };
+    texte: `${faites} / ${actives.length} puce${actives.length > 1 ? "s" : ""} écrite${actives.length > 1 ? "s" : ""}` };
 }
 
 /** Lots de l'atelier : clé d'URL ?lot=… */
