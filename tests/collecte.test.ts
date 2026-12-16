@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { changements, choisirEmail, codePostalFrancais, domaine, extraireEmails, lireTags, regleDue, requeteRayon, requeteVille, robotsInterdit, versProspect } from "@/lib/collecte";
+import { avancerCycle, changements, choisirEmail, choisirRegleDue, codePostalFrancais, domaine, etapesCycle, extraireEmails, lireTags, prochainRun, regleDue, requeteRayon, requeteVille, robotsInterdit, versProspect } from "@/lib/collecte";
 import { cleDoublon } from "@/lib/prospection";
 
 const DATE = new Date("2026-12-17T10:00:00Z");
@@ -88,5 +88,55 @@ describe("collecte : dédoublonnage et échéances", () => {
     expect(regleDue({ active: true, frequence: "quotidienne", dernierRun: h(24) }, DATE)).toBe(true);
     expect(regleDue({ active: true, frequence: "hebdomadaire", dernierRun: h(100) }, DATE)).toBe(false);
     expect(regleDue({ active: true, frequence: "hebdomadaire", dernierRun: h(168) }, DATE)).toBe(true);
+  });
+});
+
+describe("collecte : cycle reprenable (une ville par passage)", () => {
+  const D = new Date("2026-12-16T12:00:00Z");
+  const h = (n: number) => new Date(D.getTime() - n * 3600_000);
+  const base = { active: true, frequence: "hebdomadaire", dernierRun: h(1), prochaineVille: 0 };
+
+  it("une règle en cours de cycle est due même si sa fréquence n'est pas écoulée", () => {
+    expect(regleDue(base, D)).toBe(false);
+    expect(regleDue({ ...base, prochaineVille: 3 }, D)).toBe(true);
+    expect(regleDue({ ...base, prochaineVille: 3, active: false }, D)).toBe(false);
+    expect(prochainRun({ ...base, prochaineVille: 2 })!.getTime()).toBeLessThanOrEqual(Date.now());
+  });
+
+  it("choisit d'abord les cycles en cours, puis la plus en retard", () => {
+    const a = { ...base, nom: "a", dernierRun: h(500) };
+    const b = { ...base, nom: "b", dernierRun: null };
+    const c = { ...base, nom: "c", prochaineVille: 4 };
+    expect(choisirRegleDue([a, b, c], D)?.nom).toBe("c");
+    expect(choisirRegleDue([a, b], D)?.nom).toBe("b");
+    expect(choisirRegleDue([a], D)?.nom).toBe("a");
+    expect(choisirRegleDue([base], D)).toBeNull();
+  });
+
+  it("étapes : une par ville, une seule pour un rayon", () => {
+    expect(etapesCycle({ zoneType: "villes", villes: "Nice\n\nAntibes\n" })).toEqual(["Nice", "Antibes"]);
+    expect(etapesCycle({ zoneType: "rayon", villes: "Nice" })).toEqual([""]);
+  });
+
+  it("avance d'une ville, archive en fin de cycle complet", () => {
+    let e = { prochaineVille: 0, essaisVille: 0, echecsCycle: 0 };
+    let r = avancerCycle(e, 3, true);
+    expect(r).toMatchObject({ prochaineVille: 1, finCycle: false, archiver: false });
+    r = avancerCycle(r, 3, true);
+    r = avancerCycle(r, 3, true);
+    expect(r).toMatchObject({ prochaineVille: 0, essaisVille: 0, echecsCycle: 0, finCycle: true, archiver: true });
+    e = { prochaineVille: 0, essaisVille: 0, echecsCycle: 0 };
+    expect(avancerCycle(e, 1, true)).toMatchObject({ finCycle: true, archiver: true });
+  });
+
+  it("une ville en échec est retentée 3 fois puis sautée ; pas d'archivage dans ce cycle", () => {
+    let r = avancerCycle({ prochaineVille: 1, essaisVille: 0, echecsCycle: 0 }, 3, false);
+    expect(r).toMatchObject({ prochaineVille: 1, essaisVille: 1, sautee: false });
+    r = avancerCycle(r, 3, false);
+    expect(r).toMatchObject({ prochaineVille: 1, essaisVille: 2 });
+    r = avancerCycle(r, 3, false);
+    expect(r).toMatchObject({ prochaineVille: 2, essaisVille: 0, echecsCycle: 1, sautee: true });
+    r = avancerCycle(r, 3, true);
+    expect(r).toMatchObject({ prochaineVille: 0, finCycle: true, archiver: false, echecsCycle: 0 });
   });
 });

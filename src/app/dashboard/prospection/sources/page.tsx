@@ -68,7 +68,12 @@ export default async function Sources({ searchParams }: { searchParams: Promise<
                     </div>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    {r.dernierRun ? `Dernière collecte : ${dateHeure(r.dernierRun)}` : "Jamais lancée"}
+                    {r.zoneType !== "rayon" && villes.length > 1 && (
+                      <>{r.prochaineVille > 0 || r.essaisVille > 0
+                        ? <b>Cycle en cours : ville {Math.min(r.prochaineVille, villes.length - 1) + 1}/{villes.length} ({villes[Math.min(r.prochaineVille, villes.length - 1)]}){r.essaisVille > 0 ? `, ${r.essaisVille} essai(s) en échec` : ""}{r.echecsCycle > 0 ? `, ${r.echecsCycle} ville(s) sautée(s)` : ""}</b>
+                        : `Une ville par passage horaire (${villes.length} passages par cycle)`}{" · "}</>
+                    )}
+                    {r.dernierRun ? `Dernier cycle complet : ${dateHeure(r.dernierRun)}` : "Jamais lancée"}
                     {prochain ? ` · prochaine : ${prochain <= new Date() ? "au prochain passage horaire" : `vers le ${dateHeure(prochain)}`}` : ""}
                   </p>
                   {r.derniereErreur && <p className="text-xs text-destructive">Dernière erreur : {r.derniereErreur}</p>}
@@ -86,11 +91,12 @@ export default async function Sources({ searchParams }: { searchParams: Promise<
                       {histo.length === 0 && <p className="p-3 text-xs text-muted-foreground">Aucune collecte pour l&apos;instant.</p>}
                       {histo.length > 0 && (
                         <table className="w-full text-xs">
-                          <thead className="text-muted-foreground"><tr className="text-left"><th className="p-2">Début</th><th>Durée</th><th>Ajouts</th><th>Mises à jour</th><th>Archivés</th><th>Emails</th><th>Erreur</th></tr></thead>
+                          <thead className="text-muted-foreground"><tr className="text-left"><th className="p-2">Début</th><th>Ville</th><th>Durée</th><th>Ajouts</th><th>Mises à jour</th><th>Archivés</th><th>Emails</th><th>Erreur</th></tr></thead>
                           <tbody className="divide-y">
                             {histo.map((h) => (
                               <tr key={h.id}>
                                 <td className="p-2">{dateHeure(h.debut)}</td>
+                                <td>{h.ville ?? "toutes (ancien format)"}</td>
                                 <td>{h.fin ? `${Math.max(1, Math.round((h.fin.getTime() - h.debut.getTime()) / 1000))} s` : "en cours"}</td>
                                 <td>{h.ajouts}</td><td>{h.majs}</td><td>{h.archives}</td><td>{h.emails}</td>
                                 <td className="max-w-[220px] truncate text-destructive" title={h.erreur ?? ""}>{h.erreur ?? ""}</td>
@@ -122,7 +128,7 @@ export default async function Sources({ searchParams }: { searchParams: Promise<
               <p>Prospection entre professionnels : seules des données d&apos;entreprise sont collectées (nom commercial, adresse, téléphone, email et site publiés), jamais de nom de personne.</p>
               <p>Les emails ne sont cherchés que sur le site de l&apos;entreprise, si son fichier robots.txt l&apos;autorise.</p>
               <p>Opposition respectée : un prospect « Ne plus contacter » n&apos;est jamais réimporté ni mis à jour pour être recontacté. Les prospects disparus d&apos;OSM sont archivés, jamais supprimés.</p>
-              <p>Chaque passage horaire lance au plus une règle due.</p>
+              <p>Chaque passage horaire traite une seule ville d&apos;une règle due (les cycles en cours d&apos;abord) ; une ville en échec est retentée jusqu&apos;à 3 fois puis sautée. L&apos;archivage n&apos;a lieu qu&apos;après un cycle complet sans ville sautée.</p>
             </CardContent>
           </Card>
         </div>

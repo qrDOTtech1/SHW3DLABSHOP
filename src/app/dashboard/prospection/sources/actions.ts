@@ -63,7 +63,8 @@ export async function lancerMaintenant(_prev: EtatLancer, fd: FormData): Promise
   const res = await lancerRegle(r);
   revalidatePath(CHEMIN);
   revalidatePath("/dashboard/prospection");
-  const bilan = `${res.ajouts} ajouté(s), ${res.majs} mis à jour, ${res.archives} archivé(s), ${res.emails} email(s) trouvé(s).`;
+  const etape = res.nbEtapes > 1 ? `${res.ville || "Zone"} (ville ${res.etape}/${res.nbEtapes}${res.finCycle ? ", cycle terminé" : ""}) : ` : "";
+  const bilan = `${etape}${res.ajouts} ajouté(s), ${res.majs} mis à jour, ${res.archives} archivé(s), ${res.emails} email(s) trouvé(s).`;
   return res.erreur ? { error: `${bilan} Erreur : ${res.erreur}` } : { success: bilan };
 }
 

@@ -8,7 +8,7 @@ export const OVERPASS = [
 ];
 export const USER_AGENT = "SHW3D-collecte/1.0 (+https://shw3d.pro)";
 export const RAYON_MAX_KM = 30;
-export const MAX_SITES_PAR_RUN = 30;
+export const MAX_SITES_PAR_RUN = 10;   // par passage (une ville) : le reste est repris par la recherche d'emails du cron
 
 export const FREQUENCES = { quotidienne: { nom: "Quotidienne", ms: 24 * 3600_000 }, hebdomadaire: { nom: "Hebdomadaire", ms: 7 * 24 * 3600_000 }, mensuelle: { nom: "Mensuelle", ms: 30 * 24 * 3600_000 } } as const;
 export type Frequence = keyof typeof FREQUENCES;
@@ -95,17 +95,50 @@ export function versProspect(e: ElementOsm, o: { metier: string; ville: string; 
 export const codePostalFrancais = (cp: string) => /^(0[1-9]|[1-8]\d|9[0-8])\d{3}$/.test(cp.trim());
 
 /** Une règle est due si active et jamais lancée ou lancée il y a plus que sa fréquence. */
-export function regleDue(r: { active: boolean; frequence: string; dernierRun: Date | null }, maintenant: Date): boolean {
+/** Une règle est due si un cycle est en cours (prochaineVille > 0) ou si sa fréquence est écoulée depuis la fin du dernier cycle. */
+export function regleDue(r: { active: boolean; frequence: string; dernierRun: Date | null; prochaineVille?: number }, maintenant: Date): boolean {
   if (!r.active) return false;
+  if ((r.prochaineVille ?? 0) > 0) return true;
   if (!r.dernierRun) return true;
   const ms = estFrequence(r.frequence) ? FREQUENCES[r.frequence].ms : FREQUENCES.hebdomadaire.ms;
   return maintenant.getTime() - r.dernierRun.getTime() >= ms;
 }
 
-export function prochainRun(r: { active: boolean; frequence: string; dernierRun: Date | null }): Date | null {
+export function prochainRun(r: { active: boolean; frequence: string; dernierRun: Date | null; prochaineVille?: number }): Date | null {
   if (!r.active) return null;
-  if (!r.dernierRun) return new Date();
+  if (!r.dernierRun || (r.prochaineVille ?? 0) > 0) return new Date();
   return new Date(r.dernierRun.getTime() + (estFrequence(r.frequence) ? FREQUENCES[r.frequence].ms : FREQUENCES.hebdomadaire.ms));
+}
+
+/** Choix de la règle à traiter : les cycles en cours d'abord, puis la plus en retard (jamais lancée en tête). */
+export function choisirRegleDue<T extends { active: boolean; frequence: string; dernierRun: Date | null; prochaineVille: number }>(regles: T[], maintenant: Date): T | null {
+  const dues = regles.filter((r) => regleDue(r, maintenant));
+  dues.sort((a, b) => (b.prochaineVille > 0 ? 1 : 0) - (a.prochaineVille > 0 ? 1 : 0) || (a.dernierRun?.getTime() ?? -Infinity) - (b.dernierRun?.getTime() ?? -Infinity));
+  return dues[0] ?? null;
+}
+
+/** Étapes d'un cycle : une par ville, ou une seule pour une zone « rayon ». */
+export function etapesCycle(r: { zoneType: string; villes: string }): string[] {
+  return r.zoneType === "rayon" ? [""] : lignes(r.villes);
+}
+
+export const ESSAIS_MAX_VILLE = 3;
+
+export type EtatCycle = { prochaineVille: number; essaisVille: number; echecsCycle: number };
+
+/**
+ * État après le traitement d'une étape. Une étape en échec est retentée au passage suivant, jusqu'à ESSAIS_MAX_VILLE essais,
+ * puis sautée (comptée dans echecsCycle). finCycle = dernière étape passée : dernierRun = maintenant, on repart de 0 ;
+ * archiver seulement si aucune étape du cycle n'a été sautée.
+ */
+export function avancerCycle(etat: EtatCycle, nbEtapes: number, ok: boolean): EtatCycle & { finCycle: boolean; archiver: boolean; sautee: boolean } {
+  const essais = ok ? 0 : etat.essaisVille + 1;
+  if (!ok && essais < ESSAIS_MAX_VILLE) return { ...etat, essaisVille: essais, finCycle: false, archiver: false, sautee: false };
+  const sautee = !ok;
+  const echecs = etat.echecsCycle + (sautee ? 1 : 0);
+  const suivante = etat.prochaineVille + 1;
+  if (suivante >= nbEtapes) return { prochaineVille: 0, essaisVille: 0, echecsCycle: 0, finCycle: true, archiver: echecs === 0, sautee };
+  return { prochaineVille: suivante, essaisVille: 0, echecsCycle: echecs, finCycle: false, archiver: false, sautee };
 }
 
 /** Champs qu'OSM peut mettre à jour sur un prospect existant : seulement si OSM a une valeur non vide et différente. */

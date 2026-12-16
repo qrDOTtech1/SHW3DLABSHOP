@@ -899,6 +899,10 @@ model RegleCollecte {
   enrichirEmails Boolean   @default(true) @map("enrichir_emails")
   dernierRun     DateTime? @map("dernier_run")
   derniereErreur String?   @map("derniere_erreur")
+  prochaineVille Int       @default(0) @map("prochaine_ville")   // index de l'étape suivante du cycle (0 = pas de cycle en cours)
+  cycleDebut     DateTime? @map("cycle_debut")                    // début du cycle en cours (référence d'archivage)
+  essaisVille    Int       @default(0) @map("essais_ville")      // échecs successifs sur l'étape courante
+  echecsCycle    Int       @default(0) @map("echecs_cycle")      // étapes sautées dans le cycle (archivage interdit si > 0)
   creeLe         DateTime  @default(now()) @map("cree_le")
   prospects      Prospect[]
   runs           RunCollecte[]
@@ -918,6 +922,7 @@ model RunCollecte {
   archives Int           @default(0)
   emails   Int           @default(0)
   erreur   String?
+  ville    String?                                  // étape traitée (null = ancien run complet ou zone rayon)
 
   @@index([regleId, debut])
   @@map("runs_collecte")
