@@ -9,13 +9,18 @@ const LIGNES: [string, string, string][] = [
   ["Fabrication", "En série, souvent loin d'ici", "À la commande, en France, vérifiée et photographiée avant l'envoi"],
   ["Liens", "Une puce, un lien", "Bi Tag : deux puces, un lien par face"],
   ["Ce qui s'ouvre", "Une redirection", "Une page de contact à votre nom, avec « Ajouter aux contacts »"],
+  ["Modifications", "Selon le fournisseur, souvent par abonnement", "Offertes trois mois (six avec le Pack Artisan), puis 2,90 € par mois si vous voulez continuer ; sinon la carte reste valide avec ses dernières informations"],
+  ["Compatibilité", "Selon le fournisseur", "iPhone XS (2018) et plus récents sans application à installer, et les Android équipés du NFC"],
+  ["En cas de défaut", "Selon le fournisseur", "Satisfait ou refait : une photo, on refait ou on rembourse"],
+  ["Qui est derrière", "Selon le fournisseur", "Deux ateliers en France, Steven dans le Val-de-Marne et Hugo à Vannes, joignables par email"],
 ];
 
 /** Comparatif complet carte PVC / SHW3D. */
-export function Comparatif() {
+export function Comparatif({ titre = "h1" }: { titre?: "h1" | "h2" } = {}) {
+  const Titre = titre;
   return (
       <div>
-        <h1 className="text-center text-2xl font-black tracking-tight">Pas une carte PVC de plus</h1>
+        <Titre className="text-center text-2xl font-black tracking-tight">Pas une carte PVC de plus</Titre>
         <p className="mx-auto mt-2 max-w-2xl text-center text-muted-foreground">
           La plupart des cartes NFC se ressemblent : un rectangle de plastique imprimé. Les nôtres sont des objets, fabriqués pour vous.
         </p>

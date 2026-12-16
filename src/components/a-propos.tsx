@@ -10,10 +10,22 @@ const PARAGRAPHES = [
 ] as const;
 const SIGNATURE = ["À bientôt,", "Steven — SHW3D, Val-de-Marne", "avec Hugo — SHW3D, Vannes"] as const;
 
-export function APropos() {
+export function APropos({ titre = "h2", photos = false }: { titre?: "h1" | "h2"; photos?: boolean } = {}) {
+  const Titre = titre;
   return (
     <section id="a-propos" className="mt-16 scroll-mt-24">
-      <h2 className="text-3xl font-black tracking-tight">À propos</h2>
+      <Titre className="text-3xl font-black tracking-tight">À propos</Titre>
+      {photos && (
+        <div className="mt-6 flex flex-wrap gap-6">
+          {([["steven", "Steven", "Atelier du Val-de-Marne"], ["hugo", "Hugo", "Atelier de Vannes"]] as const).map(([f, nom, lieu]) => (
+            <figure key={f} className="text-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/equipe/${f}.jpg`} alt={`${nom}, SHW3D, ${lieu.toLowerCase()}`} width={160} height={160} className="h-40 w-40 rounded-full border-4 border-muted object-cover" />
+              <figcaption className="mt-2 text-sm"><span className="font-semibold">{nom}</span><span className="block text-muted-foreground">{lieu}</span></figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
       <div className="mt-6 max-w-3xl space-y-5 text-[17px] leading-relaxed text-muted-foreground">
         {PARAGRAPHES.map((p, i) => <p key={i}>{p}</p>)}
         <p className="font-semibold text-foreground">{SIGNATURE.map((l, i) => <span key={i} className="block">{l}</span>)}</p>
