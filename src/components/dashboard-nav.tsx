@@ -15,6 +15,7 @@ const items = [
   ["/dashboard/prospection", "Prospection"],
   ["/dashboard/postal", "Postal"],
   ["/dashboard/emails", "Emails"],
+  ["/dashboard/posts", "Posts Google"],
   ["/dashboard/parrainages", "Parrainages"],
   ["/dashboard/settings", "Réglages"],
 ] as const;

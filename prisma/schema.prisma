@@ -65,6 +65,7 @@ enum EmailType {
   carte_recontact
   carte_fin_essai
   carte_config_demande
+  post_google
 }
 
 enum PhotoKind {
@@ -161,6 +162,7 @@ model Business {
   postalReglages PostalReglages?
   modelesEmail ModeleEmail[]
   courriels  Courriel[]
+  postsGoogle PostGoogle[]
 }
 
 model BusinessPhoto {
@@ -944,4 +946,25 @@ model Courriel {
   @@index([businessId, recuLe])
   @@index([businessId, threadKey])
   @@map("courriels")
+}
+
+/// Post Google Business Profile programmé, publié par le cron horaire via Buffer (repli : email au propriétaire).
+model PostGoogle {
+  id         String    @id @default(uuid())
+  businessId String    @map("business_id")
+  business   Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  fiche      String                                  // idf | vannes | les_deux
+  texte      String
+  lienCta    String?   @map("lien_cta")
+  imageUrl   String?   @map("image_url")
+  publierLe  DateTime  @map("publier_le")
+  statut     String    @default("programme")         // programme | envoi | publie | echec | annule
+  bufferIds  Json?     @map("buffer_ids")
+  erreur     String?
+  publieLe   DateTime? @map("publie_le")
+  creeLe     DateTime  @default(now()) @map("cree_le")
+
+  @@index([statut, publierLe])
+  @@index([businessId])
+  @@map("posts_google")
 }

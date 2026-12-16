@@ -5,9 +5,11 @@ import { reviewRequestEmail, rebookingEmail } from "@/lib/emails";
 import { appUrl } from "@/lib/stripe";
 import { rappelsFinEssai } from "@/lib/abonnement-stripe";
 import { envoyerSuivis, validerParrainages } from "@/lib/parrainage";
-import { collecteCron } from "@/lib/collecte-serveur";
+import { collecteCron, emailDuSite } from "@/lib/collecte-serveur";
+import { campagneAuto } from "@/lib/campagne";
 import { geocoderProspects } from "@/lib/postal-serveur";
 import { recupererEnAttente } from "@/lib/courriels-serveur";
+import { publierPostsDus } from "@/lib/posts-google-serveur";
 
 export const dynamic = "force-dynamic";
 
@@ -112,12 +114,25 @@ export async function GET(request: Request) {
   // ── Prospection : une seule règle de collecte OpenStreetMap due par passage (passage court)
   const aLocaliser = await db.prospect.findMany({ where: { lat: null, geoEchec: false, archive: false, adresse: { not: "" } }, select: { id: true }, take: 100 });
   const localises = aLocaliser.length ? (await geocoderProspects(aLocaliser.map((p) => p.id)).catch(() => ({ ok: 0 }))).ok : 0;
+  // Emails : recherche sur le site des prospects qui n'en ont pas (15 par passage, une seule tentative chacun)
+  const sansEmail = await db.prospect.findMany({ where: { email: "", site: { not: "" }, archive: false, statut: { not: "stop" },
+    actions: { none: { type: "recherche_email" } } }, select: { id: true, site: true }, take: 15 });
+  let emailsTrouves = 0;
+  for (const p of sansEmail) {
+    const r = await emailDuSite(p.site).catch(() => null);
+    if (r) { await db.prospect.update({ where: { id: p.id }, data: { email: r.email } }); emailsTrouves++; }
+    await db.prospectAction.create({ data: { prospectId: p.id, type: "recherche_email", resume: r ? `Email trouvé sur ${r.page}` : "Aucun email trouvé sur le site" } });
+  }
+  const campagne = await campagneAuto(now).catch((e) => { console.error("[cron] campagne", e); return null; });
   const collecte = await collecteCron(now).catch((e) => { console.error("[cron] collecte", e); return null; });
 
   // ── Emails reçus dont le contenu n'a pas pu être récupéré (50 max par passage)
   const emailsRecuperes = await recupererEnAttente().catch((e) => { console.error("[cron] emails", e); return 0; });
 
+  // ── Posts Google Business dus (4 max par passage, via Buffer ; repli par email)
+  const postsGoogle = await publierPostsDus(now).catch((e) => { console.error("[cron] posts google", e); return null; });
+
   return NextResponse.json({
-    ok: true, expired: stale.length, reviews, rebookings, rappelsCartes, parrainages, suivis, collecte, emailsRecuperes, localises,
+    ok: true, postsGoogle, expired: stale.length, reviews, rebookings, rappelsCartes, parrainages, suivis, collecte, emailsRecuperes, localises, emailsTrouves, campagne,
   });
 }

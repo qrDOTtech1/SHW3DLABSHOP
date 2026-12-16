@@ -11,8 +11,37 @@ import { SITE } from "@/lib/seo";
 export const LIMITE_JOUR = Math.max(1, Number(process.env.PROSPECTION_LIMITE_JOUR) || 20);
 export const BALISES = ["entreprise", "nom", "ville", "metier", "lien_desinscription", "lien_offre", "lien_demo", "lien_bitag", "lien_presentoir", "lien_pro"] as const;
 
+/** Envoi possible : boîte SMTP dédiée si elle est réglée, sinon Resend (décision de Steven du 16/12/2026). */
 export function smtpPret() {
-  return Boolean(process.env.PROSPECTION_SMTP_URL?.trim() && process.env.PROSPECTION_FROM?.trim());
+  return Boolean((process.env.PROSPECTION_SMTP_URL?.trim() && process.env.PROSPECTION_FROM?.trim()) || process.env.RESEND_API_KEY?.trim());
+}
+
+const EXPEDITEUR = () => process.env.PROSPECTION_FROM?.trim() || "Steven - SHW3D <steven@shw3d.pro>";
+
+type Message = { to: string; subject: string; text: string; html: string; headers: Record<string, string> };
+
+/** Un envoi : SMTP dédié si réglé, sinon API Resend (même domaine shw3d.pro, déjà vérifié). */
+async function expedier(m: Message) {
+  const smtp = process.env.PROSPECTION_SMTP_URL?.trim();
+  if (smtp && process.env.PROSPECTION_FROM?.trim()) {
+    await nodemailer.createTransport(smtp).sendMail({ from: EXPEDITEUR(), ...m });
+    return;
+  }
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST", signal: AbortSignal.timeout(15_000),
+    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: EXPEDITEUR(), to: [m.to], subject: m.subject, text: m.text, html: m.html, headers: m.headers }),
+  });
+  if (!r.ok) throw new Error(`Resend ${r.status} : ${(await r.text()).slice(0, 200)}`);
+}
+
+/** Modèle d'email selon le métier du prospect (coiffeur, garage, resto, sinon artisan). */
+export function cleModele(metier: string): string {
+  const m = metier.toLowerCase();
+  if (/coiff|barb/.test(m)) return "coiffeur";
+  if (/garage|m[ée]cani|auto|pneu/.test(m)) return "garage";
+  if (/resto|restaur|traiteur|caf[ée]|bar\b/.test(m)) return "resto";
+  return "artisan";
 }
 
 export function lienDesinscription(jeton: string) {
@@ -25,7 +54,7 @@ export function remplir(texte: string, p: { entreprise: string; nom: string; vil
     entreprise: p.entreprise || p.nom, nom: p.nom, ville: p.ville, metier: p.metier,
     lien_desinscription: lienDesinscription(p.jeton), lien_offre: `${SITE}/produits/offre-lancement-artisan${p.ville ? `?ville=${encodeURIComponent(p.ville)}` : ""}`, lien_demo: `${SITE}/demo`,
     lien_bitag: `${SITE}/produits/carte-bi-tag`, lien_presentoir: `${SITE}/produits/presentoir-avis`,
-    lien_pro: `${SITE}/pro/${({ coiffure: "coiffeur", coiffeur: "coiffeur", garage: "garage", mecanique: "garage", restaurant: "resto", resto: "resto" } as Record<string, string>)[p.metier.toLowerCase()] ?? "artisan"}${p.ville ? `?ville=${encodeURIComponent(p.ville)}` : ""}`,
+    lien_pro: `${SITE}/pro/${cleModele(p.metier)}${p.ville ? `?ville=${encodeURIComponent(p.ville)}` : ""}`,
   };
   return texte.replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => (k in v ? v[k] : m)).replace(/ ,/g, ",").replace(/[ \t]+\n/g, "\n");
 }
@@ -47,7 +76,7 @@ export function eligibles(businessId: string, f: { metier?: string; ville?: stri
 
 /** Envoie la campagne (dans la limite du jour) ; chaque envoi est note dans l'historique du prospect. */
 export async function envoyerCampagne(businessId: string, cle: string, f: { metier?: string; ville?: string }, demande: number) {
-  if (!smtpPret()) return { error: "Boîte d'envoi non configurée (PROSPECTION_SMTP_URL et PROSPECTION_FROM)." };
+  if (!smtpPret()) return { error: "Aucun moyen d'envoi (ni boîte SMTP, ni Resend)." };
   const modele = await db.modeleEmail.findUnique({ where: { businessId_cle: { businessId, cle } } });
   if (!modele) return { error: "Modèle introuvable." };
   if (!modele.corps.includes("{{lien_desinscription}}")) return { error: "Le modèle doit contenir {{lien_desinscription}}." };
@@ -55,28 +84,53 @@ export async function envoyerCampagne(businessId: string, cle: string, f: { meti
   if (reste <= 0) return { error: `Limite de ${LIMITE_JOUR} envois atteinte aujourd'hui : reprenez demain.` };
   const cibles = await eligibles(businessId, f, Math.min(reste, Math.max(1, demande)));
   if (!cibles.length) return { error: "Aucun prospect à contacter avec ce filtre (statut « À contacter », email renseigné, jamais écrit)." };
-  const transport = nodemailer.createTransport(process.env.PROSPECTION_SMTP_URL!.trim());
   let ok = 0; const echecs: string[] = [];
   for (const p of cibles) {
-    const lien = lienDesinscription(p.jeton);
-    try {
-      await transport.sendMail({
-        from: process.env.PROSPECTION_FROM!.trim(), to: p.email, subject: remplir(modele.objet, p), text: remplir(modele.corps, p), html: htmlCampagne(remplir(modele.corps, p)),
-        headers: { "List-Unsubscribe": `<${lien}/un-clic>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
-      });
-      await db.$transaction([
-        db.prospect.update({ where: { id: p.id }, data: { statut: "contacte", envois: { increment: 1 }, dernierEnvoi: new Date(),
-          prochaineAction: new Date(Date.now() + 5 * 86400_000) } }),
-        db.prospectAction.create({ data: { prospectId: p.id, type: "email_campagne", resume: `Campagne « ${cle} » : ${remplir(modele.objet, p)}` } }),
-      ]);
-      ok++;
-      await new Promise((r) => setTimeout(r, 1500));            // pas de rafale : un envoi toutes les 1,5 s
-    } catch (e) {
-      echecs.push(`${p.entreprise || p.email} : ${(e as Error).message.slice(0, 80)}`);
-      await db.prospectAction.create({ data: { prospectId: p.id, type: "echec_envoi", resume: (e as Error).message.slice(0, 300) } }).catch(() => null);
-    }
+    const r = await envoyerA(p, modele, cle);
+    if (r === true) ok++; else echecs.push(r);
   }
   return { success: `${ok} email(s) envoyé(s)${echecs.length ? `, ${echecs.length} échec(s) : ${echecs.slice(0, 3).join(" ; ")}` : ""}.` };
+}
+
+type Cible = Awaited<ReturnType<typeof eligibles>>[number];
+
+async function envoyerA(p: Cible, modele: { objet: string; corps: string }, cle: string): Promise<true | string> {
+  const lien = lienDesinscription(p.jeton);
+  try {
+    await expedier({ to: p.email, subject: remplir(modele.objet, p), text: remplir(modele.corps, p), html: htmlCampagne(remplir(modele.corps, p)),
+      headers: { "List-Unsubscribe": `<${lien}/un-clic>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } });
+    await db.$transaction([
+      db.prospect.update({ where: { id: p.id }, data: { statut: "contacte", envois: { increment: 1 }, dernierEnvoi: new Date(),
+        prochaineAction: new Date(Date.now() + 5 * 86400_000) } }),
+      db.prospectAction.create({ data: { prospectId: p.id, type: "email_campagne", resume: `Campagne « ${cle} » : ${remplir(modele.objet, p)}` } }),
+    ]);
+    await new Promise((r) => setTimeout(r, 1500));            // pas de rafale : un envoi toutes les 1,5 s
+    return true;
+  } catch (e) {
+    await db.prospectAction.create({ data: { prospectId: p.id, type: "echec_envoi", resume: (e as Error).message.slice(0, 300) } }).catch(() => null);
+    return `${p.entreprise || p.email} : ${(e as Error).message.slice(0, 80)}`;
+  }
+}
+
+/** Campagne automatique (tâche horaire) : jours ouvrés, 9 h-18 h (Paris), jusqu'à la limite du jour,
+ *  chaque prospect « à contacter » avec email reçoit le modèle de son métier, une seule fois. Coupure : PROSPECTION_AUTO=0. */
+export async function campagneAuto(maintenant = new Date()) {
+  if (process.env.PROSPECTION_AUTO === "0" || !smtpPret()) return null;
+  const paris = new Date(maintenant.toLocaleString("en-US", { timeZone: "Europe/Paris" }));
+  if (paris.getDay() === 0 || paris.getDay() === 6 || paris.getHours() < 9 || paris.getHours() >= 18) return null;
+  const biz = await db.business.findFirst({ orderBy: { createdAt: "asc" }, select: { id: true } });
+  if (!biz) return null;
+  const reste = Math.min(5, LIMITE_JOUR - (await envoyesAujourdhui(biz.id)));      // 5 par heure au plus : envoi étalé sur la journée
+  if (reste <= 0) return null;
+  const modeles = new Map((await db.modeleEmail.findMany({ where: { businessId: biz.id } })).map((m) => [m.cle, m]));
+  const cibles = await eligibles(biz.id, {}, reste);
+  let envoyes = 0;
+  for (const p of cibles) {
+    const cle = cleModele(p.metier); const m = modeles.get(cle);
+    if (!m || !m.corps.includes("{{lien_desinscription}}")) continue;
+    if ((await envoyerA(p, m, cle)) === true) envoyes++;
+  }
+  return { envoyes, candidats: cibles.length };
 }
 
 /** Desinscription : statut « ne plus contacter », definitif (les campagnes ne prennent que « a contacter »). */
