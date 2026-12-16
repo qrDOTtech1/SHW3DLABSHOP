@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
  * URL https://shw3d.pro/api/webhooks/stripe, secret dans STRIPE_WEBHOOK_SECRET.
  */
 export async function POST(request: Request) {
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  const secret = process.env.STRIPE_WEBHOOK_SECRET || process.env.STRIPE_CONNECT_WEBHOOK_SECRET;   // Steven a pose le secret du webhook « Votre compte » dans l'ancienne variable
   if (!secret) return NextResponse.json({ error: "webhook not configured" }, { status: 500 });
   const body = await request.text();
   const sig = request.headers.get("stripe-signature");

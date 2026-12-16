@@ -72,7 +72,10 @@ export const EVENEMENTS_WEBHOOK = [
 
 /** Variables d'environnement manquantes pour le mode direct (noms seulement, jamais les valeurs). */
 export function configDirectManquante(): string[] {
-  return ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"].filter((k) => !process.env[k]);
+  return [
+    ...(process.env.STRIPE_SECRET_KEY ? [] : ["STRIPE_SECRET_KEY"]),
+    ...(process.env.STRIPE_WEBHOOK_SECRET || process.env.STRIPE_CONNECT_WEBHOOK_SECRET ? [] : ["STRIPE_WEBHOOK_SECRET"]),
+  ];
 }
 
 export const URL_WEBHOOK_DIRECT = "https://shw3d.pro/api/webhooks/stripe";
