@@ -5,6 +5,7 @@ import { reviewRequestEmail, rebookingEmail } from "@/lib/emails";
 import { appUrl } from "@/lib/stripe";
 import { rappelsFinEssai } from "@/lib/abonnement-stripe";
 import { envoyerSuivis, validerParrainages } from "@/lib/parrainage";
+import { collecteCron } from "@/lib/collecte-serveur";
 
 export const dynamic = "force-dynamic";
 
@@ -106,7 +107,10 @@ export async function GET(request: Request) {
   const parrainages = await validerParrainages(now).catch((e) => { console.error("[cron] parrainages", e); return null; });
   const suivis = await envoyerSuivis(now).catch((e) => { console.error("[cron] suivis", e); return 0; });
 
+  // ── Prospection : une seule règle de collecte OpenStreetMap due par passage (passage court)
+  const collecte = await collecteCron(now).catch((e) => { console.error("[cron] collecte", e); return null; });
+
   return NextResponse.json({
-    ok: true, expired: stale.length, reviews, rebookings, rappelsCartes, parrainages, suivis,
+    ok: true, expired: stale.length, reviews, rebookings, rappelsCartes, parrainages, suivis, collecte,
   });
 }

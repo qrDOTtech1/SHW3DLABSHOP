@@ -13,7 +13,7 @@ export default async function Campagne() {
   const [modeles, envoyes, prospects, s30] = await Promise.all([
     db.modeleEmail.findMany({ where: { businessId: ctx.business.id }, orderBy: { cle: "asc" } }),
     envoyesAujourdhui(ctx.business.id),
-    db.prospect.findMany({ where: { businessId: ctx.business.id, statut: "a_contacter", envois: 0, email: { contains: "@" } }, select: { metier: true, ville: true } }),
+    db.prospect.findMany({ where: { businessId: ctx.business.id, statut: "a_contacter", archive: false, envois: 0, email: { contains: "@" } }, select: { metier: true, ville: true } }),
     sante(ctx.business.id),
   ]);
   const pret = smtpPret(), reste = Math.max(0, LIMITE_JOUR - envoyes);

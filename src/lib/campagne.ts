@@ -39,7 +39,7 @@ export async function envoyesAujourdhui(businessId: string) {
 /** Prospects eligibles : statut « a contacter », un email, jamais demarches par campagne. */
 export function eligibles(businessId: string, f: { metier?: string; ville?: string }, n: number) {
   return db.prospect.findMany({
-    where: { businessId, statut: "a_contacter", email: { contains: "@" }, envois: 0,
+    where: { businessId, statut: "a_contacter", archive: false, email: { contains: "@" }, envois: 0,
       ...(f.metier ? { metier: f.metier } : {}), ...(f.ville ? { ville: f.ville } : {}) },
     orderBy: { createdAt: "asc" }, take: n,
   });

@@ -156,6 +156,7 @@ model Business {
 
   @@map("businesses")
   prospects  Prospect[]
+  reglesCollecte RegleCollecte[]
   lotsCourrier LotCourrier[]
   postalReglages PostalReglages?
   modelesEmail ModeleEmail[]
@@ -763,6 +764,13 @@ model Prospect {
   /// icône du site du prospect (PNG, JPEG ou WebP, 1 Mo max), imprimée sur le mot si l'option du lot est cochée ; jamais sur la carte
   logoMime         String?   @map("logo_mime")
   logoData         Bytes?    @map("logo_data")
+  /// collecte automatique OpenStreetMap : identifiant OSM ("node/123"), horaires, archivage (plus vu dans OSM), règle d'origine
+  osmId            String?   @map("osm_id")
+  horaires         String    @default("")
+  archive          Boolean   @default(false)
+  vuOsmLe          DateTime? @map("vu_osm_le")
+  regleId          String?   @map("regle_id")
+  regle            RegleCollecte? @relation(fields: [regleId], references: [id], onDelete: SetNull)
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
   actions          ProspectAction[]
@@ -770,6 +778,8 @@ model Prospect {
   @@index([businessId, statut])
   @@index([businessId, prochaineAction])
   @@index([lotCourrierId])
+  @@unique([businessId, osmId])
+  @@index([regleId])
   @@map("prospects")
 }
 
@@ -859,4 +869,46 @@ model PostalReglages {
   updatedAt      DateTime @updatedAt @map("updated_at")
 
   @@map("postal_reglages")
+}
+
+
+/// Règle de collecte automatique de prospects dans OpenStreetMap (Overpass), lancée par le cron horaire.
+model RegleCollecte {
+  id             String    @id @default(uuid())
+  businessId     String    @map("business_id")
+  business       Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  nom            String
+  metier         String    @default("")
+  tags           String    @default("")             // filtres OSM, un par ligne (shop=hairdresser)
+  zoneType       String    @default("villes") @map("zone_type")  // villes | rayon
+  villes         String    @default("")             // une par ligne
+  centre         String    @default("")
+  rayonKm        Int?      @map("rayon_km")
+  frequence      String    @default("hebdomadaire")  // quotidienne | hebdomadaire
+  active         Boolean   @default(true)
+  enrichirEmails Boolean   @default(true) @map("enrichir_emails")
+  dernierRun     DateTime? @map("dernier_run")
+  derniereErreur String?   @map("derniere_erreur")
+  creeLe         DateTime  @default(now()) @map("cree_le")
+  prospects      Prospect[]
+  runs           RunCollecte[]
+
+  @@index([businessId])
+  @@map("regles_collecte")
+}
+
+model RunCollecte {
+  id       String        @id @default(uuid())
+  regleId  String        @map("regle_id")
+  regle    RegleCollecte @relation(fields: [regleId], references: [id], onDelete: Cascade)
+  debut    DateTime      @default(now())
+  fin      DateTime?
+  ajouts   Int           @default(0)
+  majs     Int           @default(0)
+  archives Int           @default(0)
+  emails   Int           @default(0)
+  erreur   String?
+
+  @@index([regleId, debut])
+  @@map("runs_collecte")
 }

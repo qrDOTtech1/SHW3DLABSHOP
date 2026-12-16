@@ -31,11 +31,11 @@ export function lireFiltres(x: unknown): Filtres {
   };
 }
 
-/** Prospects pouvant entrer dans une tournée (adresse complète, pas « stop » ni « contacté », pas déjà dans un lot ouvert). */
+/** Prospects pouvant entrer dans une tournée (adresse complète, pas archivé, pas « stop » ni « contacté », pas déjà dans un lot ouvert). */
 export async function eligibles(businessId: string, statut: string) {
   return db.prospect.findMany({
     where: {
-      businessId, statut: { equals: statut, notIn: ["stop", "contacte"] },
+      businessId, statut: { equals: statut, notIn: ["stop", "contacte"] }, archive: false,
       adresse: { not: "" }, codePostal: { not: "" }, ville: { not: "" },
       OR: [{ lotCourrierId: null }, { lotCourrier: { statut: "clos" } }],
     },

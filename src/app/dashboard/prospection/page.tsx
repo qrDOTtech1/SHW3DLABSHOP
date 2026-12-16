@@ -14,10 +14,10 @@ function Pastille({ s }: { s: string }) {
   return <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-medium text-white ${x.couleur}`}>{x.nom}</span>;
 }
 
-export default async function Prospection({ searchParams }: { searchParams: Promise<{ statut?: string; q?: string; metier?: string; ville?: string }> }) {
+export default async function Prospection({ searchParams }: { searchParams: Promise<{ statut?: string; q?: string; metier?: string; ville?: string; archives?: string }> }) {
   const ctx = await requireBusiness();
   const f = await searchParams;
-  const tous = await db.prospect.findMany({ where: { businessId: ctx.business.id }, orderBy: [{ prochaineAction: "asc" }, { updatedAt: "desc" }],
+  const tous = await db.prospect.findMany({ where: { businessId: ctx.business.id, ...(f.archives ? {} : { archive: false }) }, orderBy: [{ prochaineAction: "asc" }, { updatedAt: "desc" }],
     include: { actions: { orderBy: { createdAt: "desc" }, take: 1 } } });
   const finJour = new Date(); finJour.setHours(23, 59, 59, 999);
   const aRelancer = tous.filter((p) => p.prochaineAction && p.prochaineAction <= finJour && !["gagne", "perdu", "stop"].includes(p.statut));
@@ -40,6 +40,7 @@ export default async function Prospection({ searchParams }: { searchParams: Prom
           <p className="text-sm text-muted-foreground">Les professionnels à démarcher, où vous en êtes avec chacun, et qui relancer aujourd&apos;hui.</p>
         </div>
         <div className="flex gap-2">
+          <Link href="/dashboard/prospection/sources"><Button variant="outline" size="sm">Sources automatiques</Button></Link>
           <Link href="/dashboard/prospection/campagne"><Button size="sm">Campagnes email</Button></Link>
           <a href="/dashboard/prospection/export"><Button variant="outline" size="sm">Exporter (CSV)</Button></a>
         </div>
@@ -86,6 +87,7 @@ export default async function Prospection({ searchParams }: { searchParams: Prom
             <select name="ville" defaultValue={f.ville ?? ""} className="h-9 rounded-md border border-input bg-background px-2 text-sm">
               <option value="">Toutes les villes</option>{villes.map((m) => <option key={m}>{m}</option>)}
             </select>
+            <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="archives" value="1" defaultChecked={!!f.archives} /> Afficher les archivés</label>
             <Button size="sm" variant="outline">Filtrer</Button>
           </form>
 
@@ -105,7 +107,7 @@ export default async function Prospection({ searchParams }: { searchParams: Prom
                 <div key={p.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
                   <input type="checkbox" name="ids" value={p.id} form="lot" aria-label="Sélectionner" className="h-4 w-4" />
                   <Link href={`/dashboard/prospection/${p.id}`} className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{p.entreprise || p.nom}{p.entreprise && p.nom ? <span className="font-normal text-muted-foreground"> · {p.nom}</span> : null}</p>
+                    <p className="truncate font-medium">{p.archive && <span className="mr-1 rounded bg-muted px-1.5 text-[10px] font-normal text-muted-foreground">archivé</span>}{p.entreprise || p.nom}{p.entreprise && p.nom ? <span className="font-normal text-muted-foreground"> · {p.nom}</span> : null}</p>
                     <p className="truncate text-xs text-muted-foreground">
                       {[p.metier, p.ville, p.telephone].filter(Boolean).join(" · ")}
                       {p.actions[0] ? ` · dernier échange le ${p.actions[0].createdAt.toLocaleDateString("fr-FR")}` : ""}
