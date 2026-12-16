@@ -9,7 +9,7 @@ import { AddonManager } from "./addon-manager";
 
 const catLabels: Record<string, string> = {
   nfc: "Cartes NFC", keychain: "Porte-clés", bookmark: "Marque-pages",
-  token_clip: "Clips jetons", custom: "Sur mesure", card_holder: "Porte-cartes", other: "Autre",
+  token_clip: "Clips jetons", custom: "Sur mesure", card_holder: "Supports de cartes", presentoir: "Présentoirs avis", other: "Autre",
 };
 
 export default async function ServicesPage() {

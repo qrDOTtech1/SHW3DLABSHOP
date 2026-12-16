@@ -6,13 +6,16 @@ const JOUR = 1440;
 /** Catalogue de base = la gamme SHW3D (code stable -> produit). Un produit manquant est créé ; un produit existant
  *  n'est JAMAIS modifié (prix, textes et activation se règlent ensuite dans le back-office). Prix en centimes. */
 type Article = {
-  code: string; name: string; category: "nfc" | "keychain" | "card_holder" | "pack"; withNfc: boolean; priceCents: number;
+  code: string; name: string; category: "nfc" | "keychain" | "card_holder" | "presentoir" | "pack"; withNfc: boolean; priceCents: number;
   compareAtCents?: number; description: string; priceTiers?: { min: number; unitCents: number; lot?: boolean }[];
   couleursMax?: number; surfaceImposee?: string; logoClient?: boolean; nomsMultiples?: boolean; sansAbonnement?: boolean;
   contactMoisInclus?: number; contactAbonnementCents?: number; biTag?: boolean; inactif?: boolean; outil?: string;
   packContents?: { objet: string; sansNfc?: boolean; quantite: number; surface?: string; libelle: string }[];
   addons?: { name: string; priceCents: number }[];
 };
+/** Proposition de prix du présentoir (centimes) : à confirmer par Steven avant activation. */
+const PRIX_PRESENTOIR_PROPOSE = 3490;
+
 const CATALOGUE: Article[] = [
   { code: "carte-qr", name: "Carte QR", category: "nfc", withNfc: false, priceCents: 900, surfaceImposee: "lisse", sansAbonnement: true,
     priceTiers: [{ min: 10, unitCents: 490, lot: true }, { min: 25, unitCents: 396, lot: true }],
@@ -48,23 +51,28 @@ const CATALOGUE: Article[] = [
   { code: "carte-denudeur", outil: "denudeur", contactMoisInclus: 3, contactAbonnementCents: 290,
     name: "Carte NFC dénudeur", category: "nfc", withNfc: true, priceCents: 2500,
     description: "Pour les électriciens : quatre calibres de 1,5 à 6 mm² et une lame de cutter noyée, accessible seulement dans les trous." },
-  { code: "presentoir-avis", contactMoisInclus: 3, contactAbonnementCents: 290, name: "Présentoir NFC « Avis Google »", category: "card_holder", withNfc: true, priceCents: 2900,
-    description: "Pour le comptoir : vos cartes à portée de main, et votre client pose son téléphone pour tomber sur votre page d'avis Google (ou Instagram, ou votre prise de rendez-vous)." },
+  // le VRAI présentoir avis : plaque debout + socle, puce NFC noyée, QR de secours, étoiles en relief.
+  // PRIX À VALIDER PAR STEVEN (proposition : voir le compte rendu) : créé inactif, il s'active dans le back-office.
+  { code: "presentoir-avis", name: "Présentoir avis Google NFC", category: "presentoir", withNfc: true, priceCents: PRIX_PRESENTOIR_PROPOSE,
+    sansAbonnement: true, inactif: true, logoClient: true,
+    description: "Une plaque debout pour votre comptoir : vos clients approchent leur téléphone (ou scannent le QR) et tombent directement sur votre page d'avis Google. Nom de votre établissement, étoiles en relief, votre logo ; aussi en version Instagram, prise de rendez-vous ou Wi-Fi. Fabriqué en France, sans abonnement." },
+  { code: "support-cartes-nfc", contactMoisInclus: 3, contactAbonnementCents: 290, name: "Support de cartes NFC", category: "card_holder", withNfc: true, priceCents: 2900,
+    description: "Pour le bureau ou le comptoir : vos cartes de visite à portée de main, et une tablette NFC où le client pose son téléphone pour ouvrir votre lien." },
   { code: "pack-lancement", contactMoisInclus: 3, contactAbonnementCents: 290, name: "Pack Lancement", category: "pack", withNfc: true, priceCents: 3900, compareAtCents: 7400, logoClient: true,
     packContents: [{ objet: "carte", quantite: 1, libelle: "1 carte NFC Pro" },
       { objet: "carte", sansNfc: true, quantite: 10, surface: "lisse", libelle: "10 cartes QR assorties" }],
     description: "L'entrée idéale : vous gardez la carte NFC sur vous et vous distribuez les cartes QR, au même design." },
   { code: "pack-artisan", contactMoisInclus: 6, contactAbonnementCents: 290, name: "Pack Artisan ★", category: "pack", withNfc: true, priceCents: 6900, compareAtCents: 11800, logoClient: true,
     packContents: [{ objet: "carte", quantite: 1, libelle: "1 carte NFC Pro" }, { objet: "porte_cle", quantite: 1, libelle: "1 porte-clé NFC" },
-      { objet: "support", quantite: 1, libelle: "1 présentoir « Avis Google »" },
+      { objet: "support", quantite: 1, libelle: "1 support de cartes NFC" },
       { objet: "carte", sansNfc: true, quantite: 10, surface: "lisse", libelle: "10 cartes QR" }],
-    description: "Le meilleur « effet waouh » : carte, porte-clé et présentoir assortis, plus 10 cartes QR à distribuer." },
+    description: "Le meilleur « effet waouh » : carte, porte-clé et support de cartes assortis, plus 10 cartes QR à distribuer." },
   // offre de lancement (10 premiers clients d'une ville, par metier) : hors gamme publique, on y arrive par le lien direct
   // /produits/offre-lancement-artisan que Steven envoie apres un porte-a-porte ; contactMoisInclus 1200 = a vie
   { code: "offre-lancement-artisan", contactMoisInclus: 1200, name: "Pack Artisan · offre de lancement", category: "pack",
     withNfc: true, priceCents: 4900, compareAtCents: 6900, logoClient: true,
     packContents: [{ objet: "carte", quantite: 1, libelle: "1 carte NFC Pro" }, { objet: "porte_cle", quantite: 1, libelle: "1 porte-clé NFC" },
-      { objet: "support", quantite: 1, libelle: "1 présentoir « Avis Google »" },
+      { objet: "support", quantite: 1, libelle: "1 support de cartes NFC" },
       { objet: "carte", sansNfc: true, quantite: 10, surface: "lisse", libelle: "10 cartes QR" }],
     description: "Réservée aux 10 premiers professionnels de votre métier dans votre ville : le Pack Artisan complet à 49 € au lieu de 69 €, et la modification de votre carte de contact offerte à vie." },
 ];
@@ -128,7 +136,33 @@ async function alignerVersionPrecedente(businessId: string) {
 }
 
 /** Crée les produits manquants du catalogue de base (et les offres par défaut si la boutique n'en a aucune). */
+/** L'ancien « Présentoir NFC « Avis Google » » était un SUPPORT DE CARTES : il prend son vrai nom et le code
+ *  support-cartes-nfc (prix, photos, commandes gardés), AVANT la création du vrai présentoir sous presentoir-avis.
+ *  Les packs créés avec l'ancien libellé (« 1 présentoir ») disent ce qu'ils contiennent vraiment. */
+async function renommerAncienSupport(businessId: string) {
+  const ancien = await db.service.findFirst({ where: { businessId, code: "presentoir-avis", category: "card_holder" }, select: { id: true, name: true, description: true } });
+  if (ancien && !(await db.service.findFirst({ where: { businessId, code: "support-cartes-nfc" }, select: { id: true } }))) {
+    const neuf = CATALOGUE.find((x) => x.code === "support-cartes-nfc")!;
+    await db.service.update({ where: { id: ancien.id }, data: {
+      code: "support-cartes-nfc", name: neuf.name,
+      ...(ancien.description === DESCRIPTION_ANCIEN_SUPPORT || ancien.description === DESCRIPTIONS_TUTOIEMENT["presentoir-avis"] ? { description: neuf.description } : {}),
+    } });
+  }
+  const packs = await db.service.findMany({ where: { businessId, category: "pack" }, select: { id: true, packContents: true, description: true } });
+  for (const p of packs) {
+    const lignes = p.packContents as { objet: string; libelle?: string }[] | null;
+    if (!Array.isArray(lignes) || !lignes.some((l) => l.objet === "support" && l.libelle === "1 présentoir « Avis Google »")) continue;
+    await db.service.update({ where: { id: p.id }, data: {
+      packContents: lignes.map((l) => l.objet === "support" && l.libelle === "1 présentoir « Avis Google »" ? { ...l, libelle: "1 support de cartes NFC" } : l),
+      ...(p.description === "Le meilleur « effet waouh » : carte, porte-clé et présentoir assortis, plus 10 cartes QR à distribuer."
+        ? { description: "Le meilleur « effet waouh » : carte, porte-clé et support de cartes assortis, plus 10 cartes QR à distribuer." } : {}),
+    } });
+  }
+}
+const DESCRIPTION_ANCIEN_SUPPORT = "Pour le comptoir : vos cartes à portée de main, et votre client pose son téléphone pour tomber sur votre page d'avis Google (ou Instagram, ou votre prise de rendez-vous).";
+
 export async function ensureNfcPack(businessId: string) {
+  await renommerAncienSupport(businessId);
   let n = 0;
   for (const p of CATALOGUE) {
     const existe = await db.service.findFirst({ where: { businessId, code: p.code }, select: { id: true } });

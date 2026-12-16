@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { METIERS } from "@/lib/metiers";
+import { METIERS_PRESENTOIR, URL_PRESENTOIR } from "@/lib/presentoir";
 import { GUIDES } from "@/lib/guides";
 import { publies } from "@/lib/blog";
 import { SHOP_SLUG, SITE } from "@/lib/seo";
@@ -17,6 +18,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE}/pourquoi-shw3d`, lastModified: maj, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE}/impression-3d-sur-mesure`, lastModified: maj, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE}/reparation-piece-3d`, lastModified: maj, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${SITE}${URL_PRESENTOIR}`, lastModified: maj, changeFrequency: "weekly", priority: 0.9 },
+    ...METIERS_PRESENTOIR.map((m) => ({ url: `${SITE}${URL_PRESENTOIR}/${m.slug}`, lastModified: maj, changeFrequency: "monthly" as const, priority: 0.8 })),
     { url: `${SITE}/cartes-nfc`, lastModified: maj, changeFrequency: "monthly", priority: 0.8 },
     ...produits.map((p) => ({ url: `${SITE}/produits/${p.code}`, lastModified: maj, changeFrequency: "weekly" as const, priority: 0.8 })),
     { url: `${SITE}/blog`, lastModified: maj, changeFrequency: "weekly", priority: 0.6 },

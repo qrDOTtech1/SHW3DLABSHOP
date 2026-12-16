@@ -10,11 +10,11 @@ import { contactSchema, profilSchema, type Profil } from "@/lib/contact";
  * `toEngineSettings()` produit les réglages que 3DLAB relit tels quels (atelier/boutique/shw3d.py).
  */
 
-export type NfcObjet = "carte" | "porte_cle" | "support";
-export const OBJETS: Record<NfcObjet, string> = { carte: "Carte de visite", porte_cle: "Porte-clé", support: "Porte-cartes" };
+export type NfcObjet = "carte" | "porte_cle" | "support" | "presentoir";
+export const OBJETS: Record<NfcObjet, string> = { carte: "Carte de visite", porte_cle: "Porte-clé", support: "Support de cartes", presentoir: "Présentoir avis" };
 
 type DefautObjet = { police: string; logo: string | null; picto: string; forme: string | null; texte_face: string | null;
-  texte_lignes: number | null; largeur: number | null; hauteur: number | null };
+  texte_lignes: number | null; largeur: number | null; hauteur: number | null; nom_exemple?: string };
 export type Modele = { nom: string; idee: string; couleurs: [string, string][]; exemple: { nom: string; ligne2: string; ligne3: string } }
   & Record<NfcObjet, DefautObjet>;
 
@@ -26,6 +26,8 @@ const M = MOTEUR as unknown as {
   formes: Record<string, { nom: string; largeur: number; hauteur: number; anneau: string; anneau_type: string }>;
   pastilles: Record<string, { nom: string; forme: "rond" | "carre"; taille: number; epaisseur: number }>;
   regles: { CAP_NOM_MIN: number; CAP_MIN: number; POLICE_MIN: Record<string, number> };
+  plaques: Record<string, { nom: string; largeur: number; hauteur: number }>;
+  variantes: Record<string, { nom: string; phrase: string; etoiles: boolean }>;
 };
 
 export const MODELES = M.modeles;
@@ -35,16 +37,21 @@ export const FORMATS = M.formats;
 export const FORMES = M.formes;
 export const PASTILLES = M.pastilles;
 export const RULES = M.regles;
+/** Présentoir avis : plaques (A6, carré) et variantes (avis Google, Instagram, rendez-vous, Wi-Fi), du moteur. */
+export const PLAQUES = M.plaques;
+export const VARIANTES = M.variantes;
+export const APPEL_PRESENTOIR = "Approchez votre téléphone";
 
 /** Catégorie de produit de la boutique -> objet du moteur. */
 export function objetOf(category: string): NfcObjet | null {
-  return category === "nfc" ? "carte" : category === "keychain" ? "porte_cle" : category === "card_holder" ? "support" : null;
+  return category === "nfc" ? "carte" : category === "keychain" ? "porte_cle" : category === "card_holder" ? "support"
+    : category === "presentoir" ? "presentoir" : null;
 }
 
 /* ───────────── configuration (stockée sur la commande) ───────────── */
 
 export const nfcConfigSchema = z.object({
-  objet: z.enum(["carte", "porte_cle", "support"]),
+  objet: z.enum(["carte", "porte_cle", "support", "presentoir"]),
   modele: z.string().refine((k) => k in MODELES, "Modèle inconnu"),
   nom: z.string().trim().min(1, "Indiquez le nom à imprimer").max(40),
   ligne2: z.string().trim().max(48).default(""),
@@ -55,6 +62,11 @@ export const nfcConfigSchema = z.object({
   format: z.string().refine((k) => k in FORMATS, "Format inconnu").default("eu"),
   forme: z.string().refine((k) => k in FORMES, "Forme inconnue").default("capsule"),
   pastille: z.string().refine((k) => k in PASTILLES, "Pastille inconnue").default("rond25"),
+  // présentoir avis : plaque, variante (phrase et étoiles), étoiles, phrase sous le symbole sans contact
+  plaque: z.string().refine((k) => k in PLAQUES, "Plaque inconnue").default("a6"),
+  variante: z.string().refine((k) => k in VARIANTES, "Variante inconnue").default("avis"),
+  etoiles: z.boolean().default(true),
+  appel: z.string().trim().max(40).default(APPEL_PRESENTOIR),
   qr: z.boolean().default(false),
   fond: z.string().refine((k) => Boolean(couleurParId(k)), "Couleur inconnue"),
   accent: z.string().refine((k) => Boolean(couleurParId(k)), "Couleur inconnue"),
@@ -99,31 +111,41 @@ function pictoDuModele(d: DefautObjet): string {
 /** Nom d'exemple : court pour un porte-clé (petite surface). Source partagée avec le script de photos. */
 export function nomExemple(objet: NfcObjet, modeleKey: string): string {
   const nom = MODELES[modeleKey].exemple.nom;
+  if (objet === "presentoir") return MODELES[modeleKey].presentoir?.nom_exemple || nom;   // un établissement
   return objet === "porte_cle" ? (NOMS_CLES as Record<string, string>)[modeleKey] ?? nom : nom;
 }
 
 export function defaultConfig(objet: NfcObjet, modeleKey = "mecanique", sansNfc = false): NfcConfig {
-  const m = MODELES[modeleKey], d = m[objet];
+  const m = MODELES[modeleKey], d = m[objet], pres = objet === "presentoir";
   return {
-    objet, modele: modeleKey, nom: nomExemple(objet, modeleKey), ligne2: m.exemple.ligne2, ligne3: m.exemple.ligne3,
+    objet, modele: modeleKey, nom: nomExemple(objet, modeleKey), ligne2: pres ? VARIANTES.avis.phrase : m.exemple.ligne2,
+    ligne3: pres ? "" : m.exemple.ligne3, plaque: "a6", variante: "avis", etoiles: true, appel: APPEL_PRESENTOIR,
     lien: "https://shw3d.pro", police: d.police in POLICES ? d.police : "segoe_gras", picto: pictoDuModele(d),
-    format: "eu", forme: d.forme && d.forme in FORMES ? d.forme : "capsule", pastille: "rond25", qr: sansNfc,
+    format: "eu", forme: d.forme && d.forme in FORMES ? d.forme : "capsule", pastille: "rond25", qr: sansNfc || pres,
     fond: couleurProche(m.couleurs[0][1]).id, accent: couleurProche(m.couleurs[1][1]).id, sansNfc,
     surface: "originale", unicolore: false, noms: [], logoMethode: "auto", logoInverse: false,
     biTag: false, lienVerso: "", appelRecto: "Mon contact", appelVerso: "Laissez un avis",
     outil: "aucun", grattoir: false, braille: false, brailleTexte: "", lumiere: "aucune",
-    contact: { mode: "carte", profil: profilSchema.parse({}) },
+    contact: { mode: pres ? "lien" : "carte", profil: profilSchema.parse({}) },   // présentoir : la page d'avis
+    ...(pres ? { lien: "" } : {}),
   };
+}
+
+/** Présentoir : nouvelle variante -> sa phrase (si le client ne l'a pas réécrite) et ses étoiles. */
+export function applyVariante(cfg: NfcConfig, variante: string): NfcConfig {
+  const avant = VARIANTES[cfg.variante], v = VARIANTES[variante];
+  return { ...cfg, variante, etoiles: v.etoiles, ligne2: !cfg.ligne2 || cfg.ligne2 === avant?.phrase ? v.phrase : cfg.ligne2 };
 }
 
 /** Nouveau modèle : son design (police, picto, forme, couleurs) ; l'identité saisie par le client est gardée. */
 export function applyModele(cfg: NfcConfig, modeleKey: string): NfcConfig {
   const prev = MODELES[cfg.modele], m = MODELES[modeleKey];
-  const untouched = cfg.nom === nomExemple(cfg.objet, cfg.modele) && cfg.ligne2 === prev.exemple.ligne2 && cfg.ligne3 === prev.exemple.ligne3;
+  const untouched = cfg.objet === "presentoir" ? cfg.nom === nomExemple(cfg.objet, cfg.modele)
+    : cfg.nom === nomExemple(cfg.objet, cfg.modele) && cfg.ligne2 === prev.exemple.ligne2 && cfg.ligne3 === prev.exemple.ligne3;
   const d = defaultConfig(cfg.objet, modeleKey, cfg.sansNfc);
   return {
     ...cfg, modele: modeleKey, police: d.police, picto: d.picto, forme: d.forme, fond: d.fond, accent: d.accent,
-    ...(untouched ? { nom: d.nom, ligne2: d.ligne2, ligne3: d.ligne3 } : {}),
+    ...(untouched ? (cfg.objet === "presentoir" ? { nom: d.nom } : { nom: d.nom, ligne2: d.ligne2, ligne3: d.ligne3 }) : {}),
   };
 }
 
@@ -141,6 +163,7 @@ export const SUPPLEMENT_CARBONE = 300;
 
 export function dims(cfg: NfcConfig) {
   if (cfg.objet === "porte_cle") { const f = FORMES[cfg.forme]; return { w: f.largeur, h: f.hauteur }; }
+  if (cfg.objet === "presentoir") { const p = PLAQUES[cfg.plaque] ?? PLAQUES.a6; return { w: p.largeur, h: p.hauteur }; }
   const f = FORMATS[cfg.format]; return { w: f.largeur, h: f.hauteur };
 }
 
@@ -174,7 +197,7 @@ export function layoutFor(cfg: NfcConfig) {
   const minNom = Math.max(capNom, RULES.POLICE_MIN[cfg.police] ?? 0);
   return {
     textW,
-    nom: fit(cfg.nom, textW, 8, minNom, lp, 0.3),   // tolerance calee sur le moteur (espacement des lettres, 15/12)
+    nom: fit(cfg.nom, textW, cfg.objet === "presentoir" ? 9 : 8, minNom, lp, 0.3),   // tolerance calee sur le moteur (espacement des lettres, 15/12)
     l2: fit(cfg.ligne2, textW, 5, capLigne, lp2, 0.3),
     l3: fit(cfg.ligne3, textW, 5, capLigne, lp2, 0.3),
   };
@@ -194,6 +217,8 @@ export function legibilite(cfg: NfcConfig): string[] {
     const h = couleurs(cfg).fond.hex.replace("#", ""), [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
     if (0.299 * r + 0.587 * g + 0.114 * b < 170) out.push("La lueur traverse le filament : choisissez un fond blanc ou clair, ou les ondes ajourées.");
   }
+  if (cfg.objet === "presentoir" && cfg.contact.mode === "lien" && !/^https?:\/\/\S{3,}$/.test(cfg.lien))
+    out.push("Indiquez le lien qui s'ouvre au scan (votre page d'avis Google, votre Instagram, votre prise de rendez-vous…).");
   if (cfg.biTag && !/^https?:\/\/\S{3,}$/.test(cfg.lienVerso)) out.push("Indiquez le lien de la face verso (par exemple votre page d'avis Google).");
   return out;
 }
@@ -208,7 +233,9 @@ export function supplement(cfg: NfcConfig): number {
 
 export function summarize(cfg: NfcConfig): string {
   const { fond, accent } = couleurs(cfg), n = lignesImprimees(cfg);
-  const support = cfg.objet === "porte_cle" ? `Porte-clé ${FORMES[cfg.forme].nom}` : `${OBJETS[cfg.objet]} ${FORMATS[cfg.format].nom}`;
+  const support = cfg.objet === "porte_cle" ? `Porte-clé ${FORMES[cfg.forme].nom}`
+    : cfg.objet === "presentoir" ? `Présentoir ${VARIANTES[cfg.variante].nom} ${PLAQUES[cfg.plaque].nom}${cfg.etoiles ? " étoiles" : ""}`
+    : `${OBJETS[cfg.objet]} ${FORMATS[cfg.format].nom}`;
   return [
     `${support} ${cfg.sansNfc ? "QR" : "NFC"} — modèle ${MODELES[cfg.modele].nom}`, `Nom : ${cfg.nom}`,
     n >= 2 && cfg.ligne2 && `Ligne 2 : ${cfg.ligne2}`, n >= 3 && cfg.ligne3 && `Ligne 3 : ${cfg.ligne3}`,
@@ -242,14 +269,18 @@ export function toEngineSettings(cfg: NfcConfig) {
     noms: cfg.noms,
     ...(cfg.outil !== "aucun" && cfg.objet === "carte" ? { outil: cfg.outil } : {}),
     ...(cfg.grattoir && cfg.objet === "carte" ? { grattoir: 1 } : {}),
-    ...(cfg.braille && cfg.objet !== "support" ? { braille: 1, braille_texte: cfg.brailleTexte } : {}),
+    ...(cfg.braille && cfg.objet !== "support" && cfg.objet !== "presentoir" ? { braille: 1, braille_texte: cfg.brailleTexte } : {}),
     ...(cfg.lumiere !== "aucune" && !cfg.sansNfc && !cfg.biTag ? { lumiere: cfg.lumiere, nfc_modele: "led",
       nfc_forme: PASTILLES.led.forme, nfc_taille: PASTILLES.led.taille, nfc_epaisseur: PASTILLES.led.epaisseur } : {}),
     ...(cfg.biTag && !cfg.sansNfc ? { bi_tag: true, lien_verso: cfg.lienVerso, appel_recto: cfg.appelRecto, appel_verso: cfg.appelVerso } : {}),
     ...(cfg.logoId ? { logo: "image", logo_picto: "", logo_upload: cfg.logoId, logo_methode: cfg.logoMethode,
       logo_inverser: cfg.logoInverse ? 1 : 0 } : {}),
   };
-  if (cfg.objet === "porte_cle") {
+  if (cfg.objet === "presentoir") {
+    const f = PLAQUES[cfg.plaque];
+    Object.assign(base, { plaque: cfg.plaque, variante: cfg.variante, etoiles: cfg.etoiles ? 1 : 0, appel: cfg.appel,
+      largeur: f.largeur, hauteur: f.hauteur, qr: cfg.qr ? 1 : 0 });
+  } else if (cfg.objet === "porte_cle") {
     const f = FORMES[cfg.forme];
     Object.assign(base, { forme: cfg.forme, largeur: f.largeur, hauteur: f.hauteur, anneau: f.anneau, anneau_type: f.anneau_type,
       forme_defaut: d.forme });
@@ -274,6 +305,7 @@ export function libraryPhotos(cfg: NfcConfig): Partial<Record<Vue, string>> | nu
   const d = defaultConfig(cfg.objet, cfg.modele, cfg.sansNfc);
   const memeDesign = d.nom === cfg.nom && d.ligne2 === cfg.ligne2 && d.ligne3 === cfg.ligne3 && d.picto === cfg.picto
     && d.police === cfg.police && (cfg.objet !== "porte_cle" || d.forme === cfg.forme) && cfg.format === "eu"
+    && (cfg.objet !== "presentoir" || (cfg.plaque === "a6" && cfg.variante === "avis" && cfg.etoiles && cfg.appel === APPEL_PRESENTOIR))
     && cfg.surface === "originale" && !cfg.unicolore && !cfg.logoId && cfg.noms.length === 0 && !cfg.biTag && !cfg.braille && cfg.lumiere === "aucune" && cfg.outil === "aucun";   // le QR est au dos : pas sur les photos
   if (!memeDesign) return null;
   const base = `/nfc-photos/${cfg.objet}-${cfg.modele}`;
@@ -292,7 +324,7 @@ export function vignetteModele(objet: NfcObjet, modele: string): string {
 const PHOTO_PRODUIT: Record<string, string> = {
   "carte-nfc-pro": "carte-avocat-trois_quarts", "carte-nfc-essentiel": "carte-tech-trois_quarts",
   "carte-qr": "carte-commerce-dessus", "porte-cle-nfc": "porte_cle-coiffure-trois_quarts",
-  "presentoir-avis": "support-restaurant-trois_quarts", "pack-lancement": "carte-mecanique-situation",
+  "presentoir-avis": "presentoir-restaurant-trois_quarts", "support-cartes-nfc": "support-restaurant-trois_quarts", "pack-lancement": "carte-mecanique-situation",
   "pack-artisan": "carte-btp-situation", "carte-bi-tag": "bitag-carte-verso", "porte-cle-bi-tag": "bitag-porte-cle-verso",
   "carte-aimantee": "carte-outil_aimant-trois_quarts", "carte-regle": "carte-outil_regle-trois_quarts",
   "carte-peigne": "carte-outil_peigne-trois_quarts", "carte-jauge": "carte-outil_jauge-trois_quarts",
@@ -304,7 +336,7 @@ export function productImage(category: string, imageUrl: string | null, code?: s
   if (code && PHOTO_PRODUIT[code]) return `/nfc-photos/${PHOTO_PRODUIT[code]}.jpg`;
   if (category === "pack") return "/nfc-photos/carte-mecanique-situation.jpg";
   const o = objetOf(category);
-  return o ? vignetteModele(o, o === "support" ? "tech" : o === "porte_cle" ? "mecanique" : "avocat") : null;
+  return o ? vignetteModele(o, o === "support" ? "tech" : o === "porte_cle" ? "mecanique" : o === "presentoir" ? "restaurant" : "avocat") : null;
 }
 
 /** Carte de contact effective : les champs vides reprennent les textes, la couleur et le logo de l'objet. */

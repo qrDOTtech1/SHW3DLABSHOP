@@ -29,7 +29,7 @@ function familleDe(p: Product): Famille {
   if (p.outil) return "outils";
   if (p.category === "pack") return "packs";
   if (p.category === "keychain") return "porte_cle";
-  if (p.category === "card_holder") return "presentoirs";
+  if (p.category === "card_holder" || p.category === "presentoir") return "presentoirs";
   return "cartes";
 }
 

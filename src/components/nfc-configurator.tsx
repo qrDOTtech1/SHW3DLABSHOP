@@ -4,7 +4,7 @@ import { Input, Label, Textarea } from "@/components/ui";
 import { track } from "@/lib/track";
 import {
   FORMATS, FORMES, METHODES_LOGO, MODELES, PASTILLES, PICTOS, POLICES, SUPPLEMENT_CARBONE, SURFACES, VUES, VUE_LABEL, applyModele, couleurs, legibilite,
-  libraryPhotos, lignesImprimees, profilEffectif, vignetteModele, type NfcConfig, type Vue, MODELES_SPECIAUX, SUPPLEMENT_GRATTOIR, SUPPLEMENT_LED } from "@/lib/nfc-catalog";
+  PLAQUES, VARIANTES, applyVariante, libraryPhotos, lignesImprimees, profilEffectif, vignetteModele, type NfcConfig, type Vue, MODELES_SPECIAUX, SUPPLEMENT_GRATTOIR, SUPPLEMENT_LED } from "@/lib/nfc-catalog";
 import { COULEURS, FINITIONS, pastilleCss, type Finition } from "@/lib/nfc-couleurs";
 import { formatCents } from "@/lib/utils";
 import { CarteContact } from "@/components/carte-contact";
@@ -337,6 +337,7 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
   const n = lignesImprimees(value);
   const { fond, accent } = couleurs(value);
   const estCle = value.objet === "porte_cle";
+  const estPres = value.objet === "presentoir";
   const iOnglet = ONGLETS.findIndex(([k]) => k === onglet);
   const aller = (o: Onglet) => { setOnglet(o); track("onglet", { detail: o }); };
   const [images, setImages] = React.useState<{ logo?: string | null; photo?: string | null; couverture?: string | null }>({});
@@ -374,12 +375,31 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
 
           {onglet === "textes" && (
             <div className="space-y-3">
-              <div className="space-y-1.5"><Label>Nom</Label>
+              {estPres && (
+                <div className="space-y-2"><Label>Usage du présentoir</Label>
+                  <div><Pastilles items={Object.entries(VARIANTES).map(([k, v]) => [k, v.nom] as [string, string])} valeur={value.variante}
+                    onChange={(k) => { onChange(applyVariante(value, k)); track("variante", { detail: k }); }} /></div>
+                  <p className="text-xs text-muted-foreground">Aucun logo de marque n&apos;est imprimé (Google, Instagram…) : des étoiles et votre texte, en relief.</p>
+                </div>
+              )}
+              <div className="space-y-1.5"><Label>{estPres ? "Nom de l'établissement" : "Nom"}</Label>
                 <Input value={value.nom} maxLength={40} onChange={(e) => set("nom", e.target.value)} className="h-11 text-base" /></div>
-              {n >= 2 && <div className="space-y-1.5"><Label>Métier ou titre</Label>
+              {n >= 2 && <div className="space-y-1.5"><Label>{estPres ? "Phrase d'invitation" : "Métier ou titre"}</Label>
                 <Input value={value.ligne2} maxLength={48} onChange={(e) => set("ligne2", e.target.value)} /></div>}
               {n >= 3 && <div className="space-y-1.5"><Label>Téléphone ou site</Label>
                 <Input value={value.ligne3} maxLength={48} onChange={(e) => set("ligne3", e.target.value)} /></div>}
+              {estPres && (
+                <>
+                  <div className="space-y-1.5"><Label>Phrase sous le symbole sans contact</Label>
+                    <Input value={value.appel} maxLength={40} onChange={(e) => set("appel", e.target.value)} /></div>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={value.etoiles} onChange={(e) => set("etoiles", e.target.checked)} /> Cinq étoiles en relief
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={value.qr} onChange={(e) => set("qr", e.target.checked)} /> QR code de secours (téléphones sans NFC)
+                  </label>
+                </>
+              )}
             </div>
           )}
 
@@ -427,8 +447,10 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
                 </div>
               )}
 
-              <div className="space-y-2"><Label>{estCle ? "Forme" : "Format"}</Label>
-                <div>{estCle
+              <div className="space-y-2"><Label>{estCle ? "Forme" : estPres ? "Taille de la plaque" : "Format"}</Label>
+                <div>{estPres
+                  ? <Pastilles items={Object.entries(PLAQUES).map(([k, p]) => [k, p.nom] as [string, string])} valeur={value.plaque} onChange={(k) => set("plaque", k)} />
+                  : estCle
                   ? <Pastilles items={Object.entries(FORMES).map(([k, f]) => [k, f.nom] as [string, string])} valeur={value.forme} onChange={(k) => set("forme", k)} />
                   : <Pastilles items={Object.entries(FORMATS).map(([k, f]) => [k, f.nom] as [string, string])} valeur={value.format} onChange={(k) => set("format", k)} />}</div>
               </div>
@@ -458,7 +480,7 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
                 </label>
               )}
 
-              {options.braille && value.objet !== "support" && (
+              {options.braille && value.objet !== "support" && !estPres && (
                 <div className="space-y-2">
                   <label className="flex items-center gap-2 text-sm font-medium">
                     <input type="checkbox" checked={value.braille} onChange={(e) => set("braille", e.target.checked)} />
@@ -522,7 +544,9 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
               {value.contact.mode === "lien" ? (
                 <div className="space-y-1.5"><Label>Lien ouvert au scan</Label>
                   <Input type="url" value={value.lien} maxLength={300} placeholder="https://votre-site.fr" onChange={(e) => set("lien", e.target.value)} />
-                  <p className="text-xs text-muted-foreground">Site, page d&apos;avis Google, Instagram…</p></div>
+                  <p className="text-xs text-muted-foreground">{estPres
+                    ? "Votre page d'avis Google (Google Business Profile > « Demander des avis »), votre Instagram ou votre prise de rendez-vous."
+                    : "Site, page d'avis Google, Instagram…"}</p></div>
               ) : (
                 <div className="space-y-4">
                 <p className="rounded-md bg-muted px-3 py-2 text-xs">

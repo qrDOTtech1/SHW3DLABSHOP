@@ -16,6 +16,7 @@ export default function Metiers() {
       <section className="mx-auto max-w-6xl px-4 py-10">
         <h1 className="text-3xl font-black tracking-tight">Cartes de visite NFC par métier</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">Chaque modèle part d&apos;un design pensé pour votre activité. Vous changez ensuite le texte, la police, les couleurs et le logo.</p>
+        <p className="mt-3 text-sm">Pour le comptoir : <Link href="/presentoir-avis-google" className="font-medium text-primary hover:underline">le présentoir avis Google NFC →</Link></p>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {METIERS.map((m) => (
             <Link key={m.slug} href={`/cartes-nfc/${m.slug}`} className="overflow-hidden rounded-lg border transition hover:shadow-md">

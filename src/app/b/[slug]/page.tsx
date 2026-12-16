@@ -86,7 +86,7 @@ export default async function PublicShopPage({ params, searchParams }: {
   const ORDRE_CODES = ["pack-artisan", "carte-nfc-pro", "carte-bi-tag", "pack-lancement", "carte-nfc-essentiel", "carte-qr", "porte-cle-nfc", "porte-cle-bi-tag", "carte-aimantee", "carte-peigne", "carte-regle", "carte-jauge", "carte-pied", "carte-denudeur", "presentoir-avis"];
   const ordre = (s: { code: string | null; category: string }) => {
     const i = s.code ? ORDRE_CODES.indexOf(s.code) : -1;
-    return i >= 0 ? i : 10 + (({ nfc: 0, keychain: 1, card_holder: 2, pack: 3 } as Record<string, number>)[s.category] ?? 5);
+    return i >= 0 ? i : 10 + (({ nfc: 0, keychain: 1, card_holder: 2, presentoir: 2, pack: 3 } as Record<string, number>)[s.category] ?? 5);
   };
 
   // offres de lancement (code « offre-… ») : hors gamme, visibles seulement par leur lien direct (?p=<id>)

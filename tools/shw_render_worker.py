@@ -20,7 +20,7 @@ import traceback
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
-OBJETS = ("carte", "porte_cle", "support")
+OBJETS = ("carte", "porte_cle", "support", "presentoir")
 VUES = ("trois_quarts", "face", "dessus", "detail", "situation", "dos")   # rendus a la demande
 VUES_BIB = ("trois_quarts", "face", "dessus", "detail", "situation")       # bibliotheque (photos du modele)
 VUES_INV = ("trois_quarts", "face")                  # couleurs inversees : les 2 vues principales suffisent
@@ -36,9 +36,11 @@ def moteur(chemin: str):
 
 
 def photos(cn, RB, B, q, cols, vues) -> dict[str, bytes]:
+    if q.get("objet") == "presentoir":                 # photo du presentoir MONTE (debout dans son socle)
+        q = {**q, "monte": 1}
     ms = cn.generer(q)
     inf = ms[0].metadata["infos"]
-    coupe = inf["reglages"]["epaisseur"] if inf["reglages"].get("couleurs") == "hauteur" else None
+    coupe = inf["reglages"]["epaisseur"] if inf["reglages"].get("couleurs") == "hauteur" and not inf.get("monte") else None
     return {v: B.png_vers_jpeg(RB.rendre(ms, list(cols), vue=v, fond="blanc", taille=TAILLE, coupe_z=coupe), 82) for v in vues}
 
 
@@ -56,6 +58,9 @@ def bibliotheque(args) -> None:
             ex = dict(m["exemple"])
             if objet == "porte_cle" and cle in noms_cles:
                 ex["nom"] = noms_cles[cle]                 # meme nom court que le configurateur (nomExemple)
+            if objet == "presentoir":                      # un etablissement, la phrase de la variante « avis »
+                ex = {"nom": (m.get("exemple_presentoir") or {}).get("nom") or ex["nom"],
+                      "ligne2": cn.VARIANTES["avis"][1], "ligne3": ""}
             q = mo.appliquer({"objet": objet, **ex, "lien": "https://shw3d.pro"}, cle, cn.defauts(objet))
             q["apercu"] = False
             cols = [c[1] for c in m["couleurs"]]

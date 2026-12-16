@@ -4,7 +4,7 @@ import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { FabriqueEnFrance } from "@/components/fabrique-en-france";
 
-const MENU = [[`/b/${process.env.SHOP_SLUG?.trim() || "shw-3dlab"}`, "Gamme"], ["/bi-tag", "Bi Tag"], ["/cartes-nfc", "Métiers"], ["/pourquoi-shw3d", "Pourquoi SHW3D"]] as const;
+const MENU = [[`/b/${process.env.SHOP_SLUG?.trim() || "shw-3dlab"}`, "Gamme"], ["/presentoir-avis-google", "Présentoir avis"], ["/bi-tag", "Bi Tag"], ["/cartes-nfc", "Métiers"], ["/pourquoi-shw3d", "Pourquoi SHW3D"]] as const;
 
 /** En-tête commun du site (accueil, pages Bi Tag, Pourquoi, Métiers). */
 export function SiteHeader({ bandeau }: { bandeau?: string | null }) {

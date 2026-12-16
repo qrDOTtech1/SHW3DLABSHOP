@@ -66,19 +66,23 @@ def main() -> None:
     modeles = {}
     for k, m in mo.MODELES.items():
         par_objet = {}
-        for objet in ("carte", "porte_cle", "support"):
+        for objet in ("carte", "porte_cle", "support", "presentoir"):
             q = mo.appliquer({"objet": objet}, k, cn.defauts(objet))
             par_objet[objet] = {
                 "police": q["police"], "police2": q.get("police2"), "logo": q.get("logo"), "picto": q.get("logo_picto") or "",
                 "forme": q.get("forme"), "texte_face": q.get("texte_face"), "texte_lignes": q.get("texte_lignes"),
                 "largeur": q.get("largeur"), "hauteur": q.get("hauteur"),
             }
+            if objet == "presentoir":                          # nom d'exemple : un etablissement
+                par_objet[objet]["nom_exemple"] = (m.get("exemple_presentoir") or {}).get("nom") or m["exemple"]["nom"]
         modeles[k] = {"nom": m["nom"], "idee": m["idee"], "couleurs": m["couleurs"],
                       "exemple": {x: m["exemple"][x] for x in ("nom", "ligne2", "ligne3")}, **par_objet}
     cat = {"polices": polices, "pictos": pictos, "modeles": modeles,
            "formats": {k: {"nom": v[0], "largeur": v[1], "hauteur": v[2], "coins": v[3]} for k, v in cn.FORMATS.items() if v[1]},
            "formes": {k: {"nom": v[0], "largeur": v[1], "hauteur": v[2], "anneau": v[3], "anneau_type": v[4]} for k, v in cn.FORMES.items()
                       if k != "contour_logo"},
+           "plaques": {k: {"nom": v[0], "largeur": v[1], "hauteur": v[2]} for k, v in cn.PLAQUES.items()},
+           "variantes": {k: {"nom": v[0], "phrase": v[1], "etoiles": bool(v[2])} for k, v in cn.VARIANTES.items()},
            "pastilles": {k: {"nom": v[0], "forme": v[1], "taille": v[2], "epaisseur": v[3]} for k, v in cn.PASTILLES.items()},
            "regles": {"CAP_NOM_MIN": cn.CAP_NOM_MIN, "CAP_MIN": cn.CAP_MIN, "POLICE_MIN": cn.POLICE_MIN,
                       "ESPACE_LETTRES": list(getattr(cn, "ESPACE_LETTRES", (0.0, 0.0))),

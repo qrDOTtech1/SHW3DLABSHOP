@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { Bandeau } from "@/components/confiance";
 import { METIERS, metierParSlug } from "@/lib/metiers";
+import { METIERS_PRESENTOIR, URL_PRESENTOIR, photoPresentoir } from "@/lib/presentoir";
 import { jsonLd, PRIX_APPEL, prixMini, SITE } from "@/lib/seo";
 import { formatEuros } from "@/lib/utils";
 
@@ -84,6 +85,14 @@ export default async function PageMetier({ params }: { params: Promise<{ metier:
           <p className="mt-1 opacity-90">Modèle « {m.nom} » prêt à personnaliser : police, couleurs, logo.</p>
           <Link href={lien} className="mt-4 inline-block rounded-md bg-background px-5 py-2.5 font-semibold text-foreground">Créer ma carte</Link>
         </div>
+        {(() => { const pm = METIERS_PRESENTOIR.find((x) => x.modele === m.modele);
+          return (
+            <Link href={pm ? `${URL_PRESENTOIR}/${pm.slug}` : URL_PRESENTOIR} className="mt-10 flex items-center gap-4 rounded-xl border p-4 transition hover:shadow-md">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={photoPresentoir(pm?.modele ?? "restaurant")} alt="Présentoir avis Google NFC" loading="lazy" className="h-24 w-32 rounded-md bg-white object-cover" />
+              <span><b>Et sur le comptoir ?</b> <span className="text-sm text-muted-foreground">Le présentoir avis Google assorti : vos clients laissent un avis d&apos;un geste.</span></span>
+            </Link>
+          ); })()}
         <h2 className="mt-12 text-lg font-bold">Autres métiers</h2>
         <div className="mt-3 flex flex-wrap gap-2 text-sm">
           {METIERS.filter((x) => x.slug !== m.slug).map((x) => (

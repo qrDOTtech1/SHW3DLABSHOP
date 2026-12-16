@@ -27,6 +27,7 @@ enum ServiceCategory {
   token_clip
   custom
   card_holder
+  presentoir
   pack
 }
 

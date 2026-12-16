@@ -35,7 +35,8 @@ export function ServiceForm({ service, onDone }: { service?: Service; onDone?: (
           <Select name="category" defaultValue={service?.category ?? "nfc"}>
             <option value="nfc">Cartes NFC</option>
             <option value="keychain">Porte-clés</option>
-            <option value="card_holder">Porte-cartes</option>
+            <option value="card_holder">Supports de cartes</option>
+            <option value="presentoir">Présentoirs avis</option>
             <option value="bookmark">Marque-pages</option>
             <option value="token_clip">Clips jetons</option>
             <option value="custom">Pièce sur mesure</option>

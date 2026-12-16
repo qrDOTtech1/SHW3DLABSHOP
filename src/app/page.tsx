@@ -12,7 +12,7 @@ import { productImage, vignetteModele } from "@/lib/nfc-catalog";
 
 export const dynamic = "force-dynamic";
 
-const ORDRE: Record<string, number> = { nfc: 0, keychain: 1, card_holder: 2 };
+const ORDRE: Record<string, number> = { nfc: 0, keychain: 1, card_holder: 2, presentoir: 2 };
 const ORDRE_CODES = ["presentoir-avis", "pack-artisan", "carte-nfc-pro", "carte-bi-tag", "pack-lancement", "carte-nfc-essentiel", "porte-cle-nfc", "porte-cle-bi-tag", "carte-aimantee", "carte-peigne", "carte-regle", "carte-jauge", "carte-pied", "carte-denudeur", "carte-qr"];
 
 export const metadata = { alternates: { canonical: "/" },
@@ -163,6 +163,19 @@ export default async function Home() {
 
       {/* 5. Comment ça marche */}
       <div className="mx-auto w-full max-w-6xl px-4 pt-12"><CommentCaMarche /></div>
+
+      {/* 5 bis. Présentoir avis Google (la recherche qui monte chaque année) */}
+      <section className="mx-auto w-full max-w-6xl px-4 pt-12">
+        <Link href="/presentoir-avis-google" className="grid items-center gap-6 overflow-hidden rounded-2xl border bg-background p-6 transition hover:shadow-md sm:grid-cols-[1fr_1.2fr]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/nfc-photos/presentoir-restaurant-trois_quarts.jpg" alt="Présentoir avis Google NFC personnalisé" loading="lazy" className="w-full rounded-xl bg-white" />
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight">Plaque avis Google NFC, à votre nom</h2>
+            <p className="mt-2 text-muted-foreground">Posée sur le comptoir, elle ouvre votre page d&apos;avis d&apos;un geste du téléphone. Étoiles en relief, QR code de secours, socle stable. Fabriquée en France, sans abonnement.</p>
+            <p className="mt-3 text-sm font-medium text-primary">Découvrir le présentoir avis Google →</p>
+          </div>
+        </Link>
+      </section>
 
       {/* 6. Métiers + FAQ + appel final */}
       <section className="mx-auto w-full max-w-6xl px-4 pb-12">

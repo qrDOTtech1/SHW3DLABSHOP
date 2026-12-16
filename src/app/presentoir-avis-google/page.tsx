@@ -1,0 +1,152 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { SiteFooter, SiteHeader } from "@/components/site";
+import { Bandeau } from "@/components/confiance";
+import { Button } from "@/components/ui";
+import { jsonLd, SITE } from "@/lib/seo";
+import { formatEuros } from "@/lib/utils";
+import { FAQ_PRESENTOIR, METIERS_PRESENTOIR, URL_PRESENTOIR, lienConfigurateur, photoPresentoir, produitPresentoir } from "@/lib/presentoir";
+
+export const revalidate = 3600;
+
+const TITRE = "Plaque avis Google NFC personnalisée, sans abonnement";
+const DESCRIPTION = "Présentoir avis Google NFC et QR code, personnalisé à votre nom et à votre logo, fabriqué en France en impression 3D. Sans abonnement : vos clients laissent un avis d'un geste du téléphone.";
+
+export const metadata: Metadata = {
+  title: TITRE, description: DESCRIPTION, alternates: { canonical: URL_PRESENTOIR },
+  openGraph: { title: TITRE, description: DESCRIPTION, images: [photoPresentoir("restaurant")], type: "website", locale: "fr_FR" },
+};
+
+const COMPARAISON: [string, string, string][] = [
+  ["Personnalisation", "Nom de l'établissement, logo, police, couleurs, phrase et étoiles en relief", "Souvent un modèle générique, au mieux un autocollant"],
+  ["Fabrication", "En France, dans nos ateliers, à la commande", "Le plus souvent importée"],
+  ["Abonnement", "Aucun : la puce ouvre directement votre lien", "Certaines offres passent par un service payant au mois"],
+  ["Téléphones sans NFC", "QR code de secours en relief sur la plaque", "Variable selon les modèles"],
+  ["Usages", "Avis Google, Instagram, prise de rendez-vous, Wi-Fi", "Souvent un seul usage"],
+  ["Matière", "Plaque rigide imprimée en 3D, socle stable à fente inclinée", "Acrylique ou PVC, parfois un simple autocollant"],
+];
+
+const ETAPES: [string, string][] = [
+  ["1. Personnalisez", "Nom de l'établissement, votre lien d'avis, vos couleurs : vous voyez votre présentoir sous tous les angles avant de commander."],
+  ["2. Nous fabriquons", "La plaque est imprimée en 3D avec la puce NFC noyée à l'intérieur, programmée et testée avant l'envoi."],
+  ["3. Posez-le", "Glissez la plaque dans son socle, posez-le près de la caisse : les avis arrivent au bon moment."],
+];
+
+export default async function PagePresentoir() {
+  const p = await produitPresentoir();
+  const photos = ["trois_quarts", "face", "situation", "detail"].map((v) => photoPresentoir("restaurant", v));
+  const produit = {
+    "@context": "https://schema.org", "@type": "Product", name: p?.name ?? "Présentoir avis Google NFC", description: DESCRIPTION,
+    brand: { "@type": "Brand", name: "SHW3D" }, countryOfOrigin: "FR", image: photos.map((x) => SITE + x),
+    ...(p ? { offers: { "@type": "Offer", priceCurrency: "EUR", price: (p.priceCents / 100).toFixed(2),
+      availability: "https://schema.org/InStock", url: `${SITE}${URL_PRESENTOIR}` } } : {}),
+  };
+  const faq = {
+    "@context": "https://schema.org", "@type": "FAQPage",
+    mainEntity: FAQ_PRESENTOIR.map(([q, r]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: r } })),
+  };
+  const fil = {
+    "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Accueil", item: SITE },
+      { "@type": "ListItem", position: 2, name: "Présentoir avis Google", item: `${SITE}${URL_PRESENTOIR}` },
+    ],
+  };
+  const cta = p ? lienConfigurateur() : "/boutique";
+  return (
+    <main className="flex min-h-screen flex-col">
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(produit)} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(faq)} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(fil)} />
+      <SiteHeader />
+
+      <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 lg:grid-cols-2">
+        <div>
+          <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Présentoir et plaque avis Google NFC, personnalisés à votre nom</h1>
+          <p className="mt-4 text-lg text-muted-foreground">
+            Vos clients satisfaits approchent leur téléphone de la plaque posée sur votre comptoir : votre page d&apos;avis Google
+            s&apos;ouvre aussitôt. Pas d&apos;application, pas de recherche, pas d&apos;abonnement. Un QR code en relief prend le relais pour
+            les téléphones sans NFC.
+          </p>
+          <ul className="mt-4 space-y-1 text-sm">
+            <li>✓ Nom de votre établissement, votre logo, vos couleurs, cinq étoiles en relief</li>
+            <li>✓ Puce NFC noyée dans la plaque, programmée avec votre lien et testée</li>
+            <li>✓ Socle stable à fente inclinée, plaque A6 ou carrée</li>
+            <li>✓ Aussi en version Instagram, prise de rendez-vous ou Wi-Fi</li>
+            <li>✓ Fabriqué en France, à la commande, sans abonnement</li>
+          </ul>
+          <div className="[&>div]:justify-start"><Bandeau /></div>
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <Link href={cta}><Button size="lg" className="text-base">{p ? "Créer mon présentoir" : "Voir la gamme"}</Button></Link>
+            {p ? <span className="text-sm text-muted-foreground"><b className="text-foreground">{formatEuros(p.priceCents)}</b>, sans abonnement</span>
+              : <span className="text-sm text-muted-foreground">Bientôt en ligne : écrivez-nous pour le commander dès maintenant.</span>}
+          </div>
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={photos[0]} alt="Présentoir avis Google NFC personnalisé pour restaurant, plaque debout dans son socle" className="w-full rounded-xl border bg-white" />
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 pb-10">
+        <h2 className="text-2xl font-bold">Comment ça marche</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {ETAPES.map(([t, d]) => (
+            <div key={t} className="rounded-lg border p-4"><p className="font-semibold">{t}</p><p className="mt-1 text-sm text-muted-foreground">{d}</p></div>
+          ))}
+        </div>
+        <div className="mt-6 grid grid-cols-3 gap-3">
+          {photos.slice(1).map((x) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={x} src={x} alt="Plaque avis Google NFC avec étoiles en relief et QR code" loading="lazy" className="w-full rounded-lg border bg-white" />
+          ))}
+        </div>
+
+        <h2 className="mt-12 text-2xl font-bold">Pourquoi les avis se demandent au comptoir</h2>
+        <p className="mt-2 text-muted-foreground">
+          Un client content le dit tout de suite, rarement le soir chez lui. Le présentoir capte ce moment : il est là, à côté du
+          terminal de paiement, quand le client a déjà son téléphone en main. Il n&apos;a ni à chercher votre fiche ni à se souvenir
+          de votre nom : un geste, il choisit ses étoiles, c&apos;est fait. Et vous n&apos;avez pas à le demander vous-même.
+        </p>
+
+        <h2 className="mt-12 text-2xl font-bold">Notre présentoir face aux plaques importées</h2>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[560px] border-collapse text-sm">
+            <thead><tr className="border-b text-left"><th className="py-2 pr-3"></th><th className="py-2 pr-3">Présentoir SHW3D</th><th className="py-2">Plaque importée générique</th></tr></thead>
+            <tbody>
+              {COMPARAISON.map(([k, a, b]) => (
+                <tr key={k} className="border-b align-top"><td className="py-2 pr-3 font-medium">{k}</td><td className="py-2 pr-3">{a}</td><td className="py-2 text-muted-foreground">{b}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">Comparaison générale : les plaques du marché sont très variées, certaines sont de bonne qualité. Vérifiez toujours si un abonnement est nécessaire pour que le lien continue de fonctionner.</p>
+
+        <h2 className="mt-12 text-2xl font-bold">Un présentoir par métier</h2>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {METIERS_PRESENTOIR.map((m) => (
+            <Link key={m.slug} href={`${URL_PRESENTOIR}/${m.slug}`} className="group overflow-hidden rounded-lg border bg-background">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={photoPresentoir(m.modele)} alt={m.titre} loading="lazy" className="aspect-[4/3] w-full bg-white object-cover transition group-hover:scale-[1.03]" />
+              <p className="p-2 text-xs font-medium">{m.nom}</p>
+            </Link>
+          ))}
+        </div>
+
+        <h2 className="mt-12 text-2xl font-bold">Questions fréquentes</h2>
+        <div className="mt-4 space-y-2">
+          {FAQ_PRESENTOIR.map(([q, r]) => (
+            <details key={q} className="rounded-lg border px-4 py-3">
+              <summary className="cursor-pointer font-medium">{q}</summary>
+              <p className="mt-2 text-sm text-muted-foreground">{r}</p>
+            </details>
+          ))}
+        </div>
+
+        <div className="mt-10 rounded-2xl bg-primary p-8 text-center text-primary-foreground">
+          <p className="text-2xl font-black">Votre présentoir, à votre nom</p>
+          <p className="mt-1 opacity-90">Vous le voyez sous tous les angles avant de commander. Vous aimez aussi les cartes ? <Link href="/cartes-nfc" className="underline">Cartes NFC par métier</Link>.</p>
+          <Link href={cta} className="mt-4 inline-block"><Button size="lg" variant="secondary">{p ? "Créer mon présentoir" : "Voir la gamme"}</Button></Link>
+        </div>
+      </section>
+      <SiteFooter />
+    </main>
+  );
+}

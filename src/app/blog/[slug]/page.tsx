@@ -52,7 +52,8 @@ export default async function PageArticle({ params, searchParams }: { params: Pr
           </figure>
         )}
         <div className="prose-blog mt-8" dangerouslySetInnerHTML={{ __html: html(a) }} />
-        <div className="mt-10 rounded-2xl bg-primary p-6 text-center text-primary-foreground">
+        <p className="mt-10 rounded-lg border p-4 text-sm">Vous voulez plus d&apos;avis Google ? <Link href="/presentoir-avis-google" className="font-medium text-primary hover:underline">Le présentoir avis Google NFC, personnalisé et sans abonnement →</Link></p>
+        <div className="mt-6 rounded-2xl bg-primary p-6 text-center text-primary-foreground">
           <p className="text-xl font-black">Voyez la vôtre avant de commander</p>
           <Link href="/boutique" className="mt-4 inline-block"><Button size="lg" variant="secondary">Créer ma carte</Button></Link>
         </div>

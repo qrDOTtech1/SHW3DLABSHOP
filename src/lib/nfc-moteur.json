@@ -180,6 +180,18 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0
+   },
+   "presentoir": {
+    "police": "georgia_gras",
+    "police2": "segoe_gras",
+    "logo": "picto",
+    "picto": "balance",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": null,
+    "hauteur": null,
+    "nom_exemple": "Cabinet Duval"
    }
   },
   "immobilier": {
@@ -232,6 +244,18 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0
+   },
+   "presentoir": {
+    "police": "segoe_gras",
+    "police2": "calibri_gras",
+    "logo": "picto",
+    "picto": "maison",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": null,
+    "hauteur": null,
+    "nom_exemple": "Agence du Centre"
    }
   },
   "mecanique": {
@@ -284,6 +308,18 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0
+   },
+   "presentoir": {
+    "police": "impact",
+    "police2": "verdana_gras",
+    "logo": "picto",
+    "picto": "garage",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": null,
+    "hauteur": null,
+    "nom_exemple": "Garage du Centre"
    }
   },
   "coiffure": {
@@ -336,6 +372,18 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0
+   },
+   "presentoir": {
+    "police": "bebas",
+    "police2": "segoe_gras",
+    "logo": "picto",
+    "picto": "ciseaux",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": null,
+    "hauteur": null,
+    "nom_exemple": "Salon Élégance"
    }
   },
   "restaurant": {
@@ -388,6 +436,18 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0
+   },
+   "presentoir": {
+    "police": "georgia_gras",
+    "police2": "segoe_gras",
+    "logo": "picto",
+    "picto": "couverts",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": null,
+    "hauteur": null,
+    "nom_exemple": "Le Bistrot du Port"
    }
   },
   "btp": {
@@ -440,6 +500,18 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0
+   },
+   "presentoir": {
+    "police": "impact",
+    "police2": "verdana_gras",
+    "logo": "picto",
+    "picto": "casque",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": null,
+    "hauteur": null,
+    "nom_exemple": "Bâti Rénov"
    }
   },
   "sante": {
@@ -492,6 +564,18 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0
+   },
+   "presentoir": {
+    "police": "segoe_gras",
+    "police2": "calibri_gras",
+    "logo": "picto",
+    "picto": "coeur_pouls",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": null,
+    "hauteur": null,
+    "nom_exemple": "Cabinet Santé"
    }
   },
   "photo": {
@@ -544,6 +628,18 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0
+   },
+   "presentoir": {
+    "police": "bebas",
+    "police2": "segoe_gras",
+    "logo": "picto",
+    "picto": "appareil_photo",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": null,
+    "hauteur": null,
+    "nom_exemple": "Studio Lumière"
    }
   },
   "coach": {
@@ -596,6 +692,18 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0
+   },
+   "presentoir": {
+    "police": "impact",
+    "police2": "verdana_gras",
+    "logo": "picto",
+    "picto": "haltere",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": null,
+    "hauteur": null,
+    "nom_exemple": "Salle Énergie"
    }
   },
   "tech": {
@@ -648,6 +756,18 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0
+   },
+   "presentoir": {
+    "police": "segoe_gras",
+    "police2": "verdana_gras",
+    "logo": "picto",
+    "picto": "puce",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": null,
+    "hauteur": null,
+    "nom_exemple": "Atelier Numérique"
    }
   },
   "fleuriste": {
@@ -700,6 +820,18 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0
+   },
+   "presentoir": {
+    "police": "georgia_gras",
+    "police2": "segoe_gras",
+    "logo": "picto",
+    "picto": "fleur",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": null,
+    "hauteur": null,
+    "nom_exemple": "Fleurs de Saison"
    }
   },
   "architecte": {
@@ -752,6 +884,18 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0
+   },
+   "presentoir": {
+    "police": "segoe_gras",
+    "police2": "calibri_gras",
+    "logo": "picto",
+    "picto": "equerre",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": null,
+    "hauteur": null,
+    "nom_exemple": "Atelier Archi"
    }
   },
   "commerce": {
@@ -804,6 +948,18 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0
+   },
+   "presentoir": {
+    "police": "bebas",
+    "police2": "segoe_gras",
+    "logo": "picto",
+    "picto": "sac",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": null,
+    "hauteur": null,
+    "nom_exemple": "La Boutique"
    }
   },
   "recto_verso": {
@@ -856,6 +1012,18 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0
+   },
+   "presentoir": {
+    "police": "bebas",
+    "police2": "verdana_gras",
+    "logo": "aucun",
+    "picto": "",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": null,
+    "hauteur": null,
+    "nom_exemple": "Camille Durand"
    }
   },
   "outil_aimant": {
@@ -908,6 +1076,18 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0
+   },
+   "presentoir": {
+    "police": "bebas",
+    "police2": "verdana_gras",
+    "logo": "aucun",
+    "picto": "",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": null,
+    "hauteur": null,
+    "nom_exemple": "Durand"
    }
   },
   "outil_peigne": {
@@ -960,6 +1140,18 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0
+   },
+   "presentoir": {
+    "police": "bebas",
+    "police2": "verdana_gras",
+    "logo": "aucun",
+    "picto": "",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": null,
+    "hauteur": null,
+    "nom_exemple": "Atelier Léa"
    }
   },
   "outil_regle": {
@@ -1012,6 +1204,18 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0
+   },
+   "presentoir": {
+    "police": "bebas",
+    "police2": "verdana_gras",
+    "logo": "aucun",
+    "picto": "",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": null,
+    "hauteur": null,
+    "nom_exemple": "Durand Rénovation"
    }
   },
   "outil_jauge": {
@@ -1064,6 +1268,18 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0
+   },
+   "presentoir": {
+    "police": "bebas",
+    "police2": "verdana_gras",
+    "logo": "aucun",
+    "picto": "",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": null,
+    "hauteur": null,
+    "nom_exemple": "Garage Lefèvre"
    }
   },
   "essai": {
@@ -1116,6 +1332,18 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0
+   },
+   "presentoir": {
+    "police": "bebas",
+    "police2": "verdana_gras",
+    "logo": "aucun",
+    "picto": "",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": null,
+    "hauteur": null,
+    "nom_exemple": ""
    }
   },
   "outil_pied": {
@@ -1168,6 +1396,18 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0
+   },
+   "presentoir": {
+    "police": "bebas",
+    "police2": "verdana_gras",
+    "logo": "aucun",
+    "picto": "",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": null,
+    "hauteur": null,
+    "nom_exemple": "Garage Lefèvre"
    }
   },
   "outil_denudeur": {
@@ -1220,6 +1460,18 @@
     "texte_lignes": 2,
     "largeur": 85.0,
     "hauteur": 55.0
+   },
+   "presentoir": {
+    "police": "bebas",
+    "police2": "verdana_gras",
+    "logo": "aucun",
+    "picto": "",
+    "forme": null,
+    "texte_face": "recto",
+    "texte_lignes": 2,
+    "largeur": null,
+    "hauteur": null,
+    "nom_exemple": "Martin Électricité"
    }
   }
  },
@@ -1324,6 +1576,40 @@
    "hauteur": 44.0,
    "anneau": "haut",
    "anneau_type": "patte"
+  }
+ },
+ "plaques": {
+  "a6": {
+   "nom": "A6 105 × 148",
+   "largeur": 105.0,
+   "hauteur": 148.0
+  },
+  "carre": {
+   "nom": "Carré 120 × 120",
+   "largeur": 120.0,
+   "hauteur": 120.0
+  }
+ },
+ "variantes": {
+  "avis": {
+   "nom": "Avis Google",
+   "phrase": "Laissez-nous un avis",
+   "etoiles": true
+  },
+  "instagram": {
+   "nom": "Instagram",
+   "phrase": "Suivez-nous",
+   "etoiles": false
+  },
+  "rdv": {
+   "nom": "Prise de rendez-vous",
+   "phrase": "Prenez rendez-vous",
+   "etoiles": false
+  },
+  "wifi": {
+   "nom": "Wi-Fi",
+   "phrase": "Wi-Fi gratuit",
+   "etoiles": false
   }
  },
  "pastilles": {
