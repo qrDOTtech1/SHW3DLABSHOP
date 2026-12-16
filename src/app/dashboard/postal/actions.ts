@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { attribuerDestinataire } from "@/lib/cartes-admin";
 import { geocoder, MODES, ordreTournee, estResponsable, type Mode } from "@/lib/postal";
 import { DELAI_MS, PAGES_MAX_PAR_NAF, clesSirene, nafDuMetier, pageSirene, selectionner, versProspectsSirene, type ProspectSirene } from "@/lib/sirene";
+import { marquerLotImprime } from "@/lib/postal-imprime";
 import { calculerApercu, creerCartesCourrier, eligibles, geocoderProspects, lireFiltres, recupererLogo, type Apercu } from "@/lib/postal-serveur";
 
 const champ = (fd: FormData, k: string, max = 300) => String(fd.get(k) ?? "").trim().slice(0, max);
@@ -72,7 +73,7 @@ async function attribuerLot(businessId: string, lotId: string) {
 
 export async function marquerImprime(fd: FormData) {
   const lot = await monLot(champ(fd, "id"));
-  await db.lotCourrier.update({ where: { id: lot.id }, data: { statut: "imprime", imprimeLe: new Date() } });
+  await marquerLotImprime(lot.id);
   revalidatePath(`/dashboard/postal/${lot.id}`);
 }
 
