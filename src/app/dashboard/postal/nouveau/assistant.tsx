@@ -4,7 +4,8 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from "
 import { formatEuros } from "@/lib/utils";
 import { MODES, RESPONSABLES, type Mode } from "@/lib/postal";
 import type { Apercu, Filtres } from "@/lib/postal-serveur";
-import { apercuTournee, localiserProspects, validerTournee } from "../actions";
+import { METIERS_SIRENE } from "@/lib/sirene";
+import { apercuTournee, chercherAutourDuDepart, localiserProspects, validerTournee } from "../actions";
 import { CarteDynamique } from "../carte-dynamique";
 
 const STATUTS_CHOIX: [string, string][] = [["a_contacter", "À contacter"], ["interesse", "Intéressé"], ["rdv", "Rendez-vous"], ["devis", "Devis envoyé"], ["perdu", "Perdu"]];
@@ -36,6 +37,9 @@ export function Assistant({ initial, villes, metiers, nomInitial }: { initial: F
   const [message, setMessage] = useState<string | null>(null);
   const [envoi, startEnvoi] = useTransition();
   const [loc, startLoc] = useTransition();
+  const [cherche, startCherche] = useTransition();
+  const [inclureEI, setInclureEI] = useState(false);
+  const optionsMetiers = useMemo(() => [...new Set([...metiers, ...METIERS_SIRENE])].sort((a, b) => a.localeCompare(b, "fr")), [metiers]);
   const [version, setVersion] = useState(0);
 
   const filtres = useMemo(() => ({ ...f, villes: zone === "villes" ? f.villes : [], rayonKm: zone === "rayon" ? f.rayonKm : null }), [f, zone]);
@@ -90,13 +94,31 @@ export function Assistant({ initial, villes, metiers, nomInitial }: { initial: F
               <p className="text-xs text-muted-foreground">Seuls les prospects localisés comptent.</p>
             </div>
           )}
+          <div className="space-y-1 rounded-md border p-2">
+            <Button type="button" size="sm" variant="outline" className="w-full" disabled={cherche || !f.depart.trim()} onClick={() => startCherche(async () => {
+              const rayon = f.rayonKm || 2;
+              setZone("rayon");
+              maj({ rayonKm: rayon, statut: "a_contacter" });
+              try {
+                const r = await chercherAutourDuDepart({ depart: f.depart, rayonKm: rayon, metiers: f.metiers, nombre: f.nombre, inclureEI });
+                if ("error" in r) { setMessage(r.error); return; }
+                setMessage(`${r.ajoutes} commerce(s) ajouté(s) autour de ${r.departNom} (${r.deja} déjà connu(s)${r.exclusEI ? `, ${r.exclusEI} entrepreneur(s) individuel(s) sans enseigne écarté(s)` : ""}). Source : SIRENE, Licence Ouverte.`);
+              } catch { setMessage("Recherche SIRENE impossible pour le moment."); }
+              setVersion((v) => v + 1);
+            })}>{cherche ? "Recherche SIRENE en cours…" : "Chercher autour du départ"}</Button>
+            <label className="flex items-start gap-2 text-xs">
+              <input type="checkbox" checked={inclureEI} onChange={(e) => setInclureEI(e.target.checked)} className="mt-0.5" />
+              <span>Inclure les entrepreneurs individuels sans enseigne (adresse souvent personnelle)</span>
+            </label>
+            <p className="text-xs text-muted-foreground">Commerces actifs du répertoire SIRENE dans le rayon, pour les métiers cochés ci-dessous ; les plus proches sont ajoutés.</p>
+          </div>
           <Button type="button" size="sm" variant="outline" disabled={loc} onClick={() => startLoc(async () => {
             const r = await localiserProspects(f.statut);
             if (!r.ok && !r.echecs.length && !r.restants) { setMessage("Aucun prospect à localiser : tous ceux qui ont une adresse sont déjà sur la carte. S'il n'y en a aucun, la liste de prospection est vide : importez un CSV ou activez les sources automatiques (Prospection > Sources automatiques)."); return; }
             setMessage(`${r.ok} prospect(s) localisé(s)${r.echecs.length ? `, ${r.echecs.length} adresse(s) introuvable(s) : ${r.echecs.slice(0, 10).join(", ")}${r.echecs.length > 10 ? "…" : ""}` : ""}${r.restants ? `. Encore ${r.restants} à localiser : cliquez à nouveau.` : "."}`);
             setVersion((v) => v + 1);
           })}>{loc ? "Localisation en cours…" : "Localiser les prospects sans coordonnées"}</Button>
-          <Multi titre="Métiers" options={metiers} valeurs={f.metiers} change={(v) => maj({ metiers: v })} />
+          <Multi titre="Métiers" options={optionsMetiers} valeurs={f.metiers} change={(v) => maj({ metiers: v })} />
           <div className="space-y-1">
             <Label className="text-xs">Statut</Label>
             <select value={f.statut} onChange={(e) => maj({ statut: e.target.value })} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm">
