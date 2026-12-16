@@ -342,6 +342,11 @@ model Booking {
   personalization     String?
   deliveryMethod      String   @default("pickup") @map("delivery_method") // pickup | ship
   shippingAddress     String?  @map("shipping_address")
+  // adresse structurée (BAN ou saisie manuelle) ; shippingAddress garde le texte complet formaté
+  adresseCp           String?  @map("adresse_cp")
+  adresseVille        String?  @map("adresse_ville")
+  adresseLat          Float?   @map("adresse_lat")
+  adresseLon          Float?   @map("adresse_lon")
   trackingNumber      String?  @map("tracking_number")
   // production SHW 3DLAB : atelier qui fabrique (steven | hugo | nico) et projet Création 3D associé
   atelier             String?

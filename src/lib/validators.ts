@@ -71,11 +71,18 @@ export const publicOrderSchema = z.object({
   personalization: z.string().max(500).optional().or(z.literal("")),
   config: nfcConfigSchema.optional(),
   delivery_method: z.enum(["pickup", "ship"]),
-  shipping_address: z.string().max(300).optional().or(z.literal("")),
+  shipping_address: z.string().max(400).optional().or(z.literal("")),
+  adresse: z.object({
+    mode: z.enum(["ban", "manuel"]),
+    rue: z.string().max(150), complement: z.string().max(120).default(""),
+    cp: z.string().max(12), ville: z.string().max(80), pays: z.string().max(60),
+    label: z.string().max(250).optional(), banId: z.string().max(80).optional(),
+    lat: z.number().min(-90).max(90).nullable().optional(), lon: z.number().min(-180).max(180).nullable().optional(),
+  }).optional(),
   notes: z.string().max(1000).optional().or(z.literal("")),
   addon_ids: z.array(z.string().uuid()).max(10).optional(),
   promo_code: z.string().max(40).optional().or(z.literal("")),
-}).refine((o) => o.delivery_method !== "ship" || (o.shipping_address ?? "").trim().length >= 8, {
+}).refine((o) => o.delivery_method !== "ship" || Boolean(o.adresse) || (o.shipping_address ?? "").trim().length >= 8, {
   message: "Indiquez votre adresse de livraison", path: ["shipping_address"],
 });
 

@@ -13,6 +13,7 @@ import { paliers, prixUnitaire } from "@/lib/prix";
 import { creerLienCourt } from "@/lib/liens";
 import { CREDIT, FORMAT_CODE, REMISE, verifierCode } from "@/lib/parrainage";
 import { enqueueRender, renderHash } from "@/lib/nfc-render";
+import { banConfirme, formaterAdresse, urlRechercheBan, validerManuelle, type BanFeature } from "@/lib/adresse";
 
 /**
  * Public ordering flow (boutique SHW 3DLAB). The end customer has no account,
@@ -44,6 +45,31 @@ export async function createPublicOrder(slug: string, input: unknown) {
 
   const business = await getBusinessBySlug(slug);
   if (!business) return { error: "Boutique introuvable." };
+
+  // adresse de livraison : re-vérifiée côté serveur (BAN) ou contrôlée (saisie manuelle), puis reformatée ici
+  let adresseCols: { adresseCp: string; adresseVille: string; adresseLat: number | null; adresseLon: number | null } | null = null;
+  if (d.delivery_method === "ship" && d.adresse) {
+    const a = d.adresse;
+    if (a.mode === "ban") {
+      if (!a.label || !a.rue.trim() || !a.cp.trim() || !a.ville.trim()) return { error: "Adresse incomplète : choisissez-la à nouveau dans la liste." };
+      let f: BanFeature | undefined;
+      try {
+        const r = await fetch(urlRechercheBan(a.label, 1, false), { signal: AbortSignal.timeout(5000), cache: "no-store" });
+        if (r.ok) f = ((await r.json()) as { features?: BanFeature[] }).features?.[0];
+        else return { error: "Vérification de l'adresse indisponible pour le moment. Réessayez, ou saisissez l'adresse manuellement." };
+      } catch {
+        return { error: "Vérification de l'adresse indisponible pour le moment. Réessayez, ou saisissez l'adresse manuellement." };
+      }
+      if (!banConfirme(a, f)) return { error: "Adresse non reconnue par la Base Adresse Nationale : choisissez-la à nouveau dans la liste, ou saisissez-la manuellement." };
+      a.pays = "France";
+    } else {
+      const pb = validerManuelle(a);
+      if (pb) return { error: pb };
+      a.lat = null; a.lon = null;
+    }
+    d.shipping_address = formaterAdresse(a);
+    adresseCols = { adresseCp: a.cp.trim(), adresseVille: a.ville.trim(), adresseLat: a.lat ?? null, adresseLon: a.lon ?? null };
+  }
 
   const service = await db.service.findFirst({
     where: { id: d.service_id, businessId: business.id, isActive: true },
@@ -190,6 +216,7 @@ export async function createPublicOrder(slug: string, input: unknown) {
         ...(configJson ? { configJson: configJson as object } : {}),
         deliveryMethod: d.delivery_method,
         shippingAddress: d.delivery_method === "ship" ? d.shipping_address!.trim() : null,
+        ...(adresseCols ?? {}),
         totalPriceCents: total,
         depositAmountCents: payOnline ? total : 0,
         depositPaid: false,

@@ -11,6 +11,8 @@ import { libellePalier, paliers, prixUnitaire, prochainPalier } from "@/lib/prix
 import { OBJETS, type NfcObjet } from "@/lib/nfc-catalog";
 import { track } from "@/lib/track";
 import { X } from "lucide-react";
+import { AdresseInput } from "@/components/adresse-input";
+import { formaterAdresse, type AdresseLivraison } from "@/lib/adresse";
 
 type Addon = { id: string; name: string; price_cents: number };
 export type Product = {
@@ -71,6 +73,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
   const [qty, setQty] = React.useState(1);
   const [selectedAddons, setSelectedAddons] = React.useState<string[]>([]);
   const [delivery, setDelivery] = React.useState<"pickup" | "ship">("ship");
+  const [adresse, setAdresse] = React.useState<AdresseLivraison | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [etape, setEtape] = React.useState<1 | 2>(1);
@@ -110,6 +113,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
     e.preventDefault();
     if (!product) return;
     if (cfg) { const pb = legibilite(cfg); if (pb.length > 0) { setError(pb[0]); return; } }
+    if (delivery === "ship" && !adresse) { setError("Choisissez votre adresse de livraison dans la liste, ou saisissez-la manuellement."); return; }
     setLoading(true); setError(null);
     track("commande_debut", { produit: product.id, valeur: total });
     const fd = new FormData(e.currentTarget);
@@ -117,7 +121,8 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
       service_id: product.id, quantity: qty, addon_ids: selectedAddons,
       customer_name: fd.get("customer_name"), customer_email: fd.get("customer_email"),
       customer_phone: fd.get("customer_phone") ?? "", personalization: fd.get("personalization") ?? "",
-      config: cfg ?? undefined, delivery_method: delivery, shipping_address: fd.get("shipping_address") ?? "",
+      config: cfg ?? undefined, delivery_method: delivery, shipping_address: delivery === "ship" && adresse ? formaterAdresse(adresse) : "",
+      adresse: delivery === "ship" && adresse ? adresse : undefined,
       notes: fd.get("notes") ?? "", promo_code: fd.get("promo_code") ?? "",
     });
     setLoading(false);
@@ -205,7 +210,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
       {product && (
       <div className="fixed inset-0 z-50 flex flex-col bg-background" role="dialog" aria-modal="true">
         <div className="flex items-center gap-3 border-b px-4 py-3">
-          <p className="min-w-0 flex-1 truncate font-semibold">{product.name}</p>
+          <p className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold leading-tight sm:text-base">{product.name}</p>
           <div className="flex gap-1 text-sm">
             {([[1, "Design"], [2, "Commande"]] as const).map(([n, l]) => (
               <button key={n} type="button" onClick={() => setEtape(n)}
@@ -292,8 +297,8 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                 ))}
               </div>
               {delivery === "ship" && (
-                <div className="space-y-1.5"><Label>Adresse de livraison</Label>
-                  <Textarea name="shipping_address" required placeholder="Nom, rue, code postal, ville" /></div>
+                <fieldset className="space-y-1.5"><legend className="mb-1.5 text-sm font-medium">Adresse de livraison</legend>
+                  <AdresseInput onChange={setAdresse} /></fieldset>
               )}
               <details className="text-sm" open={Boolean(prefill?.parrain)}>
                 <summary className="cursor-pointer text-muted-foreground">Code promo ou message pour l&apos;atelier</summary>
@@ -326,7 +331,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
           <div className="mx-auto flex max-w-6xl items-center gap-3">
             <div className="min-w-0 flex-1">
               <p className="text-lg font-bold leading-tight">{formatCents(total)}
-                <span className="ml-2 text-xs font-normal text-muted-foreground">expédiée sous ~{product.lead_days} jours</span></p>
+                <span className="ml-2 whitespace-nowrap text-xs font-normal text-muted-foreground"><span className="hidden sm:inline">expédiée </span>sous ~{product.lead_days} j<span className="hidden sm:inline">ours</span></span></p>
               {error ? <p className="truncate text-xs text-destructive">{error}</p>
                 : <p className="truncate text-xs text-muted-foreground">{qty > 1 ? `${qty} × ` : ""}{cfg ? resumeConfig(cfg) : product.name}{off?.gifts.length ? ` · ${off.gifts.join(", ")} offert` : ""}</p>}
             </div>
