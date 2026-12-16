@@ -7,6 +7,8 @@ import { etapes, geocoder, haversineKm, MODES, ordreTournee, requeteBan, RESPONS
 export type Filtres = {
   responsable: string; depart: string; villes: string[]; rayonKm: number | null;
   metiers: string[]; statut: string; nombre: number; mode: Mode;
+  /** tournée de repassage : commerces imposés (absents d'un lot), les autres filtres sont ignorés */
+  ids?: string[];
 };
 
 export function filtresParDefaut(): Filtres {
@@ -28,6 +30,7 @@ export function lireFiltres(x: unknown): Filtres {
     statut: ["stop", "contacte"].includes(statut) ? d.statut : statut,
     nombre: Math.max(1, Math.min(500, Math.round(Number(o.nombre) || d.nombre))),
     mode: (String(o.mode) in MODES ? String(o.mode) : d.mode) as Mode,
+    ...(liste(o.ids).length ? { ids: liste(o.ids) } : {}),
   };
 }
 
@@ -39,6 +42,15 @@ export async function eligibles(businessId: string, statut: string) {
       adresse: { not: "" }, codePostal: { not: "" }, ville: { not: "" },
       OR: [{ lotCourrierId: null }, { lotCourrier: { statut: "clos" } }],
     },
+    select: { id: true, entreprise: true, nom: true, adresse: true, codePostal: true, ville: true, metier: true, lat: true, lon: true, geoEchec: true },
+    orderBy: { entreprise: "asc" },
+  });
+}
+
+/** Tournée de repassage : les commerces donnés (même s'ils sont encore dans un lot ouvert), sauf « ne plus contacter » et archivés. */
+async function repassage(businessId: string, ids: string[]) {
+  return db.prospect.findMany({
+    where: { businessId, id: { in: ids }, statut: { not: "stop" }, archive: false },
     select: { id: true, entreprise: true, nom: true, adresse: true, codePostal: true, ville: true, metier: true, lat: true, lon: true, geoEchec: true },
     orderBy: { entreprise: "asc" },
   });
@@ -57,9 +69,9 @@ export type Apercu = {
 
 /** Sélection + tournée optimisée pour l'assistant (et pour la création du lot). */
 export async function calculerApercu(businessId: string, f: Filtres): Promise<Apercu> {
-  const [tous, depart, unit] = await Promise.all([eligibles(businessId, f.statut), geocoder(f.depart), coutUnitaire(businessId)]);
-  let liste = tous.filter((p) => (!f.villes.length || f.villes.includes(p.ville)) && (!f.metiers.length || f.metiers.includes(p.metier)));
-  if (f.rayonKm && depart) liste = liste.filter((p) => p.lat != null && p.lon != null && haversineKm(depart, { lat: p.lat, lon: p.lon }) <= f.rayonKm!);
+  const [tous, depart, unit] = await Promise.all([f.ids?.length ? repassage(businessId, f.ids) : eligibles(businessId, f.statut), geocoder(f.depart), coutUnitaire(businessId)]);
+  let liste = f.ids?.length ? tous : tous.filter((p) => (!f.villes.length || f.villes.includes(p.ville)) && (!f.metiers.length || f.metiers.includes(p.metier)));
+  if (f.rayonKm && depart && !f.ids?.length) liste = liste.filter((p) => p.lat != null && p.lon != null && haversineKm(depart, { lat: p.lat, lon: p.lon }) <= f.rayonKm!);
   const disponibles = liste.length;
   // au-delà de N : on garde les plus proches du départ (si connu), sinon l'ordre alphabétique
   if (depart) liste = [...liste].sort((a, b) => (a.lat == null ? Infinity : haversineKm(depart, { lat: a.lat, lon: a.lon! }))

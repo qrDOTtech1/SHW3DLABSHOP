@@ -771,6 +771,9 @@ model Prospect {
   tourneeOrdre     Int?      @map("tournee_ordre")
   carteCode        String?   @map("carte_code")
   distribueLe      DateTime? @map("distribue_le")
+  /// tournée mobile : dernier résultat du passage (remis, bal, absent, refus, introuvable) et sa date
+  tourneeResultat  String?   @map("tournee_resultat")
+  tourneeLe        DateTime? @map("tournee_le")
   /// icône du site du prospect (PNG, JPEG ou WebP, 1 Mo max), imprimée sur le mot si l'option du lot est cochée ; jamais sur la carte
   logoMime         String?   @map("logo_mime")
   logoData         Bytes?    @map("logo_data")

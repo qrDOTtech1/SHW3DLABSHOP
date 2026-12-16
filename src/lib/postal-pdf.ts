@@ -117,14 +117,17 @@ export function gabaritPdf() {
 }
 
 /** Feuille de tournée A4 : arrêts dans l'ordre, case à cocher, entreprise, adresse. */
-export function itinerairePdf(titre: string, sousTitre: string, arrets: { entreprise: string; adresse: string; cumul: string }[]) {
+export function itinerairePdf(titre: string, sousTitre: string, arrets: { entreprise: string; adresse: string; cumul: string; resultat?: string }[], legende?: string) {
   const doc = new PDFDocument({ size: "A4", margin: 40 });
   doc.font("Helvetica-Bold").fontSize(14).text(titre);
-  doc.font("Helvetica").fontSize(9).fillColor("#555").text(sousTitre).fillColor("#000").moveDown(0.8);
+  doc.font("Helvetica").fontSize(9).fillColor("#555").text(sousTitre).fillColor("#000");
+  if (legende) doc.font("Helvetica-Bold").fontSize(9).text(legende);
+  doc.moveDown(0.8);
   arrets.forEach((a, i) => {
     if (doc.y > 780) doc.addPage();
     const y = doc.y;
     doc.lineWidth(0.8).rect(40, y, 10, 10).stroke();
+    if (a.resultat) doc.font("Helvetica-Bold").fontSize(8).text(a.resultat, 40, y + 1.5, { width: 10, align: "center", lineBreak: false });
     doc.font("Helvetica-Bold").fontSize(10).text(`${i + 1}. ${a.entreprise}`, 58, y, { width: 400 });
     doc.font("Helvetica").fontSize(9).text(a.adresse, 58, doc.y, { width: 400 });
     doc.fontSize(8).fillColor("#555").text(a.cumul, 470, y, { width: 85, align: "right" }).fillColor("#000");

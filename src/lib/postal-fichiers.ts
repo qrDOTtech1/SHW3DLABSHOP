@@ -7,6 +7,7 @@ import { limiteReclamation } from "@/lib/cartes-nfc";
 import { ecrireCsv } from "@/lib/prospection";
 import { csvPostal, estResponsable, etapes, geocoder, gpx, MODES, type Mode } from "@/lib/postal";
 import { etiquettesPdf, gabaritPdf, itinerairePdf, motsPdf, type ProspectPdf } from "@/lib/postal-pdf";
+import { estResultat, LEGENDE_PDF, RESULTATS } from "@/lib/tournee";
 
 /** Lot de l'atelier connecté + prospects dans l'ordre de la tournée + cartes associées. */
 export async function chargerLot(id: string) {
@@ -57,7 +58,8 @@ export const fichiers = {
     return itinerairePdf(`Tournée : ${l.lot.nom}`,
       `${l.lot.responsable} - ${MODES[mode].nom.toLowerCase()} - départ : ${l.lot.depart || "non renseigné"} - distances et durées estimées (vol d'oiseau x 1,3)`,
       l.prospects.map((p) => { const e = cumul.get(p.id); return { entreprise: p.entreprise || p.nom, adresse: `${p.adresse}, ${p.codePostal} ${p.ville}`,
-        cumul: e ? `${e.cumulKm.toFixed(1).replace(".", ",")} km - ${Math.round(e.cumulMin)} min` : "non localisé" }; }));
+        cumul: e ? `${e.cumulKm.toFixed(1).replace(".", ",")} km - ${Math.round(e.cumulMin)} min` : "non localisé",
+        resultat: estResultat(p.tourneeResultat) ? RESULTATS[p.tourneeResultat].lettre : undefined }; }), LEGENDE_PDF);
   },
 } as const;
 export type NomFichier = keyof typeof fichiers;

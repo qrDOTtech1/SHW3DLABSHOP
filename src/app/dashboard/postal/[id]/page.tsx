@@ -8,6 +8,7 @@ import { statsLot } from "@/lib/postal-serveur";
 import { chargerLot } from "@/lib/postal-fichiers";
 import { calculerItineraire, changerStatutLot, marquerDistribue, marquerImprime, modifierLot, recupererLogos, relocaliser } from "../actions";
 import { CarteDynamique } from "../carte-dynamique";
+import { compterResultats } from "@/lib/tournee";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,7 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
     couleur: couleur(p), numero: prospects.indexOf(p) + 1, href: `/dashboard/prospection/${p.id}` }));
   const avecSite = prospects.filter((p) => p.site).length, avecLogo = prospects.filter((p) => p.logoData).length;
   const fige = lot.statut === "clos";
+  const tr = compterResultats(prospects.map((p) => p.tourneeResultat));
 
   return (
     <div className="space-y-6">
@@ -62,9 +64,17 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
         </div>
       </div>
 
+      {!fige && prospects.length > 0 && (
+        <Link href={`/dashboard/postal/${lot.id}/tournee`} className="flex min-h-14 items-center justify-center rounded-lg bg-primary px-6 text-lg font-semibold text-primary-foreground hover:opacity-90">
+          Démarrer la tournée
+        </Link>
+      )}
+
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {[["Commerces", `${s.prospects} (${s.distribues} distribués)`], ["Cartes réclamées", String(s.cartesReclamees)], ["Désinscriptions", String(s.desinscrits)],
-          ["Commandes", String(s.commandes)], ["CA attribué", formatEuros(s.caCents)], ["ROI", s.roiCents == null ? "coût non saisi" : formatEuros(s.roiCents)]].map(([t, v]) => (
+          ["Commandes", String(s.commandes)], ["CA attribué", formatEuros(s.caCents)], ["ROI", s.roiCents == null ? "coût non saisi" : formatEuros(s.roiCents)],
+          ["Remis en main propre", String(tr.remis)], ["Boîte aux lettres", String(tr.bal)], ["Absents à repasser", String(tr.absent)],
+          ["Refus", String(tr.refus)], ["Adresses introuvables", String(tr.introuvable)]].map(([t, v]) => (
           <Card key={t}><CardContent className="p-4"><p className="text-xs text-muted-foreground">{t}</p><p className="text-lg font-bold">{v}</p></CardContent></Card>
         ))}
       </div>

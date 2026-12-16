@@ -51,7 +51,7 @@ export async function validerTournee(filtres: unknown, nom: string, logoMot: boo
     coutCents: ap.coutUnitaireCents > 0 ? ap.coutKitCents : null, filtres: f, logoMot,
   } });
   for (const [i, a] of ap.arrets.entries()) {
-    await db.prospect.update({ where: { id: a.id }, data: { lotCourrierId: lot.id, lotOrdre: i + 1, tourneeOrdre: i + 1, carteCode: codes[i] ?? null, distribueLe: null } });
+    await db.prospect.update({ where: { id: a.id }, data: { lotCourrierId: lot.id, lotOrdre: i + 1, tourneeOrdre: i + 1, carteCode: codes[i] ?? null, distribueLe: null, tourneeResultat: null, tourneeLe: null } });
   }
   await attribuerLot(ctx.business.id, lot.id);
   redirect(`/dashboard/postal/${lot.id}`);
