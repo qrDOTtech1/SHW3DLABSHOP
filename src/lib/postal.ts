@@ -171,23 +171,64 @@ export function lireNominatim(json: unknown): Point | null {
   return x && Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
 }
 
+/** Ton du mot selon le métier : Clarkson (commerces de « scène »), May (métiers techniques et réglementés),
+ *  Clarkson × May (commerces de proximité et de beauté). Toujours une touche pince-sans-rire. */
+export type TonMot = "clarkson" | "may" | "mix";
+export function tonMot(metier: string): TonMot {
+  const m = metier.toLowerCase();
+  if (/garage|m[ée]cani|auto|pneu|artisan|b[âa]timent|plomb|[ée]lectric|menuis|peint|dentist|pharma|notaire|avocat|m[ée]dec|kin[ée]|sant[ée]|architect/.test(m)) return "may";
+  if (/resto|restaur|traiteur|caf[ée]|bar\b|h[ôo]tel|photo|coach|sport|consult|cr[ée]at/.test(m)) return "clarkson";
+  return "mix";
+}
+
+/** « les 10 premiers <métier au pluriel> » : libellé lisible même pour « coiffeur / barbier ». */
+export function metierPluriel(metier: string): string {
+  const m = metier.toLowerCase();
+  const table: [RegExp, string][] = [[/coiff|barb/, "salons"], [/garage|m[ée]cani|auto/, "garages"], [/resto|restaur/, "restaurants"],
+    [/traiteur/, "traiteurs"], [/h[ôo]tel/, "hôtels"], [/pharma/, "pharmacies"], [/dentist/, "cabinets dentaires"], [/notaire/, "études notariales"],
+    [/artisan|b[âa]timent|plomb|[ée]lectric|menuis|peint/, "artisans"], [/fleur/, "fleuristes"], [/photo/, "photographes"]];
+  for (const [re, p] of table) if (re.test(m)) return p;
+  return "professionnels";
+}
+
 /** Texte du mot A6 (paragraphes ; "" = espace). */
 export function texteMot(o: { responsable: Responsable; metier: string; ville: string; code: string | null; jeton: string }) {
   const r = RESPONSABLES[o.responsable];
-  return {
-    avant: [
+  const ton = tonMot(o.metier);
+  const ville = o.ville || "votre ville";
+  const avant = {
+    clarkson: [
       "Bonjour,", "",
-      `Dans cette enveloppe, une carte de visite imprimée en 3D dans notre atelier ${r.atelierDans}, avec une puce NFC et un QR code.`, "",
-      "Elle est pour vous : scannez-la, saisissez le code ci-dessous, et vous la personnalisez à votre nom, avec votre numéro, vos avis Google et vos horaires. C'est gratuit et sans engagement.",
+      "La carte de visite en papier a été inventée au XVIIe siècle. Depuis, on a marché sur la Lune. Nous avons estimé qu'il était temps de passer à autre chose.", "",
+      `Dans cette enveloppe, il y a donc une carte imprimée en 3D, en relief, dans notre atelier ${r.atelierDans}. Nous avons pris la liberté de la faire à votre nom. Certains appellent ça de l'audace. D'autres, de l'impolitesse. Nous laissons les juristes trancher.`, "",
+      "Posez un téléphone dessus : elle s'ouvre. Elle est à vous. Pour y mettre votre numéro, vos horaires et vos avis Google, scannez-la et saisissez ce code :",
     ],
+    may: [
+      "Bonjour,", "",
+      `Cet objet mérite deux minutes d'explication. C'est une carte de visite imprimée en 3D dans notre atelier ${r.atelierDans}, avec une puce dans son épaisseur. Un téléphone qui s'approche l'alimente une fraction de seconde, et votre fiche s'affiche. Pas de pile, rien à installer, et aucune notice de quarante pages. Nous avons vérifié.`, "",
+      "Nous avons pris la liberté de la personnaliser à votre nom, pour que vous jugiez sur pièce. Elle vous appartient : scannez-la et saisissez ce code pour y mettre votre numéro, vos horaires et vos avis :",
+    ],
+    mix: [
+      "Bonjour,", "",
+      "Vous venez d'ouvrir une enveloppe qui contient votre propre carte de visite. Vous ne l'avez pas commandée. Nous en sommes parfaitement conscients.", "",
+      `Elle est imprimée en relief dans notre atelier ${r.atelierDans}, avec une puce dedans : approchez un téléphone, votre fiche s'ouvre. Pour y mettre votre numéro, vos horaires et vos avis Google, scannez-la et saisissez ce code :`,
+    ],
+  }[ton];
+  const choix = {
+    clarkson: "Et si le design ne vous plaît pas, tant mieux : nous fabriquerons avec plaisir celui que vous aurez choisi, ou un présentoir d'avis Google pour votre comptoir.",
+    may: "Si vous préférez choisir vous-même couleurs, texte et logo, ou essayer un autre de nos objets (porte-clé, présentoir d'avis Google), ce sera un plaisir de le fabriquer.",
+    mix: "Elle ne vous ressemble pas tout à fait ? C'est normal : nous avons deviné, et nous devinons mal. Nous serons ravis de fabriquer celle que vous aurez choisie, ou un présentoir d'avis Google.",
+  }[ton];
+  return {
+    ton,
+    avant,
     code: o.code ? `Votre code : ${o.code}` : null,
-    aide: "(à saisir sur la page qui s'ouvre quand vous scannez la carte, valable un an)",
+    aide: "(gratuit, sans engagement, valable un an)",
     apres: [
-      `Pour équiper toute votre équipe, les 10 premiers ${o.metier || "professionnels"} de ${o.ville || "votre ville"} ont le Pack Artisan à 49\u00a0€ au lieu de 69\u00a0€, modifications offertes à vie : shw3d.pro/offre`, "",
-      "À votre disposition,", "",
+      choix, "",
+      `Pour nos premiers clients : les 10 premiers ${metierPluriel(o.metier)} de ${ville} ont le Pack Artisan à 49\u00a0€ au lieu de 69\u00a0€, modifications offertes à vie. shw3d.pro/offre`, "",
       o.responsable,
-      `SHW3D, ${r.atelier}`,
-      `${r.email} · shw3d.pro`,
+      `SHW3D, ${r.atelier} · ${r.email}`,
     ],
     rgpd: `Prospection B2B. Vos coordonnées professionnelles proviennent d'annuaires publics (OpenStreetMap). Pour ne plus être sollicité, écrivez à ${r.email} ou suivez shw3d.pro/desinscription/${o.jeton}.`,
   };

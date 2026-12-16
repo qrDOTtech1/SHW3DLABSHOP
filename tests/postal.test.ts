@@ -72,9 +72,23 @@ describe("postal : texte du mot", () => {
   it("code, métier, ville, désinscription et email du responsable", () => {
     const t = texteMot({ responsable: "Hugo", metier: "coiffeurs", ville: "Vannes", code: "ABC123", jeton: "j-1" });
     expect(t.code).toBe("Votre code : ABC123");
-    expect(t.apres[0]).toContain("les 10 premiers coiffeurs de Vannes");
+    expect(t.apres.join(" ")).toContain("les 10 premiers salons de Vannes");
+    expect(t.ton).toBe("mix");
+    expect(t.avant.join(" ")).toContain("de Vannes");
     expect(t.apres.join(" ")).toContain("hugo@shw3d.pro");
     expect(t.rgpd).toContain("shw3d.pro/desinscription/j-1");
+  });
+});
+
+import { tonMot, metierPluriel } from "@/lib/postal";
+describe("ton du mot selon le métier", () => {
+  it("May pour les métiers techniques, Clarkson pour la restauration, mélange sinon", () => {
+    expect(tonMot("garage automobile")).toBe("may");
+    expect(tonMot("artisan batiment")).toBe("may");
+    expect(tonMot("restaurant")).toBe("clarkson");
+    expect(tonMot("coiffeur / barbier")).toBe("mix");
+    expect(metierPluriel("coiffeur / barbier")).toBe("salons");
+    expect(metierPluriel("inconnu")).toBe("professionnels");
   });
 });
 
