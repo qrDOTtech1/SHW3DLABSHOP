@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireBusiness } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { attribuerDestinataire } from "@/lib/cartes-admin";
 import { geocoder, MODES, ordreTournee, estResponsable, type Mode } from "@/lib/postal";
 import { calculerApercu, creerCartesCourrier, eligibles, geocoderProspects, lireFiltres, recupererLogo, type Apercu } from "@/lib/postal-serveur";
 
@@ -51,11 +52,21 @@ export async function validerTournee(filtres: unknown, nom: string, logoMot: boo
   } });
   for (const [i, a] of ap.arrets.entries()) {
     await db.prospect.update({ where: { id: a.id }, data: { lotCourrierId: lot.id, lotOrdre: i + 1, tourneeOrdre: i + 1, carteCode: codes[i] ?? null, distribueLe: null } });
-    // TODO(carte-contact) : après la fusion de la branche carte-contact, appeler ici
-    //   attribuerDestinataire(ctx.business.id, codes[i], { entreprise: a.entreprise, logo? })
-    // pour chaque prospect (logo uniquement si l'option du lot le demande ; jamais imprimé sur la carte 3D).
   }
+  await attribuerLot(ctx.business.id, lot.id);
   redirect(`/dashboard/postal/${lot.id}`);
+}
+
+/** Page de réclamation : nom de l'entreprise du destinataire, et son logo seulement si l'option du lot est cochée (jamais sur la carte 3D). */
+async function attribuerLot(businessId: string, lotId: string) {
+  const lot = await db.lotCourrier.findFirst({ where: { id: lotId, businessId } });
+  if (!lot) return;
+  const ps = await db.prospect.findMany({ where: { lotCourrierId: lot.id, carteCode: { not: null } },
+    select: { carteCode: true, entreprise: true, logoMime: true, logoData: true } });
+  for (const p of ps) {
+    const logo = lot.logoMot && p.logoMime && p.logoData ? { mime: p.logoMime, data: Buffer.from(p.logoData) } : null;
+    await attribuerDestinataire(businessId, p.carteCode!, { entreprise: p.entreprise, logo }).catch(() => null);
+  }
 }
 
 export async function marquerImprime(fd: FormData) {
@@ -98,6 +109,7 @@ export async function modifierLot(fd: FormData) {
     coutCents: cout ? euros(cout) : null, depart: champ(fd, "depart"), logoMot: fd.get("logoMot") === "on",
     ...(estResponsable(resp) ? { responsable: resp } : {}),
   } });
+  await attribuerLot(lot.businessId, lot.id);
   revalidatePath(`/dashboard/postal/${lot.id}`);
 }
 
@@ -132,5 +144,6 @@ export async function recupererLogos(fd: FormData) {
     const l = await recupererLogo(p.site);
     if (l) await db.prospect.update({ where: { id: p.id }, data: { logoMime: l.mime, logoData: l.data } });
   }
+  await attribuerLot(lot.businessId, lot.id);
   revalidatePath(`/dashboard/postal/${lot.id}`);
 }
