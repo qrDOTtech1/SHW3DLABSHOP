@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { verifySession, SESSION_COOKIE } from "@/lib/session";
+import { jetonAgentValide } from "@/lib/acces-agent";
 
 /** Guards the shop back-office (/dashboard) by checking the signed session cookie. */
 export async function middleware(request: NextRequest) {
@@ -7,6 +8,11 @@ export async function middleware(request: NextRequest) {
   const isProtected =
     path.startsWith("/dashboard");
   if (!isProtected) return NextResponse.next();
+
+  if (jetonAgentValide(request.headers.get("x-agent-token"))) {
+    console.log("[acces-agent]", request.method, path);
+    return NextResponse.next();
+  }
 
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const profileId = token ? await verifySession(token) : null;

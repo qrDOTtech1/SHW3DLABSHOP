@@ -1,5 +1,6 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { jetonAgentValide } from "@/lib/acces-agent";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { signSession, verifySession, SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/session";
@@ -46,6 +47,11 @@ export async function destroySession() {
 
 /** Returns the current profile id from the session cookie, or null. */
 export async function getSessionProfileId(): Promise<string | null> {
+  // Accès agent : agit comme le propriétaire de la boutique (voir src/lib/acces-agent.ts)
+  if (jetonAgentValide((await headers()).get("x-agent-token"))) {
+    const m = await db.businessMember.findFirst({ where: { role: "owner" }, orderBy: { createdAt: "asc" }, select: { userId: true } });
+    if (m) return m.userId;
+  }
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
