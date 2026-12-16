@@ -71,6 +71,14 @@ def bibliotheque(args) -> None:
                 for v, data in photos(cn, RB, B, q, cols[::-1], VUES_INV).items():
                     (out / f"{objet}-{cle}-inv-{v}.jpg").write_bytes(data); n += 1
                 print(f"[biblio] {objet}/{cle} ok ({time.time() - t0:.1f}s)", flush=True)
+                if objet == "presentoir":                  # autres usages : leur phrase, leurs etoiles (2 vues)
+                    for var, (_, phrase, etoiles) in cn.VARIANTES.items():
+                        if var == "avis":
+                            continue
+                        qv = {**q, "variante": var, "ligne2": phrase, "etoiles": etoiles}
+                        for v, data in photos(cn, RB, B, qv, cols, VUES_INV).items():
+                            (out / f"{objet}-{cle}-v{var}-{v}.jpg").write_bytes(data); n += 1
+                    print(f"[biblio] {objet}/{cle} variantes ok", flush=True)
             except Exception as e:
                 print(f"[biblio] {objet}/{cle} ECHEC : {e}", flush=True)
     print(f"[biblio] {n} photos ecrites dans {out}", flush=True)

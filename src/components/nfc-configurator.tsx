@@ -4,7 +4,7 @@ import { Input, Label, Textarea } from "@/components/ui";
 import { track } from "@/lib/track";
 import {
   FORMATS, FORMES, METHODES_LOGO, MODELES, PASTILLES, PICTOS, POLICES, SUPPLEMENT_CARBONE, SURFACES, VUES, VUE_LABEL, applyModele, couleurs, legibilite,
-  PLAQUES, VARIANTES, applyVariante, libraryPhotos, lignesImprimees, profilEffectif, vignetteModele, type NfcConfig, type Vue, MODELES_SPECIAUX, SUPPLEMENT_GRATTOIR, SUPPLEMENT_LED } from "@/lib/nfc-catalog";
+  PLAQUES, VARIANTES, applyVariante, libraryPhotos, lignesImprimees, vignetteConfig, profilEffectif, vignetteModele, type NfcConfig, type Vue, MODELES_SPECIAUX, SUPPLEMENT_GRATTOIR, SUPPLEMENT_LED } from "@/lib/nfc-catalog";
 import { COULEURS, FINITIONS, pastilleCss, type Finition } from "@/lib/nfc-couleurs";
 import { formatCents } from "@/lib/utils";
 import { CarteContact } from "@/components/carte-contact";
@@ -62,7 +62,7 @@ function Photos({ cfg, valide }: { cfg: NfcConfig; valide: boolean }) {
     ? Object.fromEntries(VUES.filter((v) => v !== "dos" || rendu.dos).map((v) => [v, `/api/nfc/render/${rendu.hash}/${v}`])) : lib;
   React.useEffect(() => { if (actuelles) setDerniere(actuelles); }, [JSON.stringify(actuelles)]); // eslint-disable-line react-hooks/exhaustive-deps
   // pendant le calcul : on garde la dernière photo affichée (sinon celle du modèle)
-  const photos = actuelles ?? derniere ?? { trois_quarts: vignetteModele(cfg.objet, cfg.modele), face: vignetteModele(cfg.objet, cfg.modele).replace("trois_quarts", "face") };
+  const photos = actuelles ?? derniere ?? { trois_quarts: vignetteConfig(cfg), face: vignetteConfig(cfg, "face") };
   const vues = VUES.filter((v) => photos[v]);
   const [vue, setVue] = React.useState<Vue>("trois_quarts");
   const [grand, setGrand] = React.useState(false);

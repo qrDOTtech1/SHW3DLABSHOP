@@ -33,6 +33,9 @@ describe("présentoir avis Google", () => {
     const c = defaultConfig("presentoir", "restaurant");
     expect(libraryPhotos(c)?.trois_quarts).toBe("/nfc-photos/presentoir-restaurant-trois_quarts.jpg");
     expect(libraryPhotos({ ...c, plaque: "carre" })).toBeNull();
+    const w = applyVariante(c, "wifi");
+    expect(libraryPhotos(w)?.trois_quarts).toBe("/nfc-photos/presentoir-restaurant-vwifi-trois_quarts.jpg");
+    expect(libraryPhotos({ ...w, ligne2: "Autre phrase" })).toBeNull();
   });
   it("changer de modèle garde le nom saisi", () => {
     const c = { ...defaultConfig("presentoir", "restaurant"), nom: "Chez Léa" };

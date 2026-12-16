@@ -307,11 +307,30 @@ export function libraryPhotos(cfg: NfcConfig): Partial<Record<Vue, string>> | nu
     && d.police === cfg.police && (cfg.objet !== "porte_cle" || d.forme === cfg.forme) && cfg.format === "eu"
     && (cfg.objet !== "presentoir" || (cfg.plaque === "a6" && cfg.variante === "avis" && cfg.etoiles && cfg.appel === APPEL_PRESENTOIR))
     && cfg.surface === "originale" && !cfg.unicolore && !cfg.logoId && cfg.noms.length === 0 && !cfg.biTag && !cfg.braille && cfg.lumiere === "aucune" && cfg.outil === "aucun";   // le QR est au dos : pas sur les photos
+  // présentoir d'un autre usage (Instagram, rendez-vous, Wi-Fi) : sa phrase et ses étoiles, photos dédiées
+  const v = cfg.objet === "presentoir" ? VARIANTES[cfg.variante] : null;
+  if (v && cfg.variante !== "avis" && cfg.ligne2 === v.phrase && cfg.etoiles === v.etoiles && cfg.plaque === "a6"
+      && cfg.appel === APPEL_PRESENTOIR && memeDesignHorsVariante(cfg, d) && cfg.fond === d.fond && cfg.accent === d.accent) {
+    const b = `/nfc-photos/presentoir-${cfg.modele}-v${cfg.variante}`;
+    return { trois_quarts: `${b}-trois_quarts.jpg`, face: `${b}-face.jpg` };
+  }
   if (!memeDesign) return null;
   const base = `/nfc-photos/${cfg.objet}-${cfg.modele}`;
   if (cfg.fond === d.fond && cfg.accent === d.accent) return Object.fromEntries(VUES.filter((v) => v !== "dos").map((v) => [v, `${base}-${v}.jpg`]));
   if (cfg.fond === d.accent && cfg.accent === d.fond) return { trois_quarts: `${base}-inv-trois_quarts.jpg`, face: `${base}-inv-face.jpg` };
   return null;
+}
+
+function memeDesignHorsVariante(cfg: NfcConfig, d: NfcConfig): boolean {
+  return d.nom === cfg.nom && d.picto === cfg.picto && d.police === cfg.police && cfg.surface === "originale" && !cfg.unicolore
+    && !cfg.logoId && cfg.noms.length === 0 && cfg.lumiere === "aucune";
+}
+
+/** Vignette d'attente du présentoir : la photo de son usage (jamais « Laissez-nous un avis » pour le Wi-Fi). */
+export function vignetteConfig(cfg: NfcConfig, vue: "trois_quarts" | "face" = "trois_quarts"): string {
+  if (cfg.objet === "presentoir" && cfg.variante !== "avis" && cfg.variante in VARIANTES)
+    return `/nfc-photos/presentoir-${cfg.modele}-v${cfg.variante}-${vue}.jpg`;
+  return vignetteModele(cfg.objet, cfg.modele).replace("trois_quarts", vue);
 }
 
 /** Photo du modèle pour une vignette (choix du modèle), quelle que soit la configuration. */
