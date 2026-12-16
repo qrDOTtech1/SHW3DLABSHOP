@@ -13,7 +13,7 @@ import { productImage, vignetteModele } from "@/lib/nfc-catalog";
 export const dynamic = "force-dynamic";
 
 const ORDRE: Record<string, number> = { nfc: 0, keychain: 1, card_holder: 2 };
-const ORDRE_CODES = ["pack-artisan", "carte-nfc-pro", "carte-bi-tag", "pack-lancement", "carte-nfc-essentiel", "carte-qr", "porte-cle-nfc", "porte-cle-bi-tag", "carte-aimantee", "carte-peigne", "carte-regle", "carte-jauge", "carte-pied", "carte-denudeur", "presentoir-avis"];
+const ORDRE_CODES = ["presentoir-avis", "pack-artisan", "carte-nfc-pro", "carte-bi-tag", "pack-lancement", "carte-nfc-essentiel", "porte-cle-nfc", "porte-cle-bi-tag", "carte-aimantee", "carte-peigne", "carte-regle", "carte-jauge", "carte-pied", "carte-denudeur", "carte-qr"];
 
 export const metadata = { alternates: { canonical: "/" },
   description: "Cartes de visite NFC et QR, porte-clés et présentoirs avis Google, fabriqués en France à votre nom. Sans abonnement obligatoire : votre carte fonctionne à vie." };
@@ -33,7 +33,7 @@ export default async function Home() {
     return i >= 0 ? i : 10 + (ORDRE[p.category] ?? 9);
   };
   const tries = [...products].sort((a, b) => rang(a) - rang(b));
-  const VEDETTES = ["carte-nfc-pro", "carte-bi-tag", "pack-artisan", "porte-cle-nfc"];
+  const VEDETTES = ["presentoir-avis", "carte-nfc-pro", "carte-bi-tag", "pack-artisan"];
   const vedettes = [...VEDETTES.map((c) => products.find((p) => p.code === c)).filter((p): p is (typeof products)[number] => Boolean(p)),
     ...tries.filter((p) => !VEDETTES.includes(p.code ?? ""))].slice(0, 4);
   const aPartirDe = products.length ? Math.min(...products.map((p) => p.priceCents)) : null;

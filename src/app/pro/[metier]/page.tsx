@@ -12,7 +12,7 @@ import { formatEuros } from "@/lib/utils";
 
 /** Pages de commande express (liens des campagnes email) : 3 produits pour le metier, modele du metier deja choisi. */
 const PRO: Record<string, { titre: string; modele: string; codes: string[]; accroche: string }> = {
-  coiffeur: { titre: "Coiffeurs et barbiers", modele: "coiffure", codes: ["carte-bi-tag", "presentoir-avis", "carte-peigne"],
+  coiffeur: { titre: "Coiffeurs et barbiers", modele: "coiffure", codes: ["presentoir-avis", "carte-bi-tag", "carte-peigne"],
     accroche: "Votre client repart avec votre contact, et laisse un avis Google en retournant la carte." },
   garage: { titre: "Garages et mécaniciens", modele: "mecanique", codes: ["offre-lancement-artisan", "carte-jauge", "porte-cle-nfc"],
     accroche: "Une carte qui ne se froisse pas dans une boîte à gants, et qui sert : jauge, porte-clé avec les clés du véhicule." },
