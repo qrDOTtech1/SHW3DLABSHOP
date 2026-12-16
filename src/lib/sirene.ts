@@ -52,7 +52,9 @@ export function urlSirene(c: Point, rayonKm: number, naf: string, page: number):
 /** « FRANCK PROVOST SALONS » -> « Franck Provost Salons » (articles et liaisons en minuscules sauf en tête). */
 export function casseTitre(s: string): string {
   const petits = new Set(["de", "du", "des", "la", "le", "les", "et", "a", "à", "au", "aux", "en", "sur", "d", "l", "sous", "lès", "les"]);
-  const maj = (w: string) => w.replace(/(^|['’])(\p{L})/gu, (_, sep: string, c: string) => sep + c.toUpperCase());
+  // Majuscule en début de mot et après « d' » / « l' » (L'Atelier), mais pas « Joy'S » : la lettre après l'apostrophe
+  // ne prend la majuscule que si ce qui précède est une seule lettre.
+  const maj = (w: string) => w.replace(/^(\p{L})/u, (c) => c.toUpperCase()).replace(/^(\p{L}['’])(\p{L})/u, (_, a: string, c: string) => a + c.toUpperCase());
   return s.trim().replace(/\s+/g, " ").toLowerCase().split(" ").map((w, i) =>
     w.split("-").map((x, j) => (i > 0 || j > 0) && petits.has(x) ? x : maj(x)).join("-")).join(" ");
 }
@@ -78,7 +80,7 @@ export function versProspectsSirene(r: ResultatSirene, o: { metier: string; date
     const lat = Number(e.latitude), lon = Number(e.longitude);
     if (e.latitude == null || e.longitude == null || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
     const ens = (e.liste_enseignes ?? []).map((x) => x?.trim()).filter(Boolean) as string[];
-    const nom = ens[0] ?? r.nom_complet ?? r.nom_raison_sociale ?? "";
+    const nom = (ens[0] ?? r.nom_complet ?? r.nom_raison_sociale ?? "").replace(/\s*\([^)]*\)/g, "").trim();   // sigles entre parenthèses retirés
     if (!nom.trim()) continue;
     if (!ens.length && nomIllisible(nom)) continue;            // « SARL F.G. » : nom juridique sans enseigne, illisible sur un mot
     const dateCreation = String((e as { date_creation?: string }).date_creation ?? "");
