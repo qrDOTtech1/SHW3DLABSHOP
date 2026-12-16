@@ -160,6 +160,7 @@ model Business {
   lotsCourrier LotCourrier[]
   postalReglages PostalReglages?
   modelesEmail ModeleEmail[]
+  courriels  Courriel[]
 }
 
 model BusinessPhoto {
@@ -911,4 +912,36 @@ model RunCollecte {
 
   @@index([regleId, debut])
   @@map("runs_collecte")
+}
+
+/// Boîte mail partagée : tous les emails reçus (webhook Resend) et envoyés depuis les adresses @shw3d.pro.
+model Courriel {
+  id         String   @id @default(uuid())
+  businessId String   @map("business_id")
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  sens       String // "recu" | "envoye"
+  resendId   String?  @unique @map("resend_id")
+  messageId  String?  @map("message_id")
+  inReplyTo  String?  @map("in_reply_to")
+  threadKey  String   @map("thread_key")
+  de         String
+  deNom      String   @default("") @map("de_nom")
+  a          String[]
+  cc         String[]
+  objet      String   @default("")
+  texte      String   @default("")
+  html       String   @default("")
+  lu         Boolean  @default(false)
+  archive    Boolean  @default(false)
+  etoile     Boolean  @default(false)
+  aRecuperer Boolean  @default(false) @map("a_recuperer")
+  spf        String?
+  dkim       String?
+  dmarc      String?
+  pieces     Json?
+  recuLe     DateTime @default(now()) @map("recu_le")
+
+  @@index([businessId, recuLe])
+  @@index([businessId, threadKey])
+  @@map("courriels")
 }

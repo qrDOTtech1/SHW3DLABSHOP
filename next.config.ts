@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   // longer points at node_modules/pdfkit/js/data. Keep it external so it's
   // require()'d straight from node_modules instead.
   serverExternalPackages: ["pdfkit"],
+  // onglet Emails : pièces jointes jusqu'à 10 Mo envoyées par action serveur
+  experimental: { serverActions: { bodySizeLimit: "12mb" } },
 };
 
 export default nextConfig;

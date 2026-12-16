@@ -14,11 +14,12 @@ const items = [
   ["/dashboard/customers", "Clients"],
   ["/dashboard/prospection", "Prospection"],
   ["/dashboard/postal", "Postal"],
+  ["/dashboard/emails", "Emails"],
   ["/dashboard/parrainages", "Parrainages"],
   ["/dashboard/settings", "Réglages"],
 ] as const;
 
-export function DashboardNav() {
+export function DashboardNav({ emailsNonLus = 0 }: { emailsNonLus?: number }) {
   const pathname = usePathname();
   return (
     <nav className="-mb-px flex items-center gap-1 overflow-x-auto">
@@ -36,6 +37,9 @@ export function DashboardNav() {
             )}
           >
             {label}
+            {href === "/dashboard/emails" && emailsNonLus > 0 && (
+              <span className="ml-1 rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">{emailsNonLus > 99 ? "99+" : emailsNonLus}</span>
+            )}
           </Link>
         );
       })}

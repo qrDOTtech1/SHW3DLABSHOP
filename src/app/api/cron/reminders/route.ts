@@ -6,6 +6,7 @@ import { appUrl } from "@/lib/stripe";
 import { rappelsFinEssai } from "@/lib/abonnement-stripe";
 import { envoyerSuivis, validerParrainages } from "@/lib/parrainage";
 import { collecteCron } from "@/lib/collecte-serveur";
+import { recupererEnAttente } from "@/lib/courriels-serveur";
 
 export const dynamic = "force-dynamic";
 
@@ -110,7 +111,10 @@ export async function GET(request: Request) {
   // ── Prospection : une seule règle de collecte OpenStreetMap due par passage (passage court)
   const collecte = await collecteCron(now).catch((e) => { console.error("[cron] collecte", e); return null; });
 
+  // ── Emails reçus dont le contenu n'a pas pu être récupéré (50 max par passage)
+  const emailsRecuperes = await recupererEnAttente().catch((e) => { console.error("[cron] emails", e); return 0; });
+
   return NextResponse.json({
-    ok: true, expired: stale.length, reviews, rebookings, rappelsCartes, parrainages, suivis, collecte,
+    ok: true, expired: stale.length, reviews, rebookings, rappelsCartes, parrainages, suivis, collecte, emailsRecuperes,
   });
 }
