@@ -19,9 +19,23 @@ export function jsonLd(data: object) {
 }
 
 export const ORGANISATION = {
-  "@context": "https://schema.org", "@type": "Organization", name: "SHW3D", url: SITE,
-  logo: `${SITE}/brand/icone-192.png`, description: "Cartes de visite NFC et QR, porte-clés et présentoirs fabriqués en France, à la commande.",
+  "@context": "https://schema.org", "@type": "Organization", "@id": `${SITE}/#organisation`,
+  name: "SHW3D", alternateName: ["SHW 3D", "shw3d.pro", "SHW3D boutique officielle"], url: SITE,
+  logo: { "@type": "ImageObject", url: `${SITE}/brand/email/logo.png`, width: 440, height: 87 },
+  image: `${SITE}/brand/icone-192.png`,
+  description: "SHW3D fabrique des cartes de visite NFC et QR imprimées en 3D en relief, des porte-clés et des présentoirs d'avis, à la commande, dans deux ateliers en France : Val-de-Marne et Vannes.",
+  slogan: "La carte de visite qu'on pose sur le téléphone.",
+  areaServed: { "@type": "Country", name: "France" },
+  location: [
+    { "@type": "Place", name: "Atelier SHW3D Val-de-Marne", address: { "@type": "PostalAddress", addressRegion: "Val-de-Marne", addressCountry: "FR" } },
+    { "@type": "Place", name: "Atelier SHW3D Vannes", address: { "@type": "PostalAddress", addressLocality: "Vannes", addressRegion: "Morbihan", addressCountry: "FR" } },
+  ],
+  knowsAbout: ["carte de visite NFC", "carte de visite QR code", "impression 3D", "présentoir avis Google NFC"],
 };
+
+/** Nom du site pour Google (affiché au-dessus du lien dans les résultats). */
+export const SITE_WEB = { "@context": "https://schema.org", "@type": "WebSite", "@id": `${SITE}/#site`, name: "SHW3D", alternateName: "SHW 3D", url: SITE,
+  publisher: { "@id": `${SITE}/#organisation` }, inLanguage: "fr-FR" };
 
 /** Conditions reelles (CGV) : objet personnalise = pas de retractation, defaut refait ou rembourse ; livraison offerte en France. */
 export const RETOURS = {

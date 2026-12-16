@@ -5,7 +5,7 @@ import { Button } from "@/components/ui";
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { PageView } from "@/components/page-view";
 import { Bandeau, CommentCaMarche, FAQ, Faq } from "@/components/confiance";
-import { jsonLd, ORGANISATION } from "@/lib/seo";
+import { jsonLd, ORGANISATION, SITE_WEB } from "@/lib/seo";
 import { BiTag } from "@/components/difference";
 import { METIERS } from "@/lib/metiers";
 import { productImage, vignetteModele } from "@/lib/nfc-catalog";
@@ -41,6 +41,7 @@ export default async function Home() {
     <main className="flex min-h-screen flex-col">
       <PageView />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ORGANISATION)} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(SITE_WEB)} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd({ "@context": "https://schema.org", "@type": "FAQPage",
         mainEntity: FAQ.map(([q, r]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: r } })) })} />
       <SiteHeader bandeau={offers.length ? offers.map((o) => o.label).join("  ·  ") : null} />
