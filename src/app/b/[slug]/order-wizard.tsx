@@ -210,7 +210,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
       {product && (
       <div className="fixed inset-0 z-50 flex flex-col bg-background" role="dialog" aria-modal="true">
         <div className="flex items-center gap-3 border-b px-4 py-3">
-          <p className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold leading-tight sm:text-base">{product.name}</p>
+          <p className="min-w-0 flex-1 break-words text-sm font-semibold leading-tight sm:text-base">{product.name}</p>
           <div className="flex gap-1 text-sm">
             {([[1, "Design"], [2, "Commande"]] as const).map(([n, l]) => (
               <button key={n} type="button" onClick={() => setEtape(n)}
@@ -328,22 +328,22 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
         </div>
         </div>
         <div className="border-t bg-background px-4 py-3">
-          <div className="mx-auto flex max-w-6xl items-center gap-3">
-            <div className="min-w-0 flex-1">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2">
+            <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
               <p className="text-lg font-bold leading-tight">{formatCents(total)}
                 <span className="ml-2 whitespace-nowrap text-xs font-normal text-muted-foreground"><span className="hidden sm:inline">expédiée </span>sous ~{product.lead_days} j<span className="hidden sm:inline">ours</span></span></p>
               {error ? <p className="truncate text-xs text-destructive">{error}</p>
                 : <p className="truncate text-xs text-muted-foreground">{qty > 1 ? `${qty} × ` : ""}{cfg ? resumeConfig(cfg) : product.name}{off?.gifts.length ? ` · ${off.gifts.join(", ")} offert` : ""}</p>}
             </div>
-            {etape === 2 && <Button type="button" variant="outline" onClick={() => setEtape(1)}>Retour</Button>}
+            {etape === 2 && <Button type="button" variant="outline" className="shrink-0" onClick={() => setEtape(1)}>Retour</Button>}
             {etape === 1 ? (
-              <Button type="button" size="lg" onClick={() => {
+              <Button type="button" size="lg" className="flex-1 sm:flex-none" onClick={() => {
                 if (cfg) { const pb = legibilite(cfg); if (pb.length > 0) { setError(pb[0]); return; } }
                 setError(null); setEtape(2); track("config_suivant", { produit: product.id });
               }}>Continuer</Button>
             ) : (
-              <Button type="submit" form="form-commande" size="lg" disabled={loading}>
-                {loading ? "…" : stripeConnected ? "Payer" : "Valider ma commande"}
+              <Button type="submit" form="form-commande" size="lg" className="flex-1 sm:flex-none" disabled={loading}>
+                {loading ? "…" : stripeConnected ? "Payer" : <>Valider<span className="hidden sm:inline"> ma commande</span></>}
               </Button>
             )}
           </div>

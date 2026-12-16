@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireBusiness } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { stripe, appUrl } from "@/lib/stripe";
+import { stripe, appUrl, modeStripe } from "@/lib/stripe";
 import { z } from "zod";
 import { ensureNfcPack } from "@/lib/bootstrap";
 import { sendEmail } from "@/lib/mailer";
@@ -448,6 +448,7 @@ export async function togglePromotion(formData: FormData) {
 export async function connectStripe() {
   const ctx = await requireBusiness();
   if (ctx.role !== "owner") return;
+  if (modeStripe() === "direct") return; // mode direct : pas de compte connecté à créer
 
   let accountId = ctx.business.stripe_account_id;
   if (!accountId) {
@@ -573,14 +574,14 @@ export async function refundDeposit(_prev: ActionState, formData: FormData): Pro
     where: { bookingId, businessId: ctx.business.id, status: "succeeded" },
     orderBy: { createdAt: "desc" },
   });
-  if (!payment?.stripePaymentIntentId || !payment.stripeConnectedAccountId) {
+  if (!payment?.stripePaymentIntentId || (!payment.stripeConnectedAccountId && modeStripe() === "connect")) {
     return { error: "Aucun paiement remboursable trouvé." };
   }
 
   try {
     await stripe.refunds.create(
       { payment_intent: payment.stripePaymentIntentId },
-      { stripeAccount: payment.stripeConnectedAccountId }
+      payment.stripeConnectedAccountId ? { stripeAccount: payment.stripeConnectedAccountId } : undefined
     );
   } catch (e) {
     return { error: "Remboursement Stripe échoué : " + (e instanceof Error ? e.message : "inconnu") };

@@ -2,7 +2,7 @@
 
 import { db } from "@/lib/db";
 import { publicOrderSchema } from "@/lib/validators";
-import { stripe, appUrl } from "@/lib/stripe";
+import { stripe, appUrl, paiementEnLigne, optionsCompte, compteConnecte } from "@/lib/stripe";
 import { sendEmail } from "@/lib/mailer";
 import { bookingConfirmationEmail, newBookingProEmail } from "@/lib/emails";
 import { headers } from "next/headers";
@@ -189,7 +189,7 @@ export async function createPublicOrder(slug: string, input: unknown) {
 
   const now = new Date();
   const ready = new Date(now.getTime() + service.durationMinutes * 60_000);
-  const payOnline = total > 0 && business.stripeConnected && Boolean(business.stripeAccountId);
+  const payOnline = total > 0 && paiementEnLigne(business);
 
   // upsert customer by email within this business
   const existing = await db.customer.findFirst({
@@ -274,7 +274,7 @@ export async function createPublicOrder(slug: string, input: unknown) {
   });
 
   if (payOnline) {
-    // Checkout Session on the CONNECTED account (money goes to the workshop).
+    // Checkout Session : compte de la plateforme (mode direct) ou compte connecté (mode connect).
     try {
       const session = await stripe.checkout.sessions.create(
         {
@@ -293,13 +293,13 @@ export async function createPublicOrder(slug: string, input: unknown) {
           success_url: appUrl(`/b/${slug}/confirmed/${order.id}?paid=1`),
           cancel_url: appUrl(`/b/${slug}/confirmed/${order.id}?paid=0`),
         },
-        { stripeAccount: business.stripeAccountId! }
+        optionsCompte(business)
       );
       await db.payment.create({
         data: {
           businessId: business.id, bookingId: order.id,
           stripeCheckoutSessionId: session.id,
-          stripeConnectedAccountId: business.stripeAccountId,
+          stripeConnectedAccountId: compteConnecte(business),
           amountCents: total, currency: "eur", status: "pending",
         },
       });

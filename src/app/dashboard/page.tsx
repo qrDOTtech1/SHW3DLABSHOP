@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { modeStripe, configDirectManquante } from "@/lib/stripe";
 import { requireBusiness } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { appUrl } from "@/lib/stripe";
@@ -43,13 +44,13 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      {!ctx.business.stripe_connected && (
+      {(modeStripe() === "direct" ? configDirectManquante().length > 0 : !ctx.business.stripe_connected) && (
         <Card className="border-amber-300 bg-amber-50">
           <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
             <p className="text-sm">
-              <strong>Stripe non connecté.</strong> Connecte ton compte pour encaisser les commandes en ligne.
+              <strong>{modeStripe() === "direct" ? "Paiement en ligne incomplet." : "Stripe non connecté."}</strong> {modeStripe() === "direct" ? "Termine la configuration Stripe pour encaisser les commandes en ligne." : "Connecte ton compte pour encaisser les commandes en ligne."}
             </p>
-            <Link href="/dashboard/settings#stripe"><Button size="sm">Connecter Stripe</Button></Link>
+            <Link href="/dashboard/settings#stripe"><Button size="sm">{modeStripe() === "direct" ? "Voir la configuration" : "Connecter Stripe"}</Button></Link>
           </CardContent>
         </Card>
       )}

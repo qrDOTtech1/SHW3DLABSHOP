@@ -1,7 +1,7 @@
 import "server-only";
 import type Stripe from "stripe";
 import { db } from "@/lib/db";
-import { stripe, appUrl } from "@/lib/stripe";
+import { stripe, appUrl, paiementEnLigne, optionsCompte, modeStripe } from "@/lib/stripe";
 import { echeanceApresPaiement, finEssai, rappelFinEssaiDu } from "@/lib/abonnement";
 import { sendEmail } from "@/lib/mailer";
 import { carteFinEssaiEmail } from "@/lib/emails";
@@ -26,14 +26,14 @@ export async function carteDuClient(id: string, s: { customerId: string; busines
   return null;
 }
 
-/** Lien de paiement Stripe (abonnement mensuel, sur le compte de l'atelier) ; premier prélèvement à la fin des mois offerts. */
+/** Lien de paiement Stripe (abonnement mensuel, compte plateforme en mode direct ou compte de l'atelier en connect) ; premier prélèvement à la fin des mois offerts. */
 export async function lienAbonnement(id: string, s: { customerId: string; businessId: string }): Promise<{ url?: string; error?: string }> {
   const c = await carteDuClient(id, s);
   if (!c) return { error: "Carte introuvable." };
   const prix = c.b.service.contactAbonnementCents;
   if (!prix) return { error: "Cette carte est réglée à la commande : pas d'abonnement." };
   if (c.l.abonnement === "actif" || c.l.abonnement === "resilie") return { error: "L'abonnement est déjà en place." };
-  if (!c.b.business.stripeAccountId || !c.b.business.stripeConnected) return { error: "Paiement en ligne indisponible pour le moment : écrivez-nous." };
+  if (!paiementEnLigne(c.b.business)) return { error: "Paiement en ligne indisponible pour le moment : écrivez-nous." };
   const essai = finEssai(c.l.modifiableJusquau);
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
@@ -43,15 +43,15 @@ export async function lienAbonnement(id: string, s: { customerId: string; busine
     subscription_data: { ...(essai ? { trial_end: essai } : {}), metadata: { short_link_id: c.l.id } },
     metadata: { type: "abonnement_carte", short_link_id: c.l.id },
     success_url: appUrl("/portal?abonnement=ok"), cancel_url: appUrl("/portal?abonnement=annule"),
-  }, { stripeAccount: c.b.business.stripeAccountId });
+  }, optionsCompte(c.b.business));
   return session.url ? { url: session.url } : { error: "Paiement indisponible, réessayez." };
 }
 
 /** Résilier (fin à l'échéance déjà payée) ou reprendre un abonnement résilié. */
 export async function changerResiliation(id: string, s: { customerId: string; businessId: string }, resilier: boolean) {
   const c = await carteDuClient(id, s);
-  if (!c?.l.stripeSubscriptionId || !c.b.business.stripeAccountId) return { error: "Aucun abonnement sur cette carte." };
-  await stripe.subscriptions.update(c.l.stripeSubscriptionId, { cancel_at_period_end: resilier }, { stripeAccount: c.b.business.stripeAccountId });
+  if (!c?.l.stripeSubscriptionId || (modeStripe() === "connect" && !c.b.business.stripeAccountId)) return { error: "Aucun abonnement sur cette carte." };
+  await stripe.subscriptions.update(c.l.stripeSubscriptionId, { cancel_at_period_end: resilier }, optionsCompte(c.b.business));
   await db.shortLink.update({ where: { id }, data: { abonnement: resilier ? "resilie" : "actif" } });
   return { success: resilier ? "Abonnement résilié : votre carte reste modifiable jusqu'à la fin du mois payé, puis reste en ligne telle quelle." : "Abonnement repris." };
 }

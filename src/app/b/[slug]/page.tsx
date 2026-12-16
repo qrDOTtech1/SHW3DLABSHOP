@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { paiementEnLigne } from "@/lib/stripe";
 import { OrderWizard, type Product } from "./order-wizard";
 import { Logo } from "@/components/logo";
 import { FabriqueEnFrance } from "@/components/fabrique-en-france";
@@ -26,7 +27,7 @@ export default async function PublicShopPage({ params, searchParams }: {
     select: {
       id: true, name: true, slug: true, email: true, phone: true, address: true,
       logoUrl: true, coverPhotoUrl: true, description: true,
-      cancellationPolicy: true, stripeConnected: true, businessType: true,
+      cancellationPolicy: true, stripeConnected: true, stripeAccountId: true, businessType: true,
       settings: { select: { showPublicGallery: true } },
     },
   });
@@ -122,7 +123,7 @@ export default async function PublicShopPage({ params, searchParams }: {
             pack_contents: (s.packContents as Product["pack_contents"]) ?? null,
             addons: s.addons.map((a) => ({ id: a.id, name: a.name, price_cents: a.priceCents })),
           }))}
-          stripeConnected={business.stripeConnected}
+          stripeConnected={paiementEnLigne(business)}
           policy={business.cancellationPolicy}
           prefill={prefill}
         />
