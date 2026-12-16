@@ -12,8 +12,8 @@ describe("collecte : requête Overpass", () => {
   it("ville : commune française niveau 8 avec code INSEE, un nwr par filtre, centre + tags", () => {
     const q = requeteVille("shop=hairdresser\nshop=barber", 'Saint-"Maur');
     expect(q).toContain('[out:json][timeout:60]');
-    expect(q).toContain('area["ISO3166-1"="FR"]["admin_level"="2"]->.fr;');
-    expect(q).toContain('["admin_level"="8"]["name"="Saint-\\"Maur"]["ref:INSEE"](area.fr)->.a;');
+    expect(q).not.toContain("area.fr");   // filtre « dans la France » retiré : il renvoyait vide sans erreur
+    expect(q).toContain('["admin_level"="8"]["name"="Saint-\\"Maur"]["ref:INSEE"]->.a;');
     expect(q).toContain('nwr["shop"="hairdresser"](area.a);');
     expect(q).toContain('nwr["shop"="barber"](area.a);');
     expect(q.trim().endsWith("out center tags;")).toBe(true);

@@ -47,8 +47,7 @@ function selecteurs(tags: { cle: string; valeur: string }[], portee: string) {
 /** Requête Overpass pour une commune française (limite administrative niveau 8, code INSEE, dans la France). */
 export function requeteVille(tags: string, ville: string): string {
   return `[out:json][timeout:60];
-area["ISO3166-1"="FR"]["admin_level"="2"]->.fr;
-area["boundary"="administrative"]["admin_level"="8"]["name"="${echapQl(ville)}"]["ref:INSEE"](area.fr)->.a;
+area["boundary"="administrative"]["admin_level"="8"]["name"="${echapQl(ville)}"]["ref:INSEE"]->.a;
 (
 ${selecteurs(lireTags(tags), "(area.a)")}
 );
