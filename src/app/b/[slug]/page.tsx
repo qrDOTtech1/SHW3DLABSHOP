@@ -10,7 +10,7 @@ import { SiteFooter, SiteHeader } from "@/components/site";
 
 export const metadata = {
   title: "Boutique : cartes NFC, QR, porte-clés et présentoirs",
-  description: "Créez votre carte de visite NFC ou QR, votre porte-clé ou votre présentoir avis Google : voyez les photos de votre objet avant de commander. Fabriqué en France.",
+  description: "Créez votre carte de visite NFC ou QR, votre porte-clé ou votre présentoir avis Google, avec ou sans abonnement : voyez les photos de votre objet avant de commander. Fabriqué en France.",
   alternates: { canonical: `/b/${process.env.SHOP_SLUG?.trim() || "shw-3dlab"}` },
 };
 

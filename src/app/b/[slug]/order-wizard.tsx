@@ -167,6 +167,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                 {remise > 0 && <span className="absolute left-2 top-2 z-10 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">−{remise} %</span>}
                 {!p.with_nfc && objetOf(p.category) && <span className="absolute right-2 top-2 z-10 rounded-full bg-black/75 px-2 py-0.5 text-[11px] font-semibold text-white">QR code</span>}
                 {p.bi_tag && <span className="absolute right-2 top-2 z-10 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">Bi Tag · 2 liens</span>}
+                {p.sans_abonnement && <span className="absolute bottom-2 left-2 z-10 rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">Sans abonnement</span>}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {img && <img src={img} alt={p.name} className="aspect-[4/3] w-full bg-white object-cover" loading="lazy" />}
                 <div className="p-3">
@@ -175,7 +176,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                     <span className="text-lg font-bold">{formatCents(p.price_cents)}</span>
                     {remise > 0 && <span className="text-sm text-muted-foreground line-through">{formatCents(p.compare_at_cents!)}</span>}
                   </p>
-                  {p.sans_abonnement && <p className="mt-1 text-xs font-medium text-emerald-600">Sans abonnement</p>}
+                  {p.sans_abonnement && <p className="mt-1 text-xs font-medium text-emerald-600">Sans abonnement : fonctionne à vie</p>}
                   {p.contact_mois ? (
                     <p className="mt-1 text-xs text-muted-foreground">
                       {p.contact_mois >= 600 ? "Carte de contact modifiable, offerte à vie"

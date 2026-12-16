@@ -41,6 +41,7 @@ export function SiteFooter() {
           {MENU.map(([href, l]) => <Link key={href} href={href} className="hover:text-foreground">{l}</Link>)}
           <Link href="/guides" className="hover:text-foreground">Guides</Link>
           <Link href="/blog" className="hover:text-foreground">Blog</Link>
+          <Link href="/impression-3d-sur-mesure" className="hover:text-foreground">Impression 3D sur mesure</Link>
           <Link href="/pourquoi-shw3d#a-propos" className="hover:text-foreground">À propos</Link>
           <Link href="/boutique/portail" className="hover:text-foreground">Mes commandes</Link>
         </div>

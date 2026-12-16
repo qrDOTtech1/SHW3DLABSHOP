@@ -25,7 +25,7 @@ async function produit(code: string) {
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
   const p = await produit((await params).code);
   if (!p) return {};
-  const desc = `${p.name} à ${formatEuros(p.priceCents)} : ${p.description ?? ""}`.slice(0, 158);
+  const desc = `${p.name} à ${formatEuros(p.priceCents)}${p.sansAbonnement ? ", sans abonnement" : ""} : ${p.description ?? ""}`.slice(0, 158);
   const img = productImage(p.category, p.imageUrl, p.code) ?? undefined;
   return { title: `${p.name} — ${formatEuros(p.priceCents)}`, description: desc, alternates: { canonical: `/produits/${p.code}` },
     ...(p.code?.startsWith("offre-") ? { robots: { index: false, follow: false } } : {}),
@@ -80,7 +80,7 @@ export default async function PageProduit({ params, searchParams }: { params: Pr
           <p className="mt-3 flex items-baseline gap-3">
             <span className="text-3xl font-bold">{formatEuros(p.priceCents)}</span>
             {p.compareAtCents && p.compareAtCents > p.priceCents && <span className="text-muted-foreground line-through">{formatEuros(p.compareAtCents)}</span>}
-            {p.sansAbonnement && <span className="text-sm font-medium text-emerald-600">Sans abonnement</span>}
+            {p.sansAbonnement && <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white">Sans abonnement</span>}
           </p>
           {p.description && <p className="mt-4 text-lg text-muted-foreground">{p.description}</p>}
           {places !== null && (
