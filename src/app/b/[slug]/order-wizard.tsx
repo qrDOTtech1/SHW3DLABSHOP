@@ -322,6 +322,10 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                 </p>
                 {policy && <p className="text-xs text-muted-foreground">{policy}</p>}
               </div>
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" name="cgv" required className="mt-1 h-4 w-4 shrink-0" />
+                <span>J&apos;ai lu et j&apos;accepte les <a href="/legal/cgv" target="_blank" rel="noopener" className="underline">conditions générales de vente</a>. Objet fabriqué selon mes choix : pas de droit de rétractation, mais satisfait ou refait en cas de défaut.</span>
+              </label>
 
             </form>
         </div>
@@ -343,7 +347,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
               }}>Continuer</Button>
             ) : (
               <Button type="submit" form="form-commande" size="lg" className="flex-1 sm:flex-none" disabled={loading}>
-                {loading ? "…" : stripeConnected ? "Payer" : <>Valider<span className="hidden sm:inline"> ma commande</span></>}
+                {loading ? "…" : stripeConnected ? <>Commander et payer</> : <>Commander<span className="hidden sm:inline"> (paiement à la remise)</span></>}
               </Button>
             )}
           </div>
