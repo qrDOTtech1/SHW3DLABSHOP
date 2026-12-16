@@ -157,7 +157,8 @@
     "texte_face": "recto",
     "texte_lignes": 3,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "porte_cle": {
     "police": "georgia_gras",
@@ -168,7 +169,8 @@
     "texte_face": "verso",
     "texte_lignes": 1,
     "largeur": 80,
-    "hauteur": 44
+    "hauteur": 44,
+    "couleurs": "details"
    },
    "support": {
     "police": "georgia_gras",
@@ -179,7 +181,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "presentoir": {
     "police": "georgia_gras",
@@ -191,6 +194,7 @@
     "texte_lignes": 2,
     "largeur": null,
     "hauteur": null,
+    "couleurs": "details",
     "nom_exemple": "Cabinet Duval"
    }
   },
@@ -221,7 +225,8 @@
     "texte_face": "recto",
     "texte_lignes": 3,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "hauteur"
    },
    "porte_cle": {
     "police": "segoe_gras",
@@ -232,7 +237,8 @@
     "texte_face": "recto",
     "texte_lignes": 1,
     "largeur": 66.0,
-    "hauteur": 34.0
+    "hauteur": 34.0,
+    "couleurs": "hauteur"
    },
    "support": {
     "police": "segoe_gras",
@@ -243,7 +249,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "hauteur"
    },
    "presentoir": {
     "police": "segoe_gras",
@@ -255,6 +262,7 @@
     "texte_lignes": 2,
     "largeur": null,
     "hauteur": null,
+    "couleurs": "hauteur",
     "nom_exemple": "Agence du Centre"
    }
   },
@@ -285,7 +293,8 @@
     "texte_face": "recto",
     "texte_lignes": 3,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "porte_cle": {
     "police": "impact",
@@ -296,7 +305,8 @@
     "texte_face": "verso",
     "texte_lignes": 1,
     "largeur": 66.0,
-    "hauteur": 34.0
+    "hauteur": 34.0,
+    "couleurs": "details"
    },
    "support": {
     "police": "impact",
@@ -307,7 +317,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "presentoir": {
     "police": "impact",
@@ -319,6 +330,7 @@
     "texte_lignes": 2,
     "largeur": null,
     "hauteur": null,
+    "couleurs": "hauteur",
     "nom_exemple": "Garage du Centre"
    }
   },
@@ -349,7 +361,8 @@
     "texte_face": "recto",
     "texte_lignes": 3,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "porte_cle": {
     "police": "segoe_gras",
@@ -360,7 +373,8 @@
     "texte_face": "verso",
     "texte_lignes": 1,
     "largeur": 52,
-    "hauteur": 52
+    "hauteur": 52,
+    "couleurs": "details"
    },
    "support": {
     "police": "georgia_italique",
@@ -371,7 +385,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "presentoir": {
     "police": "bebas",
@@ -383,6 +398,7 @@
     "texte_lignes": 2,
     "largeur": null,
     "hauteur": null,
+    "couleurs": "hauteur",
     "nom_exemple": "Salon Élégance"
    }
   },
@@ -413,7 +429,8 @@
     "texte_face": "recto",
     "texte_lignes": 3,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "porte_cle": {
     "police": "lobster",
@@ -424,7 +441,8 @@
     "texte_face": "recto",
     "texte_lignes": 1,
     "largeur": 66.0,
-    "hauteur": 34.0
+    "hauteur": 34.0,
+    "couleurs": "details"
    },
    "support": {
     "police": "lobster",
@@ -435,7 +453,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "presentoir": {
     "police": "georgia_gras",
@@ -447,6 +466,7 @@
     "texte_lignes": 2,
     "largeur": null,
     "hauteur": null,
+    "couleurs": "details",
     "nom_exemple": "Le Bistrot du Port"
    }
   },
@@ -477,7 +497,8 @@
     "texte_face": "recto",
     "texte_lignes": 3,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "hauteur"
    },
    "porte_cle": {
     "police": "impact",
@@ -488,7 +509,8 @@
     "texte_face": "recto",
     "texte_lignes": 1,
     "largeur": 66.0,
-    "hauteur": 34.0
+    "hauteur": 34.0,
+    "couleurs": "hauteur"
    },
    "support": {
     "police": "impact",
@@ -499,7 +521,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "hauteur"
    },
    "presentoir": {
     "police": "impact",
@@ -511,6 +534,7 @@
     "texte_lignes": 2,
     "largeur": null,
     "hauteur": null,
+    "couleurs": "hauteur",
     "nom_exemple": "Bâti Rénov"
    }
   },
@@ -541,7 +565,8 @@
     "texte_face": "recto",
     "texte_lignes": 3,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "porte_cle": {
     "police": "candara_gras",
@@ -552,7 +577,8 @@
     "texte_face": "verso",
     "texte_lignes": 1,
     "largeur": 66.0,
-    "hauteur": 34.0
+    "hauteur": 34.0,
+    "couleurs": "details"
    },
    "support": {
     "police": "candara_gras",
@@ -563,7 +589,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "presentoir": {
     "police": "segoe_gras",
@@ -575,6 +602,7 @@
     "texte_lignes": 2,
     "largeur": null,
     "hauteur": null,
+    "couleurs": "hauteur",
     "nom_exemple": "Cabinet Santé"
    }
   },
@@ -605,7 +633,8 @@
     "texte_face": "recto",
     "texte_lignes": 3,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "hauteur"
    },
    "porte_cle": {
     "police": "bebas",
@@ -616,7 +645,8 @@
     "texte_face": "recto",
     "texte_lignes": 1,
     "largeur": 66.0,
-    "hauteur": 34.0
+    "hauteur": 34.0,
+    "couleurs": "hauteur"
    },
    "support": {
     "police": "bebas",
@@ -627,7 +657,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "hauteur"
    },
    "presentoir": {
     "police": "bebas",
@@ -639,6 +670,7 @@
     "texte_lignes": 2,
     "largeur": null,
     "hauteur": null,
+    "couleurs": "hauteur",
     "nom_exemple": "Studio Lumière"
    }
   },
@@ -669,7 +701,8 @@
     "texte_face": "recto",
     "texte_lignes": 3,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "hauteur"
    },
    "porte_cle": {
     "police": "bebas",
@@ -680,7 +713,8 @@
     "texte_face": "verso",
     "texte_lignes": 1,
     "largeur": 66.0,
-    "hauteur": 34.0
+    "hauteur": 34.0,
+    "couleurs": "hauteur"
    },
    "support": {
     "police": "bebas",
@@ -691,7 +725,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "hauteur"
    },
    "presentoir": {
     "police": "impact",
@@ -703,6 +738,7 @@
     "texte_lignes": 2,
     "largeur": null,
     "hauteur": null,
+    "couleurs": "hauteur",
     "nom_exemple": "Salle Énergie"
    }
   },
@@ -733,7 +769,8 @@
     "texte_face": "recto",
     "texte_lignes": 3,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "porte_cle": {
     "police": "segoe_gras",
@@ -744,7 +781,8 @@
     "texte_face": "recto",
     "texte_lignes": 1,
     "largeur": 66.0,
-    "hauteur": 34.0
+    "hauteur": 34.0,
+    "couleurs": "details"
    },
    "support": {
     "police": "segoe_gras",
@@ -755,7 +793,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "presentoir": {
     "police": "segoe_gras",
@@ -767,6 +806,7 @@
     "texte_lignes": 2,
     "largeur": null,
     "hauteur": null,
+    "couleurs": "hauteur",
     "nom_exemple": "Atelier Numérique"
    }
   },
@@ -797,7 +837,8 @@
     "texte_face": "recto",
     "texte_lignes": 3,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "porte_cle": {
     "police": "segoe_gras",
@@ -808,7 +849,8 @@
     "texte_face": "verso",
     "texte_lignes": 1,
     "largeur": 66.0,
-    "hauteur": 34.0
+    "hauteur": 34.0,
+    "couleurs": "details"
    },
    "support": {
     "police": "georgia_italique",
@@ -819,7 +861,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "presentoir": {
     "police": "georgia_gras",
@@ -831,6 +874,7 @@
     "texte_lignes": 2,
     "largeur": null,
     "hauteur": null,
+    "couleurs": "details",
     "nom_exemple": "Fleurs de Saison"
    }
   },
@@ -861,7 +905,8 @@
     "texte_face": "recto",
     "texte_lignes": 3,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "porte_cle": {
     "police": "segoe_gras",
@@ -872,7 +917,8 @@
     "texte_face": "recto",
     "texte_lignes": 1,
     "largeur": 66.0,
-    "hauteur": 34.0
+    "hauteur": 34.0,
+    "couleurs": "details"
    },
    "support": {
     "police": "segoe_gras",
@@ -883,7 +929,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "presentoir": {
     "police": "segoe_gras",
@@ -895,6 +942,7 @@
     "texte_lignes": 2,
     "largeur": null,
     "hauteur": null,
+    "couleurs": "hauteur",
     "nom_exemple": "Atelier Archi"
    }
   },
@@ -925,7 +973,8 @@
     "texte_face": "recto",
     "texte_lignes": 3,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "hauteur"
    },
    "porte_cle": {
     "police": "righteous",
@@ -936,7 +985,8 @@
     "texte_face": "verso",
     "texte_lignes": 1,
     "largeur": 76,
-    "hauteur": 36
+    "hauteur": 36,
+    "couleurs": "hauteur"
    },
    "support": {
     "police": "righteous",
@@ -947,7 +997,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "hauteur"
    },
    "presentoir": {
     "police": "bebas",
@@ -959,6 +1010,7 @@
     "texte_lignes": 2,
     "largeur": null,
     "hauteur": null,
+    "couleurs": "hauteur",
     "nom_exemple": "La Boutique"
    }
   },
@@ -989,7 +1041,8 @@
     "texte_face": "recto",
     "texte_lignes": 3,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "porte_cle": {
     "police": "bebas",
@@ -1000,7 +1053,8 @@
     "texte_face": "recto",
     "texte_lignes": 0,
     "largeur": 70,
-    "hauteur": 36
+    "hauteur": 36,
+    "couleurs": "details"
    },
    "support": {
     "police": "bebas",
@@ -1011,7 +1065,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "presentoir": {
     "police": "bebas",
@@ -1023,6 +1078,7 @@
     "texte_lignes": 2,
     "largeur": null,
     "hauteur": null,
+    "couleurs": "hauteur",
     "nom_exemple": "Camille Durand"
    }
   },
@@ -1053,7 +1109,8 @@
     "texte_face": "recto",
     "texte_lignes": 3,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "porte_cle": {
     "police": "bebas",
@@ -1064,7 +1121,8 @@
     "texte_face": "recto",
     "texte_lignes": 1,
     "largeur": 66.0,
-    "hauteur": 34.0
+    "hauteur": 34.0,
+    "couleurs": "une"
    },
    "support": {
     "police": "bebas",
@@ -1075,7 +1133,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "une"
    },
    "presentoir": {
     "police": "bebas",
@@ -1087,6 +1146,7 @@
     "texte_lignes": 2,
     "largeur": null,
     "hauteur": null,
+    "couleurs": "hauteur",
     "nom_exemple": "Durand"
    }
   },
@@ -1117,7 +1177,8 @@
     "texte_face": "recto",
     "texte_lignes": 3,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "porte_cle": {
     "police": "bebas",
@@ -1128,7 +1189,8 @@
     "texte_face": "recto",
     "texte_lignes": 1,
     "largeur": 66.0,
-    "hauteur": 34.0
+    "hauteur": 34.0,
+    "couleurs": "une"
    },
    "support": {
     "police": "bebas",
@@ -1139,7 +1201,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "une"
    },
    "presentoir": {
     "police": "bebas",
@@ -1151,6 +1214,7 @@
     "texte_lignes": 2,
     "largeur": null,
     "hauteur": null,
+    "couleurs": "hauteur",
     "nom_exemple": "Atelier Léa"
    }
   },
@@ -1181,7 +1245,8 @@
     "texte_face": "recto",
     "texte_lignes": 3,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "porte_cle": {
     "police": "bebas",
@@ -1192,7 +1257,8 @@
     "texte_face": "recto",
     "texte_lignes": 1,
     "largeur": 66.0,
-    "hauteur": 34.0
+    "hauteur": 34.0,
+    "couleurs": "une"
    },
    "support": {
     "police": "bebas",
@@ -1203,7 +1269,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "une"
    },
    "presentoir": {
     "police": "bebas",
@@ -1215,6 +1282,7 @@
     "texte_lignes": 2,
     "largeur": null,
     "hauteur": null,
+    "couleurs": "hauteur",
     "nom_exemple": "Durand Rénovation"
    }
   },
@@ -1245,7 +1313,8 @@
     "texte_face": "recto",
     "texte_lignes": 3,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "porte_cle": {
     "police": "bebas",
@@ -1256,7 +1325,8 @@
     "texte_face": "recto",
     "texte_lignes": 1,
     "largeur": 66.0,
-    "hauteur": 34.0
+    "hauteur": 34.0,
+    "couleurs": "une"
    },
    "support": {
     "police": "bebas",
@@ -1267,7 +1337,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "une"
    },
    "presentoir": {
     "police": "bebas",
@@ -1279,6 +1350,7 @@
     "texte_lignes": 2,
     "largeur": null,
     "hauteur": null,
+    "couleurs": "hauteur",
     "nom_exemple": "Garage Lefèvre"
    }
   },
@@ -1309,7 +1381,8 @@
     "texte_face": "recto",
     "texte_lignes": 0,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "porte_cle": {
     "police": "bebas",
@@ -1320,7 +1393,8 @@
     "texte_face": "recto",
     "texte_lignes": 1,
     "largeur": 66.0,
-    "hauteur": 34.0
+    "hauteur": 34.0,
+    "couleurs": "une"
    },
    "support": {
     "police": "bebas",
@@ -1331,7 +1405,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "une"
    },
    "presentoir": {
     "police": "bebas",
@@ -1343,6 +1418,7 @@
     "texte_lignes": 2,
     "largeur": null,
     "hauteur": null,
+    "couleurs": "hauteur",
     "nom_exemple": ""
    }
   },
@@ -1373,7 +1449,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "porte_cle": {
     "police": "bebas",
@@ -1384,7 +1461,8 @@
     "texte_face": "recto",
     "texte_lignes": 1,
     "largeur": 66.0,
-    "hauteur": 34.0
+    "hauteur": 34.0,
+    "couleurs": "une"
    },
    "support": {
     "police": "bebas",
@@ -1395,7 +1473,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "une"
    },
    "presentoir": {
     "police": "bebas",
@@ -1407,6 +1486,7 @@
     "texte_lignes": 2,
     "largeur": null,
     "hauteur": null,
+    "couleurs": "hauteur",
     "nom_exemple": "Garage Lefèvre"
    }
   },
@@ -1437,7 +1517,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "details"
    },
    "porte_cle": {
     "police": "bebas",
@@ -1448,7 +1529,8 @@
     "texte_face": "recto",
     "texte_lignes": 1,
     "largeur": 66.0,
-    "hauteur": 34.0
+    "hauteur": 34.0,
+    "couleurs": "une"
    },
    "support": {
     "police": "bebas",
@@ -1459,7 +1541,8 @@
     "texte_face": "recto",
     "texte_lignes": 2,
     "largeur": 85.0,
-    "hauteur": 55.0
+    "hauteur": 55.0,
+    "couleurs": "une"
    },
    "presentoir": {
     "police": "bebas",
@@ -1471,6 +1554,7 @@
     "texte_lignes": 2,
     "largeur": null,
     "hauteur": null,
+    "couleurs": "hauteur",
     "nom_exemple": "Martin Électricité"
    }
   }

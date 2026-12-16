@@ -14,7 +14,8 @@ export type NfcObjet = "carte" | "porte_cle" | "support" | "presentoir";
 export const OBJETS: Record<NfcObjet, string> = { carte: "Carte de visite", porte_cle: "Porte-clé", support: "Support de cartes", presentoir: "Présentoir avis" };
 
 type DefautObjet = { police: string; logo: string | null; picto: string; forme: string | null; texte_face: string | null;
-  texte_lignes: number | null; largeur: number | null; hauteur: number | null; nom_exemple?: string };
+  texte_lignes: number | null; largeur: number | null; hauteur: number | null; nom_exemple?: string;
+  couleurs?: "une" | "hauteur" | "details" | null };
 export type Modele = { nom: string; idee: string; couleurs: [string, string][]; exemple: { nom: string; ligne2: string; ligne3: string } }
   & Record<NfcObjet, DefautObjet>;
 
@@ -237,6 +238,19 @@ export function contrasteCouleurs(a: string, b: string): number {
   const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
   return (x + 0.05) / (y + 0.05);
 }
+
+/** Une commande exige-t-elle un AMS / CFS ? Oui dès qu'un de ses objets (pack compris) a un modèle à couleurs
+ *  « détails séparés » (2 corps imprimés ensemble) en 2 couleurs. Ces commandes vont à l'atelier de Hugo (A1 + AMS) ;
+ *  celui de Steven n'a que le changement de filament manuel (couleurs « à la hauteur »). */
+export function amsRequis(reglages: Record<string, unknown> | null | undefined): boolean {
+  if (!reglages || reglages.unicolore) return false;
+  const m = MODELES[String(reglages.modele ?? "")];
+  if (!m) return false;
+  const objets = new Set<string>([String(reglages.objet ?? "carte")]);
+  if (Array.isArray(reglages.pack)) for (const l of reglages.pack as { objet?: string }[]) if (l?.objet) objets.add(l.objet);
+  return [...objets].some((o) => (m as unknown as Record<string, DefautObjet | undefined>)[o]?.couleurs === "details");
+}
+export const ATELIER_AMS = "hugo";
 
 /* ───────────── prix, résumé, export moteur ───────────── */
 

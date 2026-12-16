@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyModele, applyVariante, defaultConfig, legibilite, libraryPhotos, nfcConfigSchema, objetOf, toEngineSettings } from "@/lib/nfc-catalog";
-import { contrasteCouleurs } from "@/lib/nfc-catalog";
+import { amsRequis, contrasteCouleurs, MODELES } from "@/lib/nfc-catalog";
 import { FAQ_PRESENTOIR, METIERS_PRESENTOIR } from "@/lib/presentoir";
 
 describe("présentoir avis Google", () => {
@@ -47,6 +47,17 @@ describe("présentoir avis Google", () => {
     expect(contrasteCouleurs("#3a3d42", "#3a3d42")).toBeCloseTo(1);
     const c = { ...defaultConfig("presentoir", "restaurant"), lien: "https://g.page/r/x/review" };
     expect(legibilite({ ...c, fond: c.accent })).toContain("Ces deux couleurs sont trop proches pour que le QR code se lise : choisissez une couleur nettement plus claire ou plus foncée.");
+  });
+  it("commandes AMS : couleurs « détails séparés » -> atelier de Hugo", () => {
+    const details = Object.keys(MODELES).find((k) => MODELES[k].carte.couleurs === "details")!;
+    const hauteur = Object.keys(MODELES).find((k) => MODELES[k].carte.couleurs === "hauteur")!;
+    expect(details).toBeTruthy();
+    expect(amsRequis({ objet: "carte", modele: details })).toBe(true);
+    expect(amsRequis({ objet: "carte", modele: details, unicolore: true })).toBe(false);
+    expect(amsRequis({ objet: "carte", modele: hauteur })).toBe(false);
+    const packDetails = Object.keys(MODELES).find((k) => MODELES[k].carte.couleurs !== "details" && ["porte_cle", "support"].some((o) => (MODELES[k] as unknown as Record<string, { couleurs?: string }>)[o].couleurs === "details"));
+    if (packDetails) expect(amsRequis({ objet: "carte", modele: packDetails, pack: [{ objet: "porte_cle" }, { objet: "support" }] })).toBe(true);
+    expect(amsRequis(null)).toBe(false);
   });
   it("pages : métiers et FAQ", () => {
     expect(METIERS_PRESENTOIR.length).toBeGreaterThanOrEqual(6);

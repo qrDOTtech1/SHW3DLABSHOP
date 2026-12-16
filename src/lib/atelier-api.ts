@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { ATELIER_AMS, amsRequis } from "@/lib/nfc-catalog";
 
 export const ATELIERS = ["steven", "hugo", "nico"] as const;
 
@@ -28,6 +29,7 @@ export async function serializeOrder(id: string) {
   }
   const cp = o.shippingAddress?.match(/\b(\d{5})\b/)?.[1] ?? null;
   const reglages = cfg ? Object.fromEntries(Object.entries(cfg).filter(([k]) => !k.startsWith("_"))) : null;
+  const ams = amsRequis(reglages);
   return {
     id: o.id,
     numero: o.id.slice(0, 8).toUpperCase(),
@@ -43,6 +45,8 @@ export async function serializeOrder(id: string) {
     nfc: cfg ? { reglages_3dlab: reglages, config: cfg._config ?? null, rendu } : null,
     total_cents: o.totalPriceCents,
     paye: o.depositPaid || o.payments.length > 0,
-    atelier: o.atelier, atelier_projet: o.atelierProjet,
+    atelier: ams ? ATELIER_AMS : o.atelier, atelier_projet: o.atelierProjet,
+    // couleurs « détails séparés » : 2 corps, AMS obligatoire -> toujours l'atelier de Hugo, quelle que soit la règle
+    ams_requis: ams, atelier_impose: ams ? ATELIER_AMS : null,
   };
 }

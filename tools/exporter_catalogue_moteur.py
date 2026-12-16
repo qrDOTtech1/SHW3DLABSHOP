@@ -72,6 +72,7 @@ def main() -> None:
                 "police": q["police"], "police2": q.get("police2"), "logo": q.get("logo"), "picto": q.get("logo_picto") or "",
                 "forme": q.get("forme"), "texte_face": q.get("texte_face"), "texte_lignes": q.get("texte_lignes"),
                 "largeur": q.get("largeur"), "hauteur": q.get("hauteur"),
+                "couleurs": q.get("couleurs"),            # « details » : 2 corps, exige un AMS / CFS (atelier de Hugo)
             }
             if objet == "presentoir":                          # nom d'exemple : un etablissement
                 par_objet[objet]["nom_exemple"] = (m.get("exemple_presentoir") or {}).get("nom") or m["exemple"]["nom"]

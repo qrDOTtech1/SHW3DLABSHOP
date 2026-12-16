@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { workerAuthorized } from "@/lib/nfc-render";
 import { ATELIERS, serializeOrder, shopBusiness } from "@/lib/atelier-api";
+import { ATELIER_AMS, amsRequis } from "@/lib/nfc-catalog";
 import { changeOrderStatus, type OrderStatus } from "@/lib/orders";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +35,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const d = parsed.data;
 
   if (d.action === "attribuer") {
-    await db.booking.update({ where: { id }, data: { atelier: d.atelier, atelierSyncedAt: new Date() } });
+    // une commande à couleurs « détails séparés » exige l'AMS : elle reste à l'atelier de Hugo, quel que soit le choix
+    const cfg = (order.configJson ?? null) as Record<string, unknown> | null;
+    const atelier = amsRequis(cfg) ? ATELIER_AMS : d.atelier;
+    await db.booking.update({ where: { id }, data: { atelier, atelierSyncedAt: new Date() } });
   } else if (d.action === "projet") {
     await db.booking.update({ where: { id }, data: { atelierProjet: d.projet, atelierSyncedAt: new Date() } });
   } else if (d.action === "statut") {
