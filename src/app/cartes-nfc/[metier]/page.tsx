@@ -70,7 +70,7 @@ export default async function PageMetier({ params }: { params: Promise<{ metier:
         </div>
         <h2 className="mt-10 text-xl font-bold">Ce qui s&apos;ouvre quand on scanne</h2>
         <p className="mt-2 text-muted-foreground">
-          Une page à votre nom avec un bouton « Ajouter aux contacts », et ce qui compte pour vous : {m.scan.charAt(0).toLowerCase() + m.scan.slice(1)}
+          Une page à votre nom avec un bouton « Ajouter aux contacts », et ce qui compte pour vous : {/^[A-Z][a-z]+[A-Z]/.test(m.scan) ? m.scan : m.scan.charAt(0).toLowerCase() + m.scan.slice(1)}
           {" "}Pas d&apos;application à installer : le NFC marche sur les iPhone récents et la quasi-totalité des Android, le QR code avec n&apos;importe quel appareil photo.
         </p>
         <div className="mt-6 grid grid-cols-2 gap-3">
