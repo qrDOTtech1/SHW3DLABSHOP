@@ -197,3 +197,16 @@ export const TEXTES = {
     autre: (m: string) => `Quelque chose a cassé : ${m}. Réessayez ; si ça persiste, rechargez la page.`,
   },
 } as const;
+
+/** Diagnostic du navigateur quand Web NFC est absent : dit exactement quoi faire. */
+export function diagnosticNfc(ua: string, securise: boolean): string {
+  if (!securise) return "La page n'est pas en https : ouvrez https://shw3d.pro.";
+  if (!/Android/i.test(ua)) return /iPhone|iPad/i.test(ua) ? "iPhone ou iPad : Apple n'autorise pas l'écriture NFC dans un navigateur. Prenez un téléphone Android." : "Ordinateur : l'écriture NFC n'existe que sur téléphone Android.";
+  if (/; wv\)|FBAN|FBAV|Instagram|Line\/|GSA\//.test(ua)) return "Cette page est ouverte DANS une autre appli (Gmail, WhatsApp, Google, Facebook…), qui n'a pas le NFC. Ouvrez l'appli Chrome elle-même, puis tapez l'adresse.";
+  if (/SamsungBrowser/i.test(ua)) return "Samsung Internet n'écrit pas de puces. Ouvrez l'appli Chrome, puis tapez l'adresse.";
+  if (/Firefox|FxiOS/i.test(ua)) return "Firefox n'écrit pas de puces. Ouvrez l'appli Chrome, puis tapez l'adresse.";
+  const v = Number((/Chrome\/(\d+)/.exec(ua) ?? [])[1]);
+  if (v && v < 89) return `Chrome ${v} est trop ancien (il faut la version 89 ou plus). Mettez Chrome à jour depuis le Play Store.`;
+  if (/Brave|OPR\/|YaBrowser|DuckDuckGo/i.test(ua)) return "Ce navigateur bloque le NFC. Ouvrez l'appli Chrome, puis tapez l'adresse.";
+  return "Chrome Android détecté mais le NFC web reste coupé : vérifiez chrome://flags (rien à changer normalement), les autorisations du site (cadenas, puis Autorisations, puis NFC) et que le NFC du téléphone est activé.";
+}

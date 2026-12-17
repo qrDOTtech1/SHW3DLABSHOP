@@ -2,8 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   cartesDuLot, chercher, codeDepuisLien, deciderAction, libelleCarte, libelleStatut, LOT_COMMANDES, LOT_TOUTES,
-  nomCourt, progression, statutPuce, TEXTES, type CarteAtelier, type ContenuPuce,
-} from "@/lib/nfc-atelier";
+  nomCourt, progression, statutPuce, TEXTES, type CarteAtelier, type ContenuPuce, diagnosticNfc } from "@/lib/nfc-atelier";
 import { enregistrerPuce } from "./actions";
 
 /* ---------- Web NFC et BarcodeDetector (types minimaux, pas dans lib.dom) ---------- */
@@ -279,7 +278,9 @@ export function AtelierNfc({ cartes: initiales, base, lotInitial, nomsLots, code
   return (
     <div className="space-y-4 text-sm">
       {nfc === false && (
-        <div className="rounded-md bg-amber-50 p-3 text-amber-900">{TEXTES.navigateur}</div>
+        <div className="rounded-md bg-amber-50 p-3 text-amber-900">{TEXTES.navigateur}
+          <p className="mt-2 font-semibold">{diagnosticNfc(navigator.userAgent, window.isSecureContext)}</p>
+          <p className="mt-1 break-all font-mono text-[10px] opacity-60">{navigator.userAgent}</p></div>
       )}
 
       {camera && <ScannerQr onLu={qrLu} onFermer={() => setCamera(false)} onErreur={(m) => { setCamera(false); setAvertQr(m); }} />}

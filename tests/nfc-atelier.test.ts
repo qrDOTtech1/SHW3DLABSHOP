@@ -92,3 +92,13 @@ describe("lots et progression", () => {
     expect(chercher(liste, "BBBB").map((c) => c.code)).toEqual(["bbbb2222"]);
   });
 });
+
+import { diagnosticNfc } from "@/lib/nfc-atelier";
+describe("diagnostic NFC", () => {
+  it("repère les navigateurs intégrés, Samsung et iPhone", () => {
+    expect(diagnosticNfc("Mozilla/5.0 (Linux; Android 14; SM-S911B; wv) AppleWebKit Chrome/120 Mobile", true)).toContain("DANS une autre appli");
+    expect(diagnosticNfc("Mozilla/5.0 (Linux; Android 14) SamsungBrowser/24.0 Chrome/117", true)).toContain("Samsung Internet");
+    expect(diagnosticNfc("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)", true)).toContain("Apple");
+    expect(diagnosticNfc("Mozilla/5.0 (Linux; Android 10) Chrome/80.0 Mobile", true)).toContain("trop ancien");
+  });
+});
