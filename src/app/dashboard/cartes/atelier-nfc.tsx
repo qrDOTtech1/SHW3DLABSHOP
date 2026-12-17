@@ -65,8 +65,10 @@ type Verif = { t: "attente" } | { t: "resultat"; contenu: ContenuPuce } | { t: "
 
 type Lot = { cle: string; titre: string; sousTitre?: string };
 
-export function AtelierNfc({ cartes: initiales, base, lotInitial, nomsLots }: {
+export function AtelierNfc({ cartes: initiales, base, lotInitial, nomsLots, codeInitial = null }: {
   cartes: CarteAtelier[]; base: string; lotInitial: string | null; nomsLots: Record<string, string>;
+  /** carte ouverte directement depuis sa fiche (« Ouvrir dans l'Atelier NFC ») */
+  codeInitial?: string | null;
 }) {
   const [nfc, setNfc] = useState<boolean | null>(null);
   const [qrDispo, setQrDispo] = useState<boolean | null>(null);
@@ -74,7 +76,7 @@ export function AtelierNfc({ cartes: initiales, base, lotInitial, nomsLots }: {
   const [lot, setLot] = useState<string | null>(lotInitial);
   const [q, setQ] = useState("");
   const [restantes, setRestantes] = useState(false);
-  const [code, setCode] = useState<string | null>(null);         // carte choisie (rien par défaut)
+  const [code, setCode] = useState<string | null>(codeInitial);  // carte choisie (rien par défaut)
   const [parQr, setParQr] = useState(false);                     // identifiée par son QR
   const [qrScanne, setQrScanne] = useState<string | null>(null); // dernier QR lu (pour « Vérifier une carte »)
   const [phase, setPhase] = useState<Phase>({ t: "pret" });

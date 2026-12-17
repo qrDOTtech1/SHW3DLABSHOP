@@ -29,7 +29,9 @@ export function aLaMinute(d = new Date()) {
   return new Date(Math.floor(d.getTime() / 60_000) * 60_000);
 }
 
-export type CarteOfferte = { codeReclamation: string | null; customerId: string | null; bookingId: string | null; premierScan: Date | null; createdAt: Date };
+export type CarteOfferte = { codeReclamation: string | null; customerId: string | null; bookingId: string | null; premierScan: Date | null; createdAt: Date;
+  /** prolongation décidée par l'atelier (sinon 1 an après la création) */
+  offreJusquau?: Date | null };
 
 /**
  * État d'une carte offerte : en stock (jamais scannée), scannée mais pas encore réclamée, réclamée,
@@ -38,13 +40,14 @@ export type CarteOfferte = { codeReclamation: string | null; customerId: string 
 export function etatOffre(l: CarteOfferte, maintenant = new Date()): "stock" | "en_attente" | "reclamee" | "expiree" | null {
   if (!l.codeReclamation) return null;
   if (l.customerId || l.bookingId) return "reclamee";
-  if (maintenant.getTime() >= l.createdAt.getTime() + VALIDITE_OFFRE_JOURS * JOUR) return "expiree";
+  if (maintenant.getTime() >= limiteReclamation(l).getTime()) return "expiree";
   return l.premierScan ? "en_attente" : "stock";
 }
 
-/** Date limite de réclamation : 1 an après la création de la carte. */
-export function limiteReclamation(l: Pick<CarteOfferte, "createdAt">) {
-  return new Date(l.createdAt.getTime() + VALIDITE_OFFRE_JOURS * JOUR);
+/** Date limite de réclamation : 1 an après la création de la carte, ou la date prolongée par l'atelier si elle est plus tard. */
+export function limiteReclamation(l: Pick<CarteOfferte, "createdAt" | "offreJusquau">) {
+  const base = l.createdAt.getTime() + VALIDITE_OFFRE_JOURS * JOUR;
+  return new Date(Math.max(base, l.offreJusquau?.getTime() ?? 0));
 }
 
 const cel = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;

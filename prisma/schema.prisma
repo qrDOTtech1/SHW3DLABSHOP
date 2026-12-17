@@ -679,6 +679,14 @@ model ShortLink {
   puceEcriteLe     DateTime? @map("puce_ecrite_le")
   puceEcritePar    String?   @map("puce_ecrite_par")
   puceVerifieeLe   DateTime? @map("puce_verifiee_le")
+  /// admin Cartes : nom interne (« Démo Steven »), usage interne (« vitrine », « equipe », « lien » ; null = carte client ou offerte),
+  /// membre de l'équipe qui l'a en main (Steven, Hugo), carte archivée (masquée des listes ; le lien marche tant qu'elle n'est pas suspendue)
+  libelle             String?   @map("libelle")
+  usage               String?
+  proprietaireInterne String?   @map("proprietaire_interne")
+  archive             Boolean   @default(false)
+  /// carte offerte : date limite de réclamation prolongée par l'atelier (null = 1 an après la création)
+  offreJusquau        DateTime? @map("offre_jusquau")
   scans     ShortLinkScan[]
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
