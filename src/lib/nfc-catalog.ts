@@ -219,7 +219,7 @@ export function legibilite(cfg: NfcConfig): string[] {
     if (0.299 * r + 0.587 * g + 0.114 * b < 170) out.push("La lueur traverse le filament : choisissez un fond blanc ou clair, ou les ondes ajourées.");
   }
   if (cfg.objet === "presentoir" && cfg.contact.mode === "lien" && !/^https?:\/\/\S{3,}$/.test(cfg.lien))
-    out.push("Indiquez le lien qui s'ouvre au scan (votre page d'avis Google, votre Instagram, votre prise de rendez-vous…).");
+    out.push(LIEN_MANQUANT);
   if (!qrPossible(cfg)) out.push(QR_TROP_PETIT);
   if ((cfg.qr || cfg.sansNfc || cfg.objet === "presentoir") && !cfg.unicolore) {   // QR : contraste suffisant pour se lire
     const { fond, accent } = couleurs(cfg);
@@ -255,6 +255,7 @@ export const ATELIER_AMS = "hugo";
 
 /** Le QR tient-il sur cet objet ? (calculé par le moteur, réglages par défaut : catalogue « qr_tient ».) Porte-clés et
  *  supports : souvent trop petits ; avec la puce NFC, le QR n'est alors pas demandé (la puce suffit). */
+export const LIEN_MANQUANT = "Indiquez le lien qui s'ouvre au scan (votre page d'avis Google, votre Instagram, votre prise de rendez-vous…).";
 export const QR_TROP_PETIT = "Trop petit pour un QR lisible : la puce NFC suffit. Choisissez la version NFC, ou une carte pour le QR.";
 export function qrPossible(cfg: NfcConfig): boolean {
   if (cfg.objet !== "porte_cle" && cfg.objet !== "support") return true;

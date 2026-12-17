@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyModele, applyVariante, defaultConfig, legibilite, libraryPhotos, nfcConfigSchema, objetOf, toEngineSettings } from "@/lib/nfc-catalog";
-import { amsRequis, contrasteCouleurs, MODELES, QR_TROP_PETIT, qrPossible } from "@/lib/nfc-catalog";
+import { amsRequis, contrasteCouleurs, LIEN_MANQUANT, MODELES, QR_TROP_PETIT, qrPossible } from "@/lib/nfc-catalog";
 import { FAQ_PRESENTOIR, METIERS_PRESENTOIR } from "@/lib/presentoir";
 
 describe("présentoir avis Google", () => {
@@ -70,6 +70,12 @@ describe("présentoir avis Google", () => {
     expect(legibilite(nfc)).not.toContain(QR_TROP_PETIT);
     expect(toEngineSettings(nfc).qr).toBe(0);
     expect(Object.values(MODELES).every((m) => m.presentoir.qr_tient)).toBe(true);
+  });
+  it("présentoir sans lien : seule la remarque du lien (la photo exacte se calcule quand même)", () => {
+    const c = { ...defaultConfig("presentoir", "restaurant"), surface: "lisse" as const, fond: defaultConfig("presentoir", "restaurant").accent, accent: defaultConfig("presentoir", "restaurant").fond };
+    expect(legibilite(c)).toEqual([LIEN_MANQUANT]);
+    expect(libraryPhotos({ ...c, lien: "https://shw3d.pro/r/exemple" })).toBeNull();     // rendu exact demandé
+    expect(toEngineSettings({ ...c, lien: "https://shw3d.pro/r/exemple" })).toMatchObject({ objet: "presentoir", finition: "grave" });
   });
   it("pages : métiers et FAQ", () => {
     expect(METIERS_PRESENTOIR.length).toBeGreaterThanOrEqual(6);

@@ -4,7 +4,7 @@ import { Input, Label, Textarea } from "@/components/ui";
 import { track } from "@/lib/track";
 import {
   FORMATS, FORMES, METHODES_LOGO, MODELES, PASTILLES, PICTOS, POLICES, SUPPLEMENT_CARBONE, SURFACES, VUES, VUE_LABEL, applyModele, couleurs, legibilite,
-  PLAQUES, VARIANTES, applyVariante, libraryPhotos, lignesImprimees, vignetteConfig, profilEffectif, vignetteModele, type NfcConfig, type Vue, MODELES_SPECIAUX, SUPPLEMENT_GRATTOIR, SUPPLEMENT_LED } from "@/lib/nfc-catalog";
+  LIEN_MANQUANT, PLAQUES, VARIANTES, applyVariante, libraryPhotos, lignesImprimees, vignetteConfig, profilEffectif, vignetteModele, type NfcConfig, type Vue, MODELES_SPECIAUX, SUPPLEMENT_GRATTOIR, SUPPLEMENT_LED } from "@/lib/nfc-catalog";
 import { COULEURS, FINITIONS, pastilleCss, type Finition } from "@/lib/nfc-couleurs";
 import { formatCents } from "@/lib/utils";
 import { CarteContact } from "@/components/carte-contact";
@@ -347,7 +347,9 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]" id="configurateur">
       <div className={`${onglet === "scan" ? "hidden lg:block" : "sticky top-0 z-10"} -mx-4 bg-background px-4 pb-2 lg:sticky lg:top-2 lg:mx-0 lg:self-start lg:px-0`}>
-        <Photos cfg={value} valide={problemes.length === 0} />
+        {/* le lien manquant (présentoir) n'empêche pas la photo : un lien d'exemple dessine le QR en attendant */}
+        <Photos cfg={value.lien ? value : { ...value, lien: "https://shw3d.pro/r/exemple" }}
+          valide={problemes.filter((p) => p !== LIEN_MANQUANT).length === 0} />
       </div>
 
       <div className="min-w-0">
@@ -506,8 +508,8 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
                         <input type="checkbox" checked={value.qr} onChange={(e) => set("qr", e.target.checked)} /> QR code au dos (pour les téléphones sans NFC)
                       </label>
                     )}
-                    {(value.objet === "porte_cle" || value.objet === "support") && MODELES[value.modele]?.[value.objet]?.qr_tient === false && (
-                      <p className="text-xs text-muted-foreground">Pas de QR code : trop petit pour un QR lisible, la puce suffit.</p>
+                    {(value.objet === "porte_cle" || value.objet === "support") && (
+                      <p className="text-xs text-muted-foreground">Pas de QR code sur cet objet : la puce NFC suffit (le QR de secours est sur la carte).</p>
                     )}
                   </div>
                 </details>
