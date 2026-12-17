@@ -14,8 +14,9 @@ describe("flux Google Merchant", () => {
     expect(xml).toContain("<g:image_link>https://shw3d.pro/nfc-photos/p.jpg</g:image_link>");
     expect(xml).toContain("Pour le comptoir &amp; la caisse");
   });
-  it("prix barré en sale_price, produits sans image exclus", () => {
-    expect(xml).toContain("<g:price>118.00 EUR</g:price><g:sale_price>69.00 EUR</g:sale_price>");
+  it("prix réel sans prix barré, produits sans image exclus", () => {
+    expect(xml).toContain("<g:price>69.00 EUR</g:price>");
+    expect(xml).not.toContain("sale_price");
     expect(xml).not.toContain("sans-image");
   });
 });

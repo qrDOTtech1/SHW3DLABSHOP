@@ -7,7 +7,6 @@ const absolu = (u: string, site: string) => (/^https?:\/\//.test(u) ? u : `${sit
 
 export function fluxGoogle(produits: ProduitFlux[], site: string): string {
   const items = produits.filter((p) => p.code && p.priceCents > 0 && p.image).map((p) => {
-    const promo = p.compareAtCents && p.compareAtCents > p.priceCents;
     const desc = (p.description?.trim() || p.name).slice(0, 4900);
     return [
       "<item>",
@@ -17,8 +16,8 @@ export function fluxGoogle(produits: ProduitFlux[], site: string): string {
       `<g:link>${echap(`${site}/produits/${p.code}`)}</g:link>`,
       `<g:image_link>${echap(absolu(p.image!, site))}</g:image_link>`,
       "<g:availability>in_stock</g:availability>",
-      `<g:price>${prix(promo ? p.compareAtCents! : p.priceCents)}</g:price>`,
-      ...(promo ? [`<g:sale_price>${prix(p.priceCents)}</g:sale_price>`] : []),
+      // Prix réel uniquement : le prix barré des packs est la valeur des articles séparés, pas un ancien prix (règles Google).
+      `<g:price>${prix(p.priceCents)}</g:price>`,
       "<g:brand>SHW3D</g:brand>",
       "<g:condition>new</g:condition>",
       "<g:identifier_exists>no</g:identifier_exists>",
