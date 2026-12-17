@@ -48,10 +48,11 @@ export default async function PageProduit({ params, searchParams }: { params: Pr
     p.biTag ? "Deux puces NFC : un lien par face (contact au recto, avis au verso)" : p.withNfc ? "Puce NFC intégrée et programmée : s'ouvre d'un simple contact" : "QR code imprimé : se scanne avec l'appareil photo",
     p.logoClient && "Votre logo en relief",
     "Textes, police, couleurs et finitions au choix (plus de 70 teintes)",
-    p.contactMoisInclus && p.contactMoisInclus >= 600 ? "Carte de contact numérique livrée avec l'objet, modifiable à vie"
+    p.category === "presentoir" ? "Votre lien personnalisé (avis Google, Instagram, prise de rendez-vous ou Wi-Fi), réglé à la commande : il fonctionne à vie, sans abonnement"
+      : p.contactMoisInclus && p.contactMoisInclus >= 600 ? "Carte de contact numérique livrée avec l'objet, modifiable à vie"
       : p.contactMoisInclus ? `Carte de contact numérique livrée avec l'objet, modifiable ${p.contactMoisInclus} mois inclus${p.contactAbonnementCents ? `, puis ${formatEuros(p.contactAbonnementCents)}/mois sans engagement` : ""}` : "Carte de contact numérique livrée avec l'objet, réglée à la commande, sans abonnement",
     // Google Wallet : annoncé seulement quand il est réellement branché (variables posées par Steven sur Railway)
-    walletActif() && "Livrée avec sa version Google Wallet, prête à partager en deux gestes",
+    walletActif() && p.category !== "presentoir" && "Livrée avec sa version Google Wallet, prête à partager en deux gestes",
     p.optionBraille && "Nom en braille offert, sur demande",
     p.optionLed && "Option puce lumineuse",
     `Fabriqué en France à la commande, expédié sous ~${jours} jours`,
