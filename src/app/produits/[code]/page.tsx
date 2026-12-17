@@ -10,6 +10,8 @@ import { jsonLd, livraison, RETOURS, SHOP_SLUG, SITE } from "@/lib/seo";
 import { formatEuros } from "@/lib/utils";
 import { VideoDemo } from "@/components/video-demo";
 
+const walletActif = () => Boolean(process.env.GOOGLE_WALLET_ISSUER_ID?.trim() && process.env.GOOGLE_WALLET_SA_JSON?.trim());
+
 export const dynamic = "force-dynamic";   // compteur de l'offre a jour
 
 async function produit(code: string) {
@@ -46,8 +48,10 @@ export default async function PageProduit({ params, searchParams }: { params: Pr
     p.biTag ? "Deux puces NFC : un lien par face (contact au recto, avis au verso)" : p.withNfc ? "Puce NFC intégrée et programmée : s'ouvre d'un simple contact" : "QR code imprimé : se scanne avec l'appareil photo",
     p.logoClient && "Votre logo en relief",
     "Textes, police, couleurs et finitions au choix (plus de 70 teintes)",
-    p.contactMoisInclus && p.contactMoisInclus >= 600 ? "Carte de contact modifiable, offerte à vie"
-      : p.contactMoisInclus ? `Carte de contact modifiable : ${p.contactMoisInclus} mois offerts${p.contactAbonnementCents ? `, puis ${formatEuros(p.contactAbonnementCents)}/mois sans engagement` : ""}` : "Page de contact incluse, réglée à la commande, sans abonnement",
+    p.contactMoisInclus && p.contactMoisInclus >= 600 ? "Carte de contact numérique livrée avec l'objet, modifiable à vie"
+      : p.contactMoisInclus ? `Carte de contact numérique livrée avec l'objet, modifiable ${p.contactMoisInclus} mois inclus${p.contactAbonnementCents ? `, puis ${formatEuros(p.contactAbonnementCents)}/mois sans engagement` : ""}` : "Carte de contact numérique livrée avec l'objet, réglée à la commande, sans abonnement",
+    // Google Wallet : annoncé seulement quand il est réellement branché (variables posées par Steven sur Railway)
+    walletActif() && "Livrée avec sa version Google Wallet, prête à partager en deux gestes",
     p.optionBraille && "Nom en braille offert, sur demande",
     p.optionLed && "Option puce lumineuse",
     `Fabriqué en France à la commande, expédié sous ~${jours} jours`,
