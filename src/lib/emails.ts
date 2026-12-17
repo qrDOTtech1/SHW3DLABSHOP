@@ -61,7 +61,7 @@ export function bookingConfirmationEmail(b: BookingInfo) {
   };
 }
 
-export function paymentConfirmationEmail(b: BookingInfo, codeParrain?: string | null) {
+export function paymentConfirmationEmail(b: BookingInfo, codeParrain?: string | null, blocWallet = "") {
   return {
     subject: `Paiement reçu — ${b.businessName}`,
     html: layout(
@@ -73,7 +73,8 @@ export function paymentConfirmationEmail(b: BookingInfo, codeParrain?: string | 
        ${codeParrain ? `<p style="margin-top:20px;padding:12px;background:#fff7ed;border-radius:6px;">
          <strong>Votre code de parrainage : ${codeParrain}</strong><br>
          Offrez 10 € à un professionnel de votre entourage sur sa première commande, et recevez 10 € d'avoir quand il commande :
-         <a href="${process.env.NEXT_PUBLIC_APP_URL ?? "https://shw3d.pro"}/parrainage/${codeParrain}">votre lien à partager</a>.</p>` : ""}`,
+         <a href="${process.env.NEXT_PUBLIC_APP_URL ?? "https://shw3d.pro"}/parrainage/${codeParrain}">votre lien à partager</a>.</p>` : ""}
+       ${blocWallet}`,
       `Paiement traité pour ${b.businessName}.`
     ),
   };

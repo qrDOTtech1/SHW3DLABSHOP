@@ -14,6 +14,8 @@ import { CarteStatsVue } from "@/components/carte-stats-vue";
 import { DemandeConfig } from "./demande-config";
 import { formatEuros } from "@/lib/utils";
 import { assurerCode } from "@/lib/parrainage";
+import { walletEligible } from "@/lib/google-wallet-objet";
+import { walletConfigure } from "@/lib/google-wallet";
 
 function loyaltyLabel(completed: number, isVip: boolean) {
   if (isVip) return { label: "Client VIP ⭐", variant: "success" };
@@ -190,6 +192,16 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
                         <div className="flex justify-between"><span className="font-medium">Demandes de rappel ({c._count.demandes})</span>
                           <a href={`/portal/demandes/${c.id}`} className="underline">Exporter (CSV)</a></div>
                         {c.demandes.map((d) => <p key={d.id} className="text-muted-foreground">{formatDateTime(d.createdAt.toISOString(), tz)} · {d.nom} · {d.coordonnee}{d.message ? ` · ${d.message}` : ""}</p>)}
+                      </div>
+                    )}
+                    {walletConfigure() && walletEligible(c, p.success ? p.data : null) && (
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                        <a href={`/r/${c.code}/wallet`} rel="nofollow" aria-label="Ajouter à Google Wallet">
+                          {/* badge officiel Google, non modifié */}
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src="/google-wallet/ajouter-google-wallet-fr.svg" alt="Ajouter au Google Wallet" height={48} style={{ height: 48, width: "auto" }} />
+                        </a>
+                        <span>Sa version Google Wallet est livrée avec votre carte. Elle suit vos modifications.</span>
                       </div>
                     )}
                     {c.mode === "carte" && !carteVierge(profil) && (

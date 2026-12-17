@@ -112,3 +112,24 @@ export async function resynchroniserWallet() {
   for (const l of aFaire) await synchroniserWallet(l.id);
   return aFaire.length;
 }
+
+/**
+ * Bloc « Ajouter à Google Wallet » de l'email de confirmation de paiement : la carte numérique et sa version Wallet
+ * sont livrées avec la carte physique. Carte déjà remplie : badge officiel ; carte à remplir : renvoi vers l'espace client.
+ */
+export async function blocWalletEmail(bookingId: string): Promise<string> {
+  if (!walletConfigure()) return "";
+  const liens = await db.shortLink.findMany({ where: { bookingId, mode: "carte" }, orderBy: { createdAt: "asc" } });
+  if (!liens.length) return "";
+  const badge = appUrl("/google-wallet/ajouter-google-wallet-fr.png");
+  const lignes = liens.map((l) => {
+    const p = profilSchema.safeParse(l.profil);
+    if (walletEligible(l, p.success ? p.data : null)) {
+      return `<p style="margin:14px 0 4px;">Votre carte numérique <a href="${appUrl(`/r/${l.code}`)}">shw3d.pro/r/${l.code}</a> est livrée avec votre carte, ainsi que sa version Google Wallet :</p>
+        <p style="margin:6px 0;"><a href="${appUrl(`/r/${l.code}/wallet`)}"><img src="${badge}" alt="Ajouter au Google Wallet" height="48" style="height:48px;width:auto;border:0;"></a></p>`;
+    }
+    return `<p style="margin:14px 0 4px;">Votre carte numérique <a href="${appUrl(`/r/${l.code}`)}">shw3d.pro/r/${l.code}</a> est livrée avec votre carte.
+      Remplissez-la dans <a href="${appUrl("/portal")}">votre espace client</a>, puis ajoutez-la à Google Wallet depuis la carte.</p>`;
+  });
+  return `<div style="margin-top:20px;padding:12px;background:#f4f3f0;border-radius:6px;">${lignes.join("")}</div>`;
+}

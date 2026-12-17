@@ -77,3 +77,12 @@ describe("Google Wallet : signature RS256", () => {
     expect(payload.typ).toBe("savetowallet");
   });
 });
+
+import { paymentConfirmationEmail } from "@/lib/emails";
+describe("email de paiement", () => {
+  it("contient le bloc Google Wallet quand il est fourni, rien sinon", () => {
+    const info = { businessName: "SHW3D", customerName: "Léa", serviceName: "Carte NFC Pro", startsAt: new Date().toISOString(), timezone: "Europe/Paris", totalCents: 2500, depositCents: 2500 };
+    expect(paymentConfirmationEmail(info, null, '<div id="wallet">x</div>').html).toContain('id="wallet"');
+    expect(paymentConfirmationEmail(info, null).html).not.toContain("Google Wallet");
+  });
+});

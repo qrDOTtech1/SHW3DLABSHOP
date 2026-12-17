@@ -1,4 +1,5 @@
 import "server-only";
+import { blocWalletEmail } from "@/lib/google-wallet";
 import Stripe from "stripe";
 import { assurerCode } from "@/lib/parrainage";
 import { appUrl } from "@/lib/stripe";
@@ -64,7 +65,7 @@ export async function traiterEvenementPaiement(event: Stripe.Event): Promise<voi
           depositCents: booking.depositAmountCents,
           cancelUrl: appUrl(`/cancel/${booking.publicCancelToken}`),
         };
-        await sendEmail({ type: "payment_confirmation", to: booking.customer.email, ...paymentConfirmationEmail(info, codeParrain), businessId, bookingId });
+        await sendEmail({ type: "payment_confirmation", to: booking.customer.email, ...paymentConfirmationEmail(info, codeParrain, await blocWalletEmail(bookingId).catch(() => "")), businessId, bookingId });
       }
       break;
     }
