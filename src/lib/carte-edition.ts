@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { profilSchema, type Profil } from "@/lib/contact";
+import { synchroniserWallet } from "@/lib/google-wallet";
 
 /** Infos d'entreprise partagées par une équipe (le nom, le métier, le téléphone et la photo restent propres à chaque carte). */
 export const CHAMPS_COMMUNS = ["entreprise", "site", "adresse", "avis", "rdv", "instagram", "facebook", "linkedin", "tiktok",
@@ -16,6 +17,7 @@ export async function enregistrerCarte(l: { id: string; profil: unknown }, fd: F
     const url = String(fd.get("url") ?? "").trim();
     if (!/^https?:\/\/\S{3,}$/.test(url) || url.length > 300) return { error: "Lien invalide (https://…)." };
     await db.shortLink.update({ where: { id: l.id }, data: { mode, url } });
+    await synchroniserWallet(l.id);                       // passée en simple lien : la carte Wallet devient inactive
     return { success: "ok" };
   }
   let brut: unknown;
@@ -26,6 +28,7 @@ export async function enregistrerCarte(l: { id: string; profil: unknown }, fd: F
   const ids = [p.data.logoId, p.data.photoId, p.data.couvertureId, ...p.data.galerieIds].filter(Boolean) as string[];
   if (ids.length && (await db.upload.count({ where: { id: { in: ids } } })) !== new Set(ids).size) return { error: "Image introuvable : envoyez-la à nouveau." };
   await db.shortLink.update({ where: { id: l.id }, data: { mode, profil: p.data } });
+  await synchroniserWallet(l.id);                         // la carte dans Google Wallet suit les modifications
   return { success: "ok" };
 }
 
@@ -40,6 +43,7 @@ export async function recopierInfosCommunes(sourceId: string, s: { customerId: s
   for (const a of autres) {
     const pa = profilSchema.safeParse(a.profil);
     await db.shortLink.update({ where: { id: a.id }, data: { profil: profilSchema.parse({ ...(pa.success ? pa.data : {}), ...communs }) } });
+    await synchroniserWallet(a.id);
   }
   return autres.length;
 }

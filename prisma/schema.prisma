@@ -687,6 +687,9 @@ model ShortLink {
   archive             Boolean   @default(false)
   /// carte offerte : date limite de réclamation prolongée par l'atelier (null = 1 an après la création)
   offreJusquau        DateTime? @map("offre_jusquau")
+  /// Google Wallet : identifiant de l'objet créé chez Google (null = jamais ajouté) et date de la dernière synchro
+  walletObjetId       String?   @map("wallet_objet_id")
+  walletSyncLe        DateTime? @map("wallet_sync_le")
   scans     ShortLinkScan[]
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

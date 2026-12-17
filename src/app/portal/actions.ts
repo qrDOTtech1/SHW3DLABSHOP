@@ -102,6 +102,8 @@ export async function suspendreCarte(fd: FormData) {
   const c = await carteDuClient(String(fd.get("id")), session);
   if (!c) return;
   await db.shortLink.update({ where: { id: c.l.id }, data: { suspendu: fd.get("suspendre") === "1" } });
+  const { synchroniserWallet } = await import("@/lib/google-wallet");
+  await synchroniserWallet(c.l.id);                       // carte perdue : désactivée aussi dans Google Wallet
   revalidatePath("/portal");
 }
 

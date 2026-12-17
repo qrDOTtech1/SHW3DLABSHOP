@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { synchroniserWallet } from "@/lib/google-wallet";
 import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
 import { requireBusiness } from "@/lib/auth";
@@ -22,6 +23,7 @@ const SANS_FIN = new Date("2100-01-01T00:00:00Z");
 function rafraichir(id?: string) {
   revalidatePath("/dashboard/cartes");
   if (id) revalidatePath(`/dashboard/cartes/${id}`);
+  if (id) void synchroniserWallet(id);          // Google Wallet suit (suspension, archivage, modification) ; sans effet si jamais ajoutée
 }
 
 async function carte(fd: FormData) {

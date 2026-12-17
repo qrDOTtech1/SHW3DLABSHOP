@@ -15,13 +15,15 @@ type Bouton = { icone: typeof Phone; nom: string; href: string; a: Action };
 
 /** Carte de contact numérique (page /r/<code>, démo et aperçu du configurateur). */
 export function CarteContact({ p, vcfHref, logoSrc, photoSrc, couvertureSrc, galerieSrcs = [], apercu = false,
-  code, langue = "fr", active = false, qrSvg, pageUrl, maintenant }: {
+  code, langue = "fr", active = false, qrSvg, pageUrl, maintenant, walletHref }: {
   p: Profil; vcfHref: string; logoSrc?: string | null; photoSrc?: string | null; couvertureSrc?: string | null; galerieSrcs?: string[];
   apercu?: boolean;
   /** code du lien court : active le suivi des clics (page réelle seulement) */
   code?: string; langue?: Langue;
   /** carte active (mois offerts ou abonnement) : formulaire « Me recontacter » */
   active?: boolean; qrSvg?: string; pageUrl?: string; maintenant?: Date;
+  /** lien du bouton officiel « Ajouter à Google Wallet » (absent = bouton masqué) */
+  walletHref?: string | null;
 }) {
   const t = TEXTES[langue];
   const th = THEMES[p.theme] ?? THEMES.clair;
@@ -105,6 +107,13 @@ export function CarteContact({ p, vcfHref, logoSrc, photoSrc, couvertureSrc, gal
             style={{ background: couleur }}>
             <UserPlus className="h-4 w-4" /> {t.ajouter}
           </a>
+          {walletHref && !apercu && (
+            <a href={walletHref} rel="nofollow" className="mx-auto mt-3 block w-fit" aria-label={langue === "en" ? "Add to Google Wallet" : "Ajouter à Google Wallet"}>
+              {/* badge officiel Google, non modifié (charte : hauteur 48 px minimum) */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/google-wallet/ajouter-google-wallet-${langue === "en" ? "en" : "fr"}.svg`} alt={langue === "en" ? "Add to Google Wallet" : "Ajouter à Google Wallet"} height={48} style={{ height: 48, width: "auto" }} />
+            </a>
+          )}
           <CarteOutils apercu={apercu} code={code} langue={langue} couleur={couleur} theme={p.theme} qrSvg={qrSvg}
             pageUrl={pageUrl} titre={p.nom || p.entreprise} recontact={active && p.recontact} />
         </div>

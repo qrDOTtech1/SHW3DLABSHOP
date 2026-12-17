@@ -5,6 +5,7 @@ import { reviewRequestEmail, rebookingEmail, relancePanierEmail } from "@/lib/em
 import { appUrl, stripe, optionsCompte } from "@/lib/stripe";
 import { relanceEligible, RELANCE_MAX_MS, RELANCE_MIN_MS } from "@/lib/relance-panier";
 import { rappelsFinEssai } from "@/lib/abonnement-stripe";
+import { resynchroniserWallet } from "@/lib/google-wallet";
 import { envoyerSuivis, validerParrainages } from "@/lib/parrainage";
 import { collecteCron, emailDuSite } from "@/lib/collecte-serveur";
 import { campagneAuto } from "@/lib/campagne";
@@ -141,6 +142,8 @@ export async function GET(request: Request) {
   }
 
   // ── Cartes de contact : rappel 7 jours avant la fin des mois offerts
+  // ── Google Wallet : rattrape les cartes modifiées par un traitement groupé (désactivation, archivage…)
+  const walletSynchro = await resynchroniserWallet().catch((e) => { console.error("[cron] wallet", e); return 0; });
   const rappelsCartes = await rappelsFinEssai(now).catch((e) => { console.error("[cron] cartes", e); return 0; });
 
   const parrainages = await validerParrainages(now).catch((e) => { console.error("[cron] parrainages", e); return null; });
@@ -168,6 +171,6 @@ export async function GET(request: Request) {
   const postsGoogle = await publierPostsDus(now).catch((e) => { console.error("[cron] posts google", e); return null; });
 
   return NextResponse.json({
-    ok: true, relancesPanier, postsGoogle, expired: stale.length, reviews, rebookings, rappelsCartes, parrainages, suivis, collecte, emailsRecuperes, localises, emailsTrouves, campagne,
+    ok: true, relancesPanier, postsGoogle, expired: stale.length, reviews, rebookings, rappelsCartes, walletSynchro, parrainages, suivis, collecte, emailsRecuperes, localises, emailsTrouves, campagne,
   });
 }
