@@ -5,6 +5,8 @@ export type Fiche = { nom: string; metier: string; ville: string; telephone?: st
 
 const e = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const joli = (s: string) => (s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()).replace(/([- ])(Sur|Sous|De|Du|Des|La|Le|Les|Et|En)(?=[- ])/g, (_, a, b) => a + b.toLowerCase()) : s);
+/** « à Vannes », « au Mans », « aux Sables-d'Olonne ». */
+const aVille = (v: string) => (/^Le /i.test(v) ? `au ${v.slice(3)}` : /^Les /i.test(v) ? `aux ${v.slice(4)}` : `à ${v}`);
 export const tel = (t?: string | null) => {
   const n = (t ?? "").replace(/[^\d+]/g, "").replace(/^(\+33|0033)/, "0");
   return /^0[1-9]\d{8}$/.test(n) ? n : null;
@@ -37,7 +39,7 @@ svg{width:100%;height:auto;fill:none;stroke:var(--i);stroke-width:5;stroke-linec
 </style></head><body>
 <div class="avis"><div class="w"><span>Proposition réalisée par SHW3D pour ${nom}. Ce n'est pas son site officiel.</span><a href="#proposition">Ce site vous plaît ?</a></div></div>
 <header class="w haut"><div class="m">${nom}</div><nav aria-label="Principale"><a href="#services">Services</a><a href="#deroule">Déroulé</a><a href="#contact">Contact</a></nav></header>
-<main><section class="w hero"><div><h1>${c.titre}</h1><p>${c.accroche} à ${ville} et dans les communes voisines.</p>${appel}</div><svg viewBox="0 0 400 400" aria-hidden="true">${c.dessin}</svg></section>
+<main><section class="w hero"><div><h1>${c.titre}</h1><p>${c.accroche} ${aVille(ville)} et dans les communes voisines.</p>${appel}</div><svg viewBox="0 0 400 400" aria-hidden="true">${c.dessin}</svg></section>
 <section class="s" id="services"><div class="w"><h2>${c.nom}</h2><div class="l">${c.services.map(([t, d]) => `<div><h3>${t}</h3><p>${d}</p></div>`).join("")}</div></div></section>
 <section class="e w" id="deroule"><h2>Comment ça se passe</h2><ol>${c.etapes.map(([t, d]) => `<li><h3>${t}</h3><p>${d}</p></li>`).join("")}</ol>
 <div class="p"><div>Ici, la photo de votre plus beau chantier</div><div>Votre équipe</div><div>Un avis de client, avec son accord</div></div></section>

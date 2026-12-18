@@ -9,6 +9,7 @@ import { resynchroniserWallet } from "@/lib/google-wallet";
 import { envoyerSuivis, validerParrainages } from "@/lib/parrainage";
 import { collecteCron, emailDuSite } from "@/lib/collecte-serveur";
 import { campagneAuto } from "@/lib/campagne";
+import { demosCron } from "@/lib/demo-site/serveur";
 import { geocoderProspects } from "@/lib/postal-serveur";
 import { recupererEnAttente } from "@/lib/courriels-serveur";
 import { publierPostsDus } from "@/lib/posts-google-serveur";
@@ -162,6 +163,8 @@ export async function GET(request: Request) {
     await db.prospectAction.create({ data: { prospectId: p.id, type: "recherche_email", resume: r ? `Email trouvé sur ${r.page}` : "Aucun email trouvé sur le site" } });
   }
   const campagne = await campagneAuto(now).catch((e) => { console.error("[cron] campagne", e); return null; });
+  // Sites de démonstration : envois et recherche coupés par défaut (voir /dashboard/demos)
+  const demos = await demosCron(now).catch((e) => { console.error("[cron] démos", e); return null; });
   const collecte = await collecteCron(now).catch((e) => { console.error("[cron] collecte", e); return null; });
 
   // ── Emails reçus dont le contenu n'a pas pu être récupéré (50 max par passage)
@@ -171,6 +174,6 @@ export async function GET(request: Request) {
   const postsGoogle = await publierPostsDus(now).catch((e) => { console.error("[cron] posts google", e); return null; });
 
   return NextResponse.json({
-    ok: true, relancesPanier, postsGoogle, expired: stale.length, reviews, rebookings, rappelsCartes, walletSynchro, parrainages, suivis, collecte, emailsRecuperes, localises, emailsTrouves, campagne,
+    ok: true, relancesPanier, postsGoogle, expired: stale.length, reviews, rebookings, rappelsCartes, walletSynchro, parrainages, suivis, collecte, emailsRecuperes, localises, emailsTrouves, campagne, demos,
   });
 }

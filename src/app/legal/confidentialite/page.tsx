@@ -53,8 +53,12 @@ export default function Confidentialite() {
       <h2>8. Prospection commerciale auprès des professionnels</h2>
       <p>
         Nous pouvons contacter des professionnels (artisans, commerçants, professions libérales) pour leur présenter nos
-        cartes de visite NFC, à partir des coordonnées professionnelles publiées dans des annuaires publics
-        (OpenStreetMap, site de l&apos;entreprise, fiche Google de l&apos;établissement). Base légale : notre intérêt
+        cartes de visite NFC et nos services de création de sites, à partir des informations professionnelles publiques
+        (base SIRENE de l&apos;Insee, OpenStreetMap, site de l&apos;entreprise, fiche Google de l&apos;établissement).
+        Nous pouvons aussi préparer, de notre propre initiative, une page de démonstration privée au nom de
+        l&apos;entreprise, absente des moteurs de recherche et sans son logo ni ses photos. Elle est supprimée au bout
+        de 30 jours, ou tout de suite depuis la page elle-même. En cas de refus, nous gardons seulement le numéro SIREN
+        et l&apos;adresse email, pour ne plus écrire à cette entreprise. Base légale : notre intérêt
         légitime à faire connaître une offre en rapport avec leur activité. Données utilisées : nom de l&apos;entreprise,
         métier, ville, coordonnées professionnelles, et l&apos;historique de nos échanges. Elles sont conservées au plus
         3 ans après le dernier contact, puis supprimées. Chaque message indique comment ne plus être contacté : il suffit

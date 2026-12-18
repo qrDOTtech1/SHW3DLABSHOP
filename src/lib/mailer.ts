@@ -17,7 +17,9 @@ export type EmailType =
   | "carte_fin_essai"
   | "carte_config_demande"
   | "post_google"
-  | "relance_panier";
+  | "relance_panier"
+  | "demo_interesse"
+  | "demo_alerte";
 
 type SendArgs = {
   type: EmailType;

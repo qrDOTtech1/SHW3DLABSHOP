@@ -13,6 +13,7 @@ const items = [
   ["/dashboard/invoices", "Factures"],
   ["/dashboard/customers", "Clients"],
   ["/dashboard/prospection", "Prospection"],
+  ["/dashboard/demos", "Sites démo"],
   ["/dashboard/postal", "Postal"],
   ["/dashboard/emails", "Emails"],
   ["/dashboard/posts", "Posts Google"],

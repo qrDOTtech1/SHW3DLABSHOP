@@ -66,12 +66,16 @@ export async function envoyesAujourdhui(businessId: string) {
 }
 
 /** Prospects eligibles : statut « a contacter », un email, jamais demarches par campagne. */
-export function eligibles(businessId: string, f: { metier?: string; ville?: string }, n: number) {
-  return db.prospect.findMany({
+export async function eligibles(businessId: string, f: { metier?: string; ville?: string }, n: number) {
+  // Refus reçus sur les sites de démonstration : même opposition ici, y compris pour un prospect ajouté après le refus
+  const refus = await db.demoSite.findMany({ where: { businessId, statut: "retire" }, select: { email: true, siren: true } });
+  const emails = new Set(refus.map((r) => r.email.toLowerCase())), sirens = new Set(refus.map((r) => r.siren));
+  const candidats = await db.prospect.findMany({
     where: { businessId, statut: "a_contacter", archive: false, email: { contains: "@" }, envois: 0,
       ...(f.metier ? { metier: f.metier } : {}), ...(f.ville ? { ville: f.ville } : {}) },
-    orderBy: { createdAt: "asc" }, take: n,
+    orderBy: { createdAt: "asc" }, take: n + refus.length,
   });
+  return candidats.filter((p) => !emails.has(p.email.trim().toLowerCase()) && !sirens.has((p.siret ?? "").slice(0, 9))).slice(0, n);
 }
 
 /** Envoie la campagne (dans la limite du jour) ; chaque envoi est note dans l'historique du prospect. */

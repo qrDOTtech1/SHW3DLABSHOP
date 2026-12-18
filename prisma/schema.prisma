@@ -68,6 +68,8 @@ enum EmailType {
   carte_config_demande
   post_google
   relance_panier
+  demo_interesse
+  demo_alerte
 }
 
 enum PhotoKind {
@@ -165,6 +167,9 @@ model Business {
   modelesEmail ModeleEmail[]
   courriels  Courriel[]
   postsGoogle PostGoogle[]
+  demosSites DemoSite[]
+  demosExamens DemoExamen[]
+  demosReglages DemoReglages?
 }
 
 model BusinessPhoto {
@@ -1000,4 +1005,90 @@ model PostGoogle {
   @@index([statut, publierLe])
   @@index([businessId])
   @@map("posts_google")
+}
+
+/// Site de démonstration proposé à une entreprise (données professionnelles publiques, ni logo ni photo).
+model DemoSite {
+  id           String    @id @default(uuid())
+  jeton        String    @unique                      // aléatoire (192 bits) : seule clé d'accès à la page privée
+  businessId   String    @map("business_id")
+  business     Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  siren        String
+  nom          String    @default("")
+  metier       String    @default("")
+  ville        String    @default("")
+  codePostal   String    @default("") @map("code_postal")
+  telephone    String    @default("")
+  email        String                                 // conservé après un refus : sert à ne plus jamais écrire
+  emailPage    String    @default("") @map("email_page")  // page où l'adresse est publiée
+  siteActuel   String    @default("") @map("site_actuel")
+  defauts      String[]  @default([])
+  preuve       String    @default("")                  // siren | ville
+  statut       String    @default("trouve")            // trouve | pret | envoye | vu | interesse | retire | expire | ecarte
+  motif        String    @default("")                  // raison d'une mise à l'écart
+  message      String    @default("")                  // message facultatif laissé avec « Ça m'intéresse »
+  rappel       String    @default("")                  // numéro de rappel facultatif
+  valideLe     DateTime? @map("valide_le")
+  valideManuel Boolean   @default(false) @map("valide_manuel")
+  creeLe       DateTime  @default(now()) @map("cree_le")
+  envoyeLe     DateTime? @map("envoye_le")
+  relanceLe    DateTime? @map("relance_le")
+  vuLe         DateTime? @map("vu_le")
+  reponseLe    DateTime? @map("reponse_le")
+  expireLe     DateTime  @map("expire_le")             // +30 jours, recalculé à l'envoi
+  envois       DemoEnvoi[]
+
+  @@unique([businessId, siren])
+  @@index([businessId, statut])
+  @@index([businessId, email])
+  @@map("demo_sites")
+}
+
+/// Un email parti (proposition ou relance) et son sort : mesure des incidents sur les 100 derniers.
+model DemoEnvoi {
+  id         String   @id @default(uuid())
+  businessId String   @map("business_id")
+  demoId     String   @map("demo_id")
+  demo       DemoSite @relation(fields: [demoId], references: [id], onDelete: Cascade)
+  type       String                                   // premier | relance
+  resultat   String   @default("ok")                  // ok | refus | rebond | retrait
+  creeLe     DateTime @default(now()) @map("cree_le")
+
+  @@index([businessId, creeLe])
+  @@index([demoId])
+  @@map("demo_envois")
+}
+
+/// Entreprise déjà examinée : reprise sans refaire, et repérage des domaines partagés. Aucun nom ni contact.
+model DemoExamen {
+  id         String   @id @default(uuid())
+  businessId String   @map("business_id")
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  siren      String
+  domaine    String?
+  resultat   String
+  creeLe     DateTime @default(now()) @map("cree_le")
+
+  @@unique([businessId, siren])
+  @@index([businessId, domaine])
+  @@map("demo_examens")
+}
+
+/// Avancement de la recherche, interrupteur, et arrêt automatique des envois.
+model DemoReglages {
+  businessId     String    @id @map("business_id")
+  business       Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  actif          Boolean   @default(false)             // recherche automatique
+  etape          Int       @default(0)                 // ville x code NAF
+  page           Int       @default(1)
+  essais         Int       @default(0)
+  verrou         DateTime?
+  dernierPassage DateTime? @map("dernier_passage")
+  erreur         String?
+  erreurEnvoi    String?   @map("erreur_envoi")
+  arretLe        DateTime? @map("arret_le")            // envois arrêtés automatiquement
+  arretMotif     String?   @map("arret_motif")
+  repriseLe      DateTime? @map("reprise_le")          // les incidents antérieurs ne comptent plus
+
+  @@map("demo_reglages")
 }
