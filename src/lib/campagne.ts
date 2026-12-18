@@ -16,12 +16,13 @@ export function smtpPret() {
   return Boolean((process.env.PROSPECTION_SMTP_URL?.trim() && process.env.PROSPECTION_FROM?.trim()) || process.env.RESEND_API_KEY?.trim());
 }
 
-const EXPEDITEUR = () => process.env.PROSPECTION_FROM?.trim() || "Steven - SHW3D <steven@shw3d.pro>";
+/** Adresse unique de toute la prospection : cartes et sites démo. */
+export const EXPEDITEUR = () => process.env.PROSPECTION_FROM?.trim() || "Steven - SHW3D <steven@shw3d.pro>";
 
 type Message = { to: string; subject: string; text: string; html: string; headers: Record<string, string> };
 
 /** Un envoi : SMTP dédié si réglé, sinon API Resend (même domaine shw3d.pro, déjà vérifié). */
-async function expedier(m: Message) {
+export async function expedier(m: Message) {
   const smtp = process.env.PROSPECTION_SMTP_URL?.trim();
   if (smtp && process.env.PROSPECTION_FROM?.trim()) {
     await nodemailer.createTransport(smtp).sendMail({ from: EXPEDITEUR(), ...m });
@@ -32,7 +33,7 @@ async function expedier(m: Message) {
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({ from: EXPEDITEUR(), to: [m.to], subject: m.subject, text: m.text, html: m.html, headers: m.headers }),
   });
-  if (!r.ok) throw new Error(`Resend ${r.status} : ${(await r.text()).slice(0, 200)}`);
+  if (!r.ok) throw Object.assign(new Error(`Resend ${r.status} : ${(await r.text()).slice(0, 200)}`), { statut: r.status });
 }
 
 /** Modèle d'email selon le métier du prospect (coiffeur, garage, resto, sinon artisan). */

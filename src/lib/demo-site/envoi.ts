@@ -16,25 +16,19 @@ export function aParis(d: Date) {
   return { jour: `${p.year}-${p.month}-${p.day}`, semaine: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday), heure: Number(p.hour) };
 }
 
-// ── Réglages : tout est coupé sans les trois variables
+// ── Réglages : même adresse et même canal que la campagne cartes (décision de Steven, 18/12/2026).
+// Changer de fournisseur = PROSPECTION_SMTP_URL + PROSPECTION_FROM, qui basculent les deux d'un coup.
 type Env = Record<string, string | undefined>;
-const adresse = (s: string) => (/<([^>]+)>/.exec(s)?.[1] ?? s).trim().toLowerCase();
 
 export function configEnvoi(env: Env) {
-  const smtp = env.DEMO_SMTP_URL?.trim() ?? "", from = env.DEMO_FROM?.trim() ?? "", boutique = adresse(env.RESEND_FROM_EMAIL ?? "");
+  const boite = Boolean(env.PROSPECTION_SMTP_URL?.trim() && env.PROSPECTION_FROM?.trim());
   const limite = env.DEMO_LIMITE_JOUR?.trim();
   const manque: string[] = [];
   if (env.DEMO_ENVOI !== "1") manque.push("DEMO_ENVOI=1");
-  if (!smtp) manque.push("DEMO_SMTP_URL");
-  else if (!/^smtps?:\/\/[^\s/]+/i.test(smtp)) manque.push("DEMO_SMTP_URL valide (smtps://utilisateur:motdepasse@serveur:465)");
-  else if (/resend\./i.test(smtp)) manque.push("DEMO_SMTP_URL hors Resend (réservé aux emails de commande)");
-  if (!from) manque.push("DEMO_FROM");
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adresse(from))) manque.push("DEMO_FROM valide (Steven - SHW3D <adresse@domaine>)");
-  else if (boutique && adresse(from) === boutique) manque.push("DEMO_FROM différent de l'expéditeur des commandes");
+  if (!boite && !env.RESEND_API_KEY?.trim()) manque.push("PROSPECTION_SMTP_URL et PROSPECTION_FROM");
   return {
-    pret: manque.length === 0, manque, smtp, from, samedi: env.DEMO_SAMEDI === "1",
+    pret: manque.length === 0, manque, canal: boite ? "boîte mail" : "Resend", samedi: env.DEMO_SAMEDI === "1",
     limite: limite && /^\d+$/.test(limite) ? Number(limite) : 10,
-    memeDomaine: Boolean(from && boutique && adresse(from).split("@")[1] === boutique.split("@")[1]),
   };
 }
 export type ConfigEnvoi = ReturnType<typeof configEnvoi>;
@@ -79,7 +73,9 @@ export function santeEnvois(resultats: string[]) {
 }
 
 /** Erreur SMTP : refus de l'adresse, panne avant tout envoi (à retenter), ou issue inconnue (considérée envoyée, jamais doublée). */
-export function classerErreur(e: { code?: string; responseCode?: number; command?: string; message?: string }): "refus" | "panne" | "incertain" {
+export function classerErreur(e: { statut?: number; code?: string; responseCode?: number; command?: string; message?: string }): "refus" | "panne" | "incertain" {
+  // API Resend : adresse invalide, autre refus certain (rien n'est parti), ou erreur du serveur (issue inconnue)
+  if (e.statut) return e.statut >= 500 ? "incertain" : e.statut === 422 && /`to`/.test(e.message ?? "") ? "refus" : "panne";
   const etape = (e.command ?? "").toUpperCase(), n = e.responseCode ?? 0;
   if (["EAUTH", "EDNS", "ETLS"].includes(e.code ?? "") || /^(AUTH|EHLO|HELO|LHLO|STARTTLS|MAIL)/.test(etape)) return "panne";
   if (/^(RCPT|DATA)/.test(etape)) return n >= 500 ? "refus" : n >= 400 ? "panne" : "incertain";

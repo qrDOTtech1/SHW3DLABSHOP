@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { requireBusiness } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { EXPEDITEUR } from "@/lib/campagne";
 import { Badge, Button, Card, CardContent, Select } from "@/components/ui";
 import { STATUTS_DEMO, VALIDATIONS_MANUELLES, type StatutDemo } from "@/lib/demo-site/envoi";
 import { etapeLisible, etatEnvois, NB_ETAPES } from "@/lib/demo-site/serveur";
@@ -84,7 +85,7 @@ export default async function Demos({ searchParams }: { searchParams: Promise<{ 
           <p className="font-semibold">Envois : {!config.pret ? "coupés" : etat.blocages.length ? "en pause" : "actifs"}</p>
           <p className="text-muted-foreground">{etat.envoyesJour} sur {config.limite} aujourd&apos;hui, du lundi au {config.samedi ? "samedi" : "vendredi"}, 9 h à 18 h. {sante.incidents} échec(s) ou refus sur les {sante.total} derniers envois (arrêt au-delà de 5 %).</p>
           {config.pret && etat.blocages.map((b) => <p key={b} className="text-muted-foreground">{b}</p>)}
-          {config.memeDomaine && <p className="text-amber-700 dark:text-amber-400">DEMO_FROM utilise le même domaine que les emails de commande : une plainte pourrait gêner ces derniers. Un autre domaine est plus sûr.</p>}
+          <p className="text-muted-foreground">Même adresse que la prospection des cartes : {EXPEDITEUR()} (par {config.canal}).</p>
           <p className="text-muted-foreground">{valides < VALIDATIONS_MANUELLES ? `${valides} validation(s) à la main sur ${VALIDATIONS_MANUELLES} : ensuite, elle devient automatique.` : "La validation est automatique."}</p>
           {g.erreurEnvoi && <p className="text-destructive">{g.erreurEnvoi}</p>}
         </CardContent></Card>

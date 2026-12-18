@@ -1,7 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import nodemailer from "nodemailer";
 import { db } from "@/lib/db";
+import { expedier } from "@/lib/campagne";
 import { sendEmail } from "@/lib/mailer";
 import { SITE } from "@/lib/seo";
 import { DELAI_MS, pageSirene } from "@/lib/sirene";
@@ -70,6 +70,13 @@ export async function noterRebond(id: string) {
     db.demoSite.update({ where: { id }, data: { statut: "ecarte", motif: "Adresse en erreur (message rejeté)" } }),
     ...(e ? [db.demoEnvoi.update({ where: { id: e.id }, data: { resultat: "rebond" } })] : []),
   ]);
+}
+
+/** Rejet ou plainte signalés par le fournisseur d'envoi. */
+export async function incidentEnvoi(email: string, plainte: boolean) {
+  const d = await db.demoSite.findFirst({ where: { email: sansCasse(email), statut: { in: ["envoye", "vu"] } }, orderBy: { envoyeLe: "desc" } });
+  if (!d) return;
+  if (plainte) await retirerDemo(d.jeton); else await noterRebond(d.id);
 }
 
 // ── Recherche
@@ -193,7 +200,7 @@ async function arreterSiMauvaiseSante(businessId: string, sante: ReturnType<type
 const aRepondu = async (businessId: string, email: string, depuis: Date) =>
   (await db.courriel.count({ where: { businessId, sens: "recu", recuLe: { gte: depuis }, de: { contains: email, mode: "insensitive" } } })) > 0;
 
-/** Envoi horaire : relances dues, puis nouvelles propositions. Aucun repli : sans transport dédié, rien ne part. */
+/** Envoi horaire : relances dues, puis nouvelles propositions, par le canal commun de la prospection. */
 export async function envoyerDemos(businessId: string, maintenant = new Date()) {
   let e = await etatEnvois(businessId, maintenant);
   if (await arreterSiMauvaiseSante(businessId, e.sante)) return { envoyes: 0, blocages: ["Envois arrêtés automatiquement"] };
@@ -207,11 +214,9 @@ export async function envoyerDemos(businessId: string, maintenant = new Date()) 
   const file = [...relances, ...nouvelles];
   if (!file.length) return { envoyes: 0, blocages: [] };
 
-  const transport = nodemailer.createTransport({ url: e.config.smtp, connectionTimeout: 15_000, greetingTimeout: 15_000, socketTimeout: 30_000 } as nodemailer.TransportOptions);
   const erreurEnvoi = (m: string | null) => db.demoReglages.update({ where: { businessId }, data: { erreurEnvoi: m?.slice(0, 300) ?? null } });
   let envoyes = 0;
-  try {
-    try { await transport.verify(); } catch (x) { await erreurEnvoi(`Boîte d'envoi injoignable : ${(x as Error).message}`); return { envoyes: 0, blocages: ["Boîte d'envoi injoignable"] }; }
+  {
     await erreurEnvoi(null);
     for (const d of file) {
       if (envoyes >= parPassage) break;
@@ -234,10 +239,10 @@ export async function envoyerDemos(businessId: string, maintenant = new Date()) 
       const envoi = await db.demoEnvoi.create({ data: { businessId, demoId: d.id, type: p.type } });
       const m = composerEmail({ ...d, expireLe }, p.type);
       try {
-        await transport.sendMail({ from: e.config.from, to: d.email, subject: m.objet, text: m.texte, html: m.html, headers: m.entetes });
+        await expedier({ to: d.email, subject: m.objet, text: m.texte, html: m.html, headers: m.entetes });
         envoyes++;
       } catch (x) {
-        const err = x as Error & { code?: string; responseCode?: number; command?: string }, classe = classerErreur(err);
+        const err = x as Error & { statut?: number; code?: string; responseCode?: number; command?: string }, classe = classerErreur(err);
         if (classe === "refus") {
           await db.$transaction([
             db.demoEnvoi.update({ where: { id: envoi.id }, data: { resultat: "refus" } }),
@@ -254,7 +259,7 @@ export async function envoyerDemos(businessId: string, maintenant = new Date()) 
       }
       await new Promise((r) => setTimeout(r, 1500));
     }
-  } finally { transport.close(); }
+  }
   return { envoyes, blocages: [] as string[] };
 }
 

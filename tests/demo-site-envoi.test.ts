@@ -10,16 +10,18 @@ vi.mock("@/lib/db", () => ({ db: faux }));
 vi.mock("nodemailer", () => ({ default: { createTransport: faux.creerTransport } }));
 
 const MARDI = new Date("2026-12-15T10:00:00Z"), J = 86_400_000;
-const ENV = { DEMO_ENVOI: "1", DEMO_SMTP_URL: "smtps://u:p@mail.exemple.fr:465", DEMO_FROM: "Steven - SHW3D <steven@exemple.fr>", RESEND_FROM_EMAIL: "SHW3D <commandes@shw3d.pro>" };
+const ENV = { DEMO_ENVOI: "1", PROSPECTION_SMTP_URL: "smtps://u:p@mail.exemple.fr:465", PROSPECTION_FROM: "Steven - SHW3D <steven@shw3d.pro>" };
 
 describe("démos : garde-fous d'envoi", () => {
-  it("coupé par défaut, et sans repli possible", () => {
-    expect(configEnvoi({ RESEND_API_KEY: "x", PROSPECTION_SMTP_URL: "smtp://a", PROSPECTION_FROM: "b@c.fr" }).manque).toEqual(["DEMO_ENVOI=1", "DEMO_SMTP_URL", "DEMO_FROM"]);
-    expect(configEnvoi(ENV).pret).toBe(true);
-    for (const x of [{ DEMO_ENVOI: "0" }, { DEMO_ENVOI: "true" }, { DEMO_SMTP_URL: "" }, { DEMO_FROM: "" }, { DEMO_SMTP_URL: "smtps://resend:cle@smtp.resend.com:465" }, { DEMO_FROM: "Commandes <commandes@shw3d.pro>" }])
-      expect(configEnvoi({ ...ENV, ...x }).pret).toBe(false);
+  it("coupé par défaut ; même canal que la prospection des cartes", () => {
+    expect(configEnvoi({ RESEND_API_KEY: "x" }).manque).toEqual(["DEMO_ENVOI=1"]);
+    expect(configEnvoi({ DEMO_ENVOI: "1" }).pret).toBe(false);
+    expect(configEnvoi({ ...ENV, DEMO_ENVOI: "true" }).pret).toBe(false);
+    expect(configEnvoi(ENV)).toMatchObject({ pret: true, canal: "boîte mail" });
+    expect(configEnvoi({ DEMO_ENVOI: "1", RESEND_API_KEY: "x" })).toMatchObject({ pret: true, canal: "Resend" });
     expect(configEnvoi(ENV).limite).toBe(10); expect(configEnvoi({ ...ENV, DEMO_LIMITE_JOUR: "0" }).limite).toBe(0); expect(configEnvoi({ ...ENV, DEMO_LIMITE_JOUR: "abc" }).limite).toBe(10);
-    expect(configEnvoi({ ...ENV, DEMO_FROM: "steven@shw3d.pro" }).memeDomaine).toBe(true);
+    expect(classerErreur({ statut: 422, message: "Resend 422 : Invalid `to` field" })).toBe("refus");
+    expect(classerErreur({ statut: 429 })).toBe("panne"); expect(classerErreur({ statut: 403 })).toBe("panne"); expect(classerErreur({ statut: 500 })).toBe("incertain");
   });
   it("jours ouvrés, 9 h à 18 h à Paris, limite du jour, arrêt", () => {
     const b = (maintenant: Date, x = {}, env = {}) => blocagesGeneraux({ config: configEnvoi({ ...ENV, ...env }), maintenant, envoyesJour: 0, arrete: false, ...x }).length;
@@ -120,11 +122,11 @@ describe("démos : route et envoi, base simulée", () => {
   });
   it("sans variables : aucun transport créé, aucune démo lue", async () => {
     const { envoyerDemos } = await import("@/lib/demo-site/serveur");
-    for (const k of ["DEMO_ENVOI", "DEMO_SMTP_URL", "DEMO_FROM"]) vi.stubEnv(k, "");
+    for (const k of ["DEMO_ENVOI", "PROSPECTION_SMTP_URL", "PROSPECTION_FROM"]) vi.stubEnv(k, "");
     vi.stubEnv("RESEND_API_KEY", "x"); const reseau = vi.spyOn(globalThis, "fetch");
     faux.demoReglages.upsert.mockResolvedValue({ arretLe: null, repriseLe: null }); faux.demoEnvoi.findMany.mockResolvedValue([]);
     const r = await envoyerDemos("b", MARDI);
-    expect(r.envoyes).toBe(0); expect(r.blocages.length).toBe(3); expect(faux.creerTransport).not.toHaveBeenCalled(); expect(faux.demoSite.findMany).not.toHaveBeenCalled(); expect(reseau).not.toHaveBeenCalled();
+    expect(r.envoyes).toBe(0); expect(r.blocages.length).toBe(1); expect(faux.creerTransport).not.toHaveBeenCalled(); expect(faux.demoSite.findMany).not.toHaveBeenCalled(); expect(reseau).not.toHaveBeenCalled();
     vi.unstubAllEnvs(); reseau.mockRestore();
   });
   it("tout réglé : un envoi réservé avant l'expédition, puis refus d'adresse enregistré", async () => {
