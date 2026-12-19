@@ -39,6 +39,25 @@ describe("banc d'essai", () => {
 
 const METIERS = modelesDe("carte").map(([k]) => k);
 /** Tout ce qu'un client peut choisir, produit par produit, modèle par modèle : relu ensuite par le vrai moteur. */
+describe("QR de secours : promis = présent", () => {
+  it("présentoir : coché au départ, transmis à l'atelier", async () => {
+    const p = produit("presentoir-avis"), c = depart(p);
+    expect(c.qr).toBe(true);
+    expect(await commander(p, { ...c, lien: "https://g.page/r/essai/review" })).toMatchObject({ reglages: { qr: 1 } });
+  });
+  it("jauge et pied à coulisse : jamais de QR, même demandé", async () => {
+    for (const code of ["carte-jauge", "carte-pied"]) {
+      const p = produit(code), c = depart(p);
+      expect(c.qr, code).toBe(false);
+      const r = await commander(p, { ...c, qr: true, lien: "https://example.com/lien", contact: { ...c.contact, mode: "lien" } });
+      expect(r, code).toMatchObject({ reglages: { qr: 0 } }); expect((r as { resume: string }).resume, code).not.toContain("QR code");
+    }
+  });
+  it("toutes les autres cartes : QR au dos au départ", () => {
+    for (const p of GAMME.produits.filter((x) => (x.category === "nfc" || x.category === "pack") && !["jauge", "pied"].includes(x.outil ?? ""))) expect(depart(p).qr, p.code).toBe(true);
+  });
+});
+
 describe("toute la gamme, tous les modèles", () => {
   for (const p of GAMME.produits) it(`${p.code} : logo du client ${p.logoClient ? "transmis à l'atelier" : "ignoré"}`, async () => {
     const d = depart(p), c: NfcConfig = { ...d, lien: "https://example.com/lien", lienVerso: p.biTag ? "https://example.com/avis" : "", contact: { ...d.contact, mode: "lien" }, logoMethode: "transparence", logoInverse: true };

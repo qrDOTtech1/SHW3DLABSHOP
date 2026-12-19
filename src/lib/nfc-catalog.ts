@@ -296,6 +296,10 @@ export const ATELIER_AMS = "hugo";
 export const LIEN_MANQUANT = "Indiquez le lien qui s'ouvre au scan (votre page d'avis Google, votre Instagram, votre prise de rendez-vous…).";
 export const LIEN_SOUVENIR = "Indiquez le lien qui s'ouvre au scan (une chanson, une vidéo, un album photo, un message…).";
 export const QR_TROP_PETIT = "Trop petit pour un QR lisible : la puce NFC suffit. Choisissez la version NFC, ou une carte pour le QR.";
+/** Jauge et pied à coulisse : l'outil occupe le dos, aucun QR lisible n'y tient ; la puce seule ouvre le lien. */
+export function sansQrAuDos(outil: string | null | undefined): boolean {
+  return outil === "jauge" || outil === "pied";
+}
 export function qrPossible(cfg: NfcConfig): boolean {
   if (cfg.objet !== "porte_cle" && cfg.objet !== "support") return true;
   if (!cfg.sansNfc) return true;                // avec la puce, le QR est simplement retiré (toEngineSettings)
@@ -322,7 +326,7 @@ export function summarize(cfg: NfcConfig): string {
     n >= 2 && cfg.ligne2 && `Ligne 2 : ${cfg.ligne2}`, n >= 3 && cfg.ligne3 && `Ligne 3 : ${cfg.ligne3}`,
     cfg.lien && `Lien : ${cfg.lien}`, `Police : ${POLICES[cfg.police].nom}`, `Picto : ${PICTOS[cfg.picto]}`,
     cfg.unicolore ? `Couleur : ${fond.nom}` : `Couleurs : ${fond.nom} / ${accent.nom}`, `Surface : ${SURFACES[cfg.surface].nom}`,
-    !cfg.sansNfc && `Puce : ${PASTILLES[cfg.pastille].nom}`, cfg.qr && "QR code", cfg.logoId && "Logo du client",
+    !cfg.sansNfc && `Puce : ${PASTILLES[cfg.pastille].nom}`, cfg.qr && !sansQrAuDos(cfg.outil) && "QR code", cfg.logoId && "Logo du client",
     cfg.outil !== "aucun" && `Outil : ${cfg.outil}`, cfg.grattoir && "Bord gratte-givre", cfg.braille && `Braille : ${cfg.brailleTexte || cfg.nom}`,
     cfg.lumiere !== "aucune" && `Puce lumineuse (${cfg.lumiere === "fine" ? "lueur à travers le filament" : "ondes ajourées"})`,
     cfg.biTag && `Bi Tag : recto « ${cfg.appelRecto} », verso « ${cfg.appelVerso} » → ${cfg.lienVerso}`,
@@ -343,7 +347,7 @@ export function toEngineSettings(cfg: NfcConfig) {
     logo_picto: cfg.picto === "aucun" || cfg.picto === "monogramme" ? "" : cfg.picto,
     nfc_forme: p.forme, nfc_taille: p.taille, nfc_epaisseur: p.epaisseur, nfc_mode: "noyee",
     // porte-clé / support NFC : pas de QR (souvent trop petit, la puce suffit) ; QR seul : refusé avant par legibilite
-    qr: (cfg.qr || cfg.sansNfc) && (cfg.sansNfc || (cfg.objet !== "porte_cle" && cfg.objet !== "support")) ? 1 : 0, sans_nfc: cfg.sansNfc,
+    qr: (cfg.qr || cfg.sansNfc) && !sansQrAuDos(cfg.outil) && (cfg.sansNfc || (cfg.objet !== "porte_cle" && cfg.objet !== "support")) ? 1 : 0, sans_nfc: cfg.sansNfc,
     couleurs_filament: { fond: col(fond), accent: col(accent) },
     unicolore: cfg.unicolore,
     finition: cfg.surface === "originale" ? "modele" : "grave",

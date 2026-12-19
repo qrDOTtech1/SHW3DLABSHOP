@@ -4,7 +4,7 @@ import { Input, Label, Textarea } from "@/components/ui";
 import { track } from "@/lib/track";
 import {
   FORMATS, FORMES, METHODES_LOGO, MODELES, PASTILLES, PICTOS, POLICES, SUPPLEMENT_CARBONE, SURFACES, VUES, VUE_LABEL, applyModele, couleurs, legibilite,
-  LIEN_MANQUANT, LIEN_SOUVENIR, PLAQUES, SOUVENIRS, cleSouvenir, modelesDe, VARIANTES, applyVariante, libraryPhotos, lignesImprimees, vignetteConfig, profilEffectif, vignetteModele, type NfcConfig, type Vue, SUPPLEMENT_GRATTOIR, SUPPLEMENT_LED } from "@/lib/nfc-catalog";
+  LIEN_MANQUANT, LIEN_SOUVENIR, sansQrAuDos, PLAQUES, SOUVENIRS, cleSouvenir, modelesDe, VARIANTES, applyVariante, libraryPhotos, lignesImprimees, vignetteConfig, profilEffectif, vignetteModele, type NfcConfig, type Vue, SUPPLEMENT_GRATTOIR, SUPPLEMENT_LED } from "@/lib/nfc-catalog";
 import { COULEURS, FINITIONS, pastilleCss, type Finition } from "@/lib/nfc-couleurs";
 import { formatCents } from "@/lib/utils";
 import { CarteContact } from "@/components/carte-contact";
@@ -505,7 +505,7 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
                         {Object.entries(PASTILLES).filter(([k]) => k !== "led").map(([k, p]) => <option key={k} value={k}>{p.nom}</option>)}
                       </select>
                     </label>
-                    {value.objet === "carte" && (
+                    {value.objet === "carte" && !sansQrAuDos(value.outil) && (
                       <label className="flex items-center gap-2">
                         <input type="checkbox" checked={value.qr} onChange={(e) => set("qr", e.target.checked)} /> QR code au dos (pour les téléphones sans NFC)
                       </label>
