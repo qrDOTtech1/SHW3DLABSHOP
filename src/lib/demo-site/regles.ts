@@ -113,6 +113,9 @@ export function anneeCopyright(html: string): number | null {
   return max;
 }
 
+/** Trace d'activité depuis 2022 : date, avis, image ou fichier daté. Le site vit, même si son bas de page n'a pas suivi. */
+export const siteVivant = (html: string) => /(?<!\d)(202[2-9]|20[3-9]\d)(?!\d)/.test(html);
+
 /** Défauts objectifs et vérifiables, jamais un avis sur l'apparence. `sansHttps` n'est vrai que si l'échec https est certain. */
 export function defauts(p: { sansHttps: boolean; accueil: string; autres?: string[] }): string[] {
   const d: string[] = [];
@@ -120,7 +123,10 @@ export function defauts(p: { sansHttps: boolean; accueil: string; autres?: strin
   if (!/<meta\b[^>]*name\s*=\s*["']?viewport/i.test(p.accueil)) d.push("Pas d'affichage mobile");
   // une seule page à jour suffit à lever le doute
   const annees = [p.accueil, ...(p.autres ?? [])].map(anneeCopyright).filter((a): a is number => a !== null);
-  if (annees.length && !anneeParScript(p.accueil) && Math.max(...annees) <= 2021) d.push(`Copyright ${Math.max(...annees)}`);
+  const annee = annees.length ? Math.max(...annees) : null;
+  // Une vieille année en bas de page ne suffit pas si le site est adapté au mobile et montre une activité récente
+  const vivant = [p.accueil, ...(p.autres ?? [])].some(siteVivant);
+  if (annee !== null && !anneeParScript(p.accueil) && annee <= (d.length ? 2021 : 2019) && (d.length || !vivant)) d.push(`Copyright ${annee}`);
   return d;
 }
 

@@ -50,6 +50,9 @@ describe("démos : défauts objectifs", () => {
     expect(defauts({ sansHttps: false, accueil: PAGE("© 2026") })).toEqual([]); expect(defauts({ sansHttps: false, accueil: PAGE("© 2022") })).toEqual([]);
     expect(defauts({ sansHttps: true, accueil: PAGE("© 2021", "") })).toEqual(["Pas de https", "Pas d'affichage mobile", "Copyright 2021"]);
     expect(defauts({ sansHttps: false, accueil: PAGE("© 2018"), autres: [PAGE("© 2025")] })).toEqual([]);
+    // site moderne et entretenu, seul le bas de page est vieux : pas une cible
+    expect(defauts({ sansHttps: false, accueil: PAGE("Avis publié le 8 avril 2025 © 2020") })).toEqual([]); expect(defauts({ sansHttps: false, accueil: PAGE('<img src="/uploads/2024/03/a.jpg"> © 2015') })).toEqual([]);
+    expect(defauts({ sansHttps: false, accueil: PAGE("© 2020") })).toEqual([]); expect(defauts({ sansHttps: false, accueil: PAGE("© 2015") })).toEqual(["Copyright 2015"]);
   });
   it("pages d'attente, réseau annoncé, refus de démarchage", () => {
     expect(pageVide("court")).toBe(true); expect(pageVide("Ce domaine est à vendre " + "x".repeat(500))).toBe(true); expect(pageVide("Plomberie ".repeat(60))).toBe(false);
