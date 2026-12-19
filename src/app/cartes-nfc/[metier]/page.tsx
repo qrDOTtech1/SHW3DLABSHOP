@@ -8,7 +8,7 @@ import { METIERS_PRESENTOIR, URL_PRESENTOIR, photoPresentoir } from "@/lib/prese
 import { jsonLd, PRIX_APPEL, prixMini, SITE } from "@/lib/seo";
 import { formatEuros } from "@/lib/utils";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";   // la compilation n'a pas la base : figée, la page perdait prix et produits à chaque mise en ligne
 export function generateStaticParams() { return METIERS.map((m) => ({ metier: m.slug })); }
 
 export async function generateMetadata({ params }: { params: Promise<{ metier: string }> }): Promise<Metadata> {

@@ -7,7 +7,7 @@ import { productImage } from "@/lib/nfc-catalog";
 import { formatEuros } from "@/lib/utils";
 import { SHOP_SLUG } from "@/lib/seo";
 
-export const revalidate = 600;
+export const dynamic = "force-dynamic";   // la compilation n'a pas la base : figée, la page perdait prix et produits à chaque mise en ligne
 export const metadata: Metadata = {
   title: "Bi Tag : la carte NFC à deux faces, contact et avis Google",
   description: "Une puce de chaque côté : recto, votre client enregistre votre contact ; verso, il laisse un avis Google. Carte ou porte-clé Bi Tag, fabriqués en France.",

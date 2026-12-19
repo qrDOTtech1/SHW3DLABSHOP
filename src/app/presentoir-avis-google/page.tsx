@@ -7,7 +7,7 @@ import { jsonLd, SITE } from "@/lib/seo";
 import { formatEuros } from "@/lib/utils";
 import { FAQ_PRESENTOIR, METIERS_PRESENTOIR, URL_PRESENTOIR, lienConfigurateur, photoPresentoir, produitPresentoir } from "@/lib/presentoir";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";   // la compilation n'a pas la base : figée, la page perdait prix et produits à chaque mise en ligne
 
 const TITRE = "Plaque avis Google NFC personnalisée, sans abonnement";
 const DESCRIPTION = "Présentoir avis Google NFC et QR code, personnalisé à votre nom et à votre logo, fabriqué en France en impression 3D. Sans abonnement : vos clients approchent leur téléphone, touchent la notification et arrivent sur votre page d'avis.";
