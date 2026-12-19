@@ -1,3 +1,4 @@
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
 vi.mock("server-only", () => ({}));
@@ -15,4 +16,11 @@ describe("logo SVG converti en PNG pour l'atelier", () => {
   it("fichier cassé, vide ou déguisé : refusé", async () => {
     for (const t of ["<svg", "pas une image", '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>']) expect(await svgVersPng(Buffer.from(t)), t).toBeNull();
   });
+  it("un SVG piégé ne lit aucun fichier du serveur et ne l'épuise pas", async () => {
+    const base = "<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='200' height='200'>";
+    const secret = path.resolve("public/brand/apple-touch-icon.png").replace(/\\/g, "/");
+    for (const h of [`file:///${secret}`, secret, "http://127.0.0.1:9/x.png"]) expect(await svgVersPng(Buffer.from(`${base}<image xlink:href='${h}' width='200' height='200'/></svg>`)), h).toBeNull();
+    const dtd = `<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY a "aaaaaaaaaa">${"bcdefghi".split("").map((c, i) => `<!ENTITY ${c} "${`&${"abcdefgh"[i]};`.repeat(10)}">`).join("")}]>${base}<text y="50">&i;</text></svg>`, t0 = Date.now();
+    await svgVersPng(Buffer.from(dtd)); expect(Date.now() - t0).toBeLessThan(9000);
+  }, 20_000);
 });
