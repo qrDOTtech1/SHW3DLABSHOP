@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import type { Prisma } from "@prisma/client";
+import type { BookingStatus, Prisma } from "@prisma/client";
+import type Stripe from "stripe";
 import { db } from "@/lib/db";
 import { lignesImprimees, MODELES, nomExemple, type NfcConfig } from "@/lib/nfc-catalog";
 import { appUrl, compteConnecte, creerPaiement, optionsCompte, stripe } from "@/lib/stripe";
@@ -24,6 +25,10 @@ type Boutique = { id: string; name: string; stripeConnected?: boolean | null; st
 
 export const commandeDeLEssai = (businessId: string, cle: string) => db.booking.findFirst({
   where: { businessId, status: { not: "cancelled" }, configJson: { path: ["_essai", "cle"], equals: cle } }, orderBy: { createdAt: "desc" }, include: AVEC });
+/** Séances de ce verrou : la clé d'essai, sinon la commande elle-même. La même partout (payer, reprendre, annuler). */
+export const cleVerrou = (b: { id: string; configJson: unknown }) => essaiDe(b.configJson)?.cle ?? b.id;
+/** Verrou d'une personne : son avoir et ses codes se comptent une commande à la fois. */
+export const cleClient = (email: string) => `client:${email.toLowerCase()}`;
 export const commandeEntiere = (id: string, businessId: string) => db.booking.findFirst({ where: { id, businessId }, include: AVEC });
 
 /** Plus rien à payer en ligne ni à remplacer : payée, ou prise en main par l'atelier. */
@@ -39,19 +44,24 @@ export class DejaPayee extends Error { constructor(public id: string) { super("c
 
 const files = new Map<string, Promise<unknown>>(), PLACES = 2, attente: (() => void)[] = [];
 let prises = 0;
-/** Verrou Postgres (vaut aussi entre deux serveurs pendant un déploiement). Il garde une connexion ouverte le temps de parler à Stripe :
- *  deux au plus par serveur, sinon les verrous prendraient toutes les connexions et le travail qu'ils protègent n'en aurait plus. */
-export async function avecVerrou<T>(cle: string, travail: () => Promise<T>): Promise<T> {
-  const avant = files.get(cle) ?? Promise.resolve(), tour = avant.catch(() => null).then(() => verrouiller(cle, travail));
-  files.set(cle, tour);
-  try { return await tour; } finally { if (files.get(cle) === tour) files.delete(cle); }
+/** Dans ce serveur, chacun son tour pour ces clés. Toutes les files sont prises d'un coup : pas d'attente croisée, et aucune connexion à la base. */
+export async function chacunSonTour<T>(cles: string[], travail: () => Promise<T>): Promise<T> {
+  const avant = cles.map((c) => files.get(c)), tour = Promise.allSettled(avant).then(travail);
+  cles.forEach((c) => files.set(c, tour));
+  try { return await tour; } finally { for (const c of cles) if (files.get(c) === tour) files.delete(c); }
 }
-async function verrouiller<T>(cle: string, travail: () => Promise<T>): Promise<T> {
+/** Verrou Postgres (vaut aussi entre deux serveurs pendant un déploiement), pour une ou plusieurs clés. Jamais l'un dans l'autre. Il garde une connexion ouverte le temps de parler à Stripe :
+ *  deux au plus par serveur, sinon les verrous prendraient toutes les connexions et le travail qu'ils protègent n'en aurait plus. */
+export function avecVerrou<T>(cle: string | string[], travail: () => Promise<T>): Promise<T> {
+  const cles = [...new Set([cle].flat())].sort();                            // toujours dans le même ordre : deux serveurs ne s'attendent jamais l'un l'autre
+  return chacunSonTour(cles, () => verrouiller(cles, travail));
+}
+async function verrouiller<T>(cles: string[], travail: () => Promise<T>): Promise<T> {
   if (prises >= PLACES) await new Promise<void>((ok) => attente.push(ok)); else prises++;
   let fait: { r: T } | null = null;
   try {
     return await db.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"essai:" + cle}, 0))`;
+      for (const cle of cles) await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"essai:" + cle}, 0))`;
       fait = { r: await travail() };
       return fait.r;
     }, { maxWait: 15_000, timeout: 120_000 });
@@ -65,14 +75,14 @@ async function verrouiller<T>(cle: string, travail: () => Promise<T>): Promise<T
 
 /** Aucune attente sans fin : le verrou est tenu pendant ces appels. */
 export const PATIENCE = { timeout: 10_000, maxNetworkRetries: 1 };
-export type EtatSeance = { etat: "ouverte"; url: string } | { etat: "payee" } | { etat: "fermee" };
+export type EtatSeance = { etat: "ouverte"; url: string } | { etat: "payee"; seance: Stripe.Checkout.Session } | { etat: "fermee" };
 type ErreurStripe = { type?: string; code?: string };
 
 /** Ce que Stripe dit de cette page de paiement. Le webhook peut être en retard : « complete » vaut payée. */
 export async function etatSeance(id: string, business: Boutique): Promise<EtatSeance> {
   try {
     const s = await stripe.checkout.sessions.retrieve(id, undefined, { ...optionsCompte(business), ...PATIENCE });
-    if (s.status === "complete" || s.payment_status === "paid") return { etat: "payee" };
+    if (s.status === "complete" || s.payment_status === "paid") return { etat: "payee", seance: s };
     return s.status === "open" && s.url ? { etat: "ouverte", url: s.url } : { etat: "fermee" };
   } catch (e) {
     if ((e as ErreurStripe).code === "resource_missing") return { etat: "fermee" };
@@ -82,22 +92,29 @@ export async function etatSeance(id: string, business: Boutique): Promise<EtatSe
 
 const enCours = (b: CommandeEssai) => b.payments.filter((p) => p.stripeCheckoutSessionId && (p.status === "pending" || p.status === "succeeded"));
 
-/** Ferme les pages de paiement encore ouvertes : après cela, l'ancien contenu et l'ancien prix ne peuvent plus être payés. */
-export async function fermerPaiements(b: CommandeEssai, business: Boutique): Promise<"fermee" | "payee"> {
+/** La page déjà réglée de cette commande, s'il y en a une. Ne ferme rien. */
+export async function seancePayee(b: CommandeEssai, business: Boutique): Promise<Stripe.Checkout.Session | null> {
+  for (const p of enCours(b)) { const e = await etatSeance(p.stripeCheckoutSessionId!, business); if (e.etat === "payee") return e.seance; }
+  return null;
+}
+
+/** Ferme les pages de paiement encore ouvertes : après cela, l'ancien contenu et l'ancien prix ne peuvent plus être payés.
+ *  Rend la page réglée s'il y en a une (la commande est alors payée, on n'y touche plus), sinon null : tout est fermé. */
+export async function fermerPaiements(b: CommandeEssai, business: Boutique): Promise<Stripe.Checkout.Session | null> {
   for (const p of enCours(b)) {
     const id = p.stripeCheckoutSessionId!, e = await etatSeance(id, business);
-    if (e.etat === "payee") return "payee";
+    if (e.etat === "payee") return e.seance;
     if (e.etat === "ouverte") {
       try { await stripe.checkout.sessions.expire(id, undefined, { ...optionsCompte(business), ...PATIENCE }); }
       catch (err) {
         const apres = await etatSeance(id, business);                         // refusé : payée à l'instant, ou déjà fermée
-        if (apres.etat === "payee") return "payee";
+        if (apres.etat === "payee") return apres.seance;
         if (apres.etat === "ouverte") throw new PaiementInjoignable(String(err));
       }
     }
     await db.payment.updateMany({ where: { id: p.id, status: "pending" }, data: { status: "cancelled" } });
   }
-  return "fermee";
+  return null;
 }
 
 /** Ouvre une page de paiement Stripe pour cette commande et la mémorise. Les erreurs de Stripe remontent telles quelles. */
@@ -132,17 +149,18 @@ export async function paiementPour(b: CommandeEssai, business: Boutique, slug: s
   catch (e) { console.error("[stripe] page de paiement impossible", e); throw new PaiementInjoignable(String(e)); }
 }
 
-/* ───────────── annuler proprement une commande jamais payée ───────────── */
+/* ───────────── annuler proprement une commande ───────────── */
 
-/** Rend tout ce qu'elle retenait : code promo, avoir, parrainage, et liens courts jamais imprimés. Ses pages de paiement doivent déjà être fermées. */
-export async function annulerEssai(tx: Prisma.TransactionClient, b: { id: string; businessId: string; customerId: string; depositAmountCents: number; avoirUtiliseCents: number }, { liens = true } = {}) {
-  const r = await tx.booking.updateMany({ where: { id: b.id, status: "pending", depositPaid: false }, data: { status: "cancelled" } });
+/** Rend tout ce qu'elle retenait : code promo, avoir, parrainage, et liens courts jamais imprimés. Ses pages de paiement doivent déjà être fermées.
+ *  Rien n'est fait si la commande a changé depuis sa lecture (payée entre-temps, ou déjà annulée). */
+export async function annulerEssai(tx: Prisma.TransactionClient, b: { id: string; businessId: string; customerId: string; status: BookingStatus; depositPaid: boolean; depositAmountCents: number; avoirUtiliseCents: number }, { liens = true, par = null as string | null } = {}) {
+  const r = await tx.booking.updateMany({ where: { id: b.id, status: b.status, depositPaid: b.depositPaid }, data: { status: "cancelled" } });
   if (!r.count) throw new DejaPayee(b.id);
-  await tx.bookingStatusHistory.create({ data: { businessId: b.businessId, bookingId: b.id, oldStatus: "pending", newStatus: "cancelled" } });
+  await tx.bookingStatusHistory.create({ data: { businessId: b.businessId, bookingId: b.id, oldStatus: b.status, newStatus: "cancelled", ...(par ? { changedByProfileId: par } : {}) } });
   await tx.payment.updateMany({ where: { bookingId: b.id, status: "pending" }, data: { status: "cancelled" } });
   await tx.promotionRedemption.deleteMany({ where: { bookingId: b.id } });
   await tx.parrainage.updateMany({ where: { bookingId: b.id, statut: "en_attente" }, data: { statut: "annule" } });
-  if (!b.depositAmountCents && b.avoirUtiliseCents > 0) await tx.customer.update({ where: { id: b.customerId }, data: { avoirCents: { increment: b.avoirUtiliseCents } } });   // débité d'avance seulement sans paiement en ligne
+  if ((b.depositPaid || !b.depositAmountCents) && b.avoirUtiliseCents > 0) await tx.customer.update({ where: { id: b.customerId }, data: { avoirCents: { increment: b.avoirUtiliseCents } } });   // débité au paiement, ou d'avance sans paiement en ligne ; sinon il n'était que retenu
   if (!liens) return;
   await tx.shortLink.deleteMany({ where: { bookingId: b.id, clics: 0, puceEcriteLe: null, walletObjetId: null, stripeSubscriptionId: null } });
   await tx.shortLink.updateMany({ where: { bookingId: b.id }, data: { suspendu: true } });                                                      // déjà servi : on le garde, éteint
@@ -163,7 +181,12 @@ export function texteNonConfirme(c: NfcConfig, ecrits?: string[]): string | null
   return reste === "nom" ? "Écrivez votre nom : celui de l'exemple ne peut pas être imprimé." : reste ? `« ${lignes[reste]} » est un exemple. Écrivez votre texte, ou laissez la ligne vide.` : null;
 }
 
-/* ───────────── codes promo à usage limité ───────────── */
+/* ───────────── avoir, codes promo à usage limité ───────────── */
+
+/** Commandes de cette personne qui ont déduit son avoir sans l'avoir encore débité (il l'est au paiement). Tant qu'elles vivent, cet avoir n'est plus libre.
+ *  À lire AVANT le solde : un paiement reçu entre les deux lectures ne peut alors que réduire l'avoir, jamais le faire servir deux fois. */
+export const retiennentAvoir = (businessId: string, email: string) => db.booking.findMany({ where: { businessId, customer: { email }, status: { in: ["pending", "confirmed", "completed"] },
+  depositPaid: false, depositAmountCents: { gt: 0 }, avoirUtiliseCents: { gt: 0 } }, include: AVEC });
 
 /** Utilisations qui comptent : pas celles des commandes annulées sans paiement, ni celles des essais non payés de la même personne. */
 export async function usagesCode(promotionId: string, email: string) {

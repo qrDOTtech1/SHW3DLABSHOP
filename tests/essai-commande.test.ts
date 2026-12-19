@@ -22,9 +22,11 @@ import { createPublicOrder } from "@/app/b/[slug]/actions";
 import { reprendrePaiement } from "@/app/b/[slug]/confirmed/[bookingId]/actions";
 import { POST } from "@/app/api/commande/route";
 import { GET as cron } from "@/app/api/cron/reminders/route";
-import { texteNonConfirme } from "@/lib/essai-commande";
+import { cancelBookingByToken } from "@/app/cancel/[token]/actions";
+import { chacunSonTour, texteNonConfirme } from "@/lib/essai-commande";
 import { defaultConfig } from "@/lib/nfc-catalog";
-import { traiterEvenementPaiement } from "@/lib/stripe-webhook";
+import { changeOrderStatus, REFUS } from "@/lib/orders";
+import { confirmerPaiement, traiterEvenementPaiement } from "@/lib/stripe-webhook";
 
 const B = "00000000-0000-4000-8000-0000000000b1", SERVICES = JSON.parse(readFileSync("tests/fixtures/produits-vente.json", "utf8")) as { id: string; code: string; priceCents: number }[], PRO = SERVICES.find((s) => s.code === "carte-nfc-pro")!, PORTE = SERVICES.find((s) => s.code === "porte-cle-nfc")!;
 const CLE = "11111111-1111-4111-8111-111111111111", CLE2 = "22222222-2222-4222-8222-222222222222";
@@ -166,6 +168,101 @@ describe("relance du panier", () => {
   });
 });
 
+/** Ce que la base contient, pour prouver que rien n'a bougé. */
+const photo = () => JSON.parse(JSON.stringify(["booking", "payment", "shortLink", "bookingStatusHistory", "customer", "promotionRedemption", "parrainage"].map(T)));
+const marius = (avoirCents: number) => { tables.customer.push({ id: "m", businessId: B, fullName: "Marius", email: "marius@exemple.fr", avoirCents }); }, solde = () => T("customer").find((c) => c.id === "m")!.avoirCents;
+const ouvertes = () => faux.seances.filter((s) => s.status === "open"), recus = (type: string) => emails.filter((e) => e.type === type).length;
+const statut = (orderId: string, status: "confirmed" | "cancelled") => changeOrderStatus({ orderId, businessId: B, status });
+
+describe("ménage des 25 h", () => {
+  it("payée sans que Stripe nous l'ait dit : enregistrée comme payée, pas annulée ; le webhook en retard ne double rien", async () => {
+    marius(600); const { bookingId: id } = await commande(); expect(faux.seances[0].amount_total).toBe(1900); payer("cs_test_1"); vieillir(26 * H);
+    const r = await (await passerCron()).json(); expect(r).toMatchObject({ expired: 0, payeesRattrapees: 1 });
+    const bien = () => { expect(T("booking")[0]).toMatchObject({ id, status: "confirmed", depositPaid: true }); expect(T("payment")[0].status).toBe("succeeded"); expect(solde()).toBe(0); expect(recus("payment_confirmation")).toBe(1); };
+    bien(); T("customer").find((c) => c.id === "m")!.avoirCents = 1000;      // un nouvel avoir gagné depuis : le webhook en retard ne doit pas y toucher
+    await webhook("cs_test_1"); await webhook("cs_test_1"); expect(solde()).toBe(1000); T("customer").find((c) => c.id === "m")!.avoirCents = 0; bien();
+  });
+  it("le webhook arrive au même moment que le ménage : un seul débit, un seul email", async () => {
+    marius(1000); await commande({ cfg: { nom: "Marius" }, promo_code: "" }); payer("cs_test_1"); T("customer").find((c) => c.id === "m")!.avoirCents = 3000; vieillir(26 * H);
+    await Promise.all([passerCron(), webhook("cs_test_1"), webhook("cs_test_1")]); expect(solde()).toBe(2000); expect(recus("payment_confirmation")).toBe(1); expect(T("booking")[0].status).toBe("confirmed");
+  });
+  it("Stripe injoignable : rien n'est annulé ; annulée au passage suivant, sa page fermée", async () => {
+    await commande({ promo_code: "UNEFOIS" }); vieillir(26 * H); const avant = photo(); faux.panne = "tout"; expect(await (await passerCron()).json()).toMatchObject({ expired: 0, stripeInjoignable: 1 }); expect(photo()).toEqual(avant);
+    faux.panne = ""; expect((await (await passerCron()).json()).expired).toBe(1); expect(T("booking")[0].status).toBe("cancelled"); expect(T("promotionRedemption")).toHaveLength(0); expect(ouvertes()).toHaveLength(0);
+  });
+});
+
+describe("annuler une commande", () => {
+  const jeton = (id: string) => { T("booking").find((b) => b.id === id)!.publicCancelToken = id; return id; };
+  /** Les deux chemins : l'admin et l'atelier partagent changeOrderStatus, le client a son lien. */
+  const chemins: Record<string, (id: string) => Promise<{ bon: boolean; erreur?: string }>> = {
+    "admin et atelier": async (id) => { const r = await statut(id, "cancelled"); return { bon: r.ok, erreur: r.erreur }; },
+    "client": async (id) => { const r = await cancelBookingByToken(jeton(id)); return { bon: "success" in r, erreur: "error" in r ? r.error : undefined }; },
+  };
+  for (const [qui, annuler] of Object.entries(chemins)) {
+    it(`${qui} : la page Stripe est fermée d'abord, avoir, code et parrainage rendus`, async () => {
+      marius(600); const { bookingId: id } = await commande({ promo_code: "UNEFOIS" }); expect(await annuler(id!)).toEqual({ bon: true, erreur: undefined });
+      expect(faux.seances[0].status).toBe("expired"); expect(T("booking")[0].status).toBe("cancelled"); expect(T("payment")[0].status).toBe("cancelled"); expect(T("promotionRedemption")).toHaveLength(0); expect(recus("booking_cancelled")).toBe(1);
+      expect(T("bookingStatusHistory").filter((h) => h.newStatus === "cancelled")).toHaveLength(1); expect(solde()).toBe(600);
+      const b = await commande({ promo_code: "UNEFOIS" }); expect(faux.seances.at(-1)!.amount_total).toBe(1400); expect(b.bookingId).not.toBe(id); expect(ouvertes()).toHaveLength(1);
+      const c = await commande({ promo_code: "LEA-AB12", essai: CLE2, customer_email: "zoe@exemple.fr" }); await annuler(c.bookingId!); expect(T("parrainage")[0].statut).toBe("annule");
+    });
+    for (const quand of ["confirmation de Stripe en retard", "pendant qu'on ferme sa page"]) it(`${qui}, payée (${quand}) : pas annulée, dit clairement, notée payée`, async () => {
+      const { bookingId: id } = await commande(); if (quand[0] === "c") payer("cs_test_1"); else faux.avantExpirer = (s) => { payer(s.id); };
+      const r = await annuler(id!); expect(r.bon).toBe(false); expect(r.erreur).toMatch(/vient d.*n'a pas été annulée/); expect(T("booking")[0]).toMatchObject({ status: "confirmed", depositPaid: true }); expect(recus("booking_cancelled")).toBe(0); expect(recus("payment_confirmation")).toBe(1);
+      await webhook("cs_test_1"); expect(recus("payment_confirmation")).toBe(1);
+    });
+    it(`${qui}, Stripe injoignable : rien ne change`, async () => { const { bookingId: id } = await commande(); if (qui === "client") jeton(id!); const avant = photo(); faux.panne = "expire"; const r = await annuler(id!); expect(r.bon).toBe(false); expect(r.erreur).toMatch(/Réessayez dans un instant/); expect(photo()).toEqual(avant); expect(recus("booking_cancelled")).toBe(0); });
+    it(`${qui}, en même temps que « Payer » : jamais de page ouverte pour une commande annulée`, async () => {
+      const { bookingId: id } = await commande(); await Promise.all([annuler(id!), commande(), reprendre(id!)]);
+      for (const s of ouvertes()) expect(T("booking").find((b) => b.id === s.metadata.booking_id)!.status).toBe("pending"); expect(T("booking")[0].status).toBe("cancelled"); expect(ouvertes()).toHaveLength(vivantes().length);
+    });
+  }
+  it("ancien parcours : sa page est fermée aussi", async () => { const { bookingId: id } = await commande({ essai: undefined }); expect((await statut(id!, "cancelled")).ok).toBe(true); expect(ouvertes()).toHaveLength(0); });
+  it("déjà notée payée : l'équipe peut annuler pour rembourser, l'avoir débité est rendu une seule fois", async () => {
+    marius(600); const { bookingId: id } = await commande(); await webhook("cs_test_1"); expect(solde()).toBe(0); expect(await Promise.all([statut(id!, "cancelled"), statut(id!, "cancelled")])).toContainEqual({ ok: true }); expect(solde()).toBe(600);
+    expect((await statut(id!, "cancelled")).ok).toBe(false); await webhook("cs_test_1"); expect(solde()).toBe(600); expect(T("payment")[0].status).toBe("succeeded");      // le bouton « Rembourser » en a besoin
+  });
+  it("en fabrication sans paiement, puis payée en ligne : l'annulation est refusée", async () => { const { bookingId: id } = await commande(); await statut(id!, "confirmed"); payer("cs_test_1"); expect(await statut(id!, "cancelled")).toEqual({ ok: false, erreur: REFUS.payee }); expect(T("booking")[0]).toMatchObject({ status: "confirmed", depositPaid: true }); });
+  it("remise à l'atelier, entièrement payée par l'avoir : l'avoir est rendu", async () => { marius(6000); const { bookingId: id } = await commande(); expect(solde()).toBe(3500); await statut(id!, "cancelled"); expect(solde()).toBe(6000); });
+  it("le webhook passe juste avant l'annulation : refusée, pas de commande payée annulée en silence", async () => { const { bookingId: id } = await commande(); payer("cs_test_1"); const [r] = await Promise.all([statut(id!, "cancelled"), confirmerPaiement(faux.seances[0] as unknown as Stripe.Checkout.Session)]); expect(r).toEqual({ ok: false, erreur: REFUS.payee }); expect(T("booking")[0]).toMatchObject({ status: "confirmed", depositPaid: true }); });
+  it("transition impossible : refusée sans raison à montrer", async () => { const { bookingId: id } = await commande(); await statut(id!, "cancelled"); expect(await statut(id!, "confirmed")).toEqual({ ok: false }); });
+});
+
+describe("un avoir ne sert qu'une fois", () => {
+  const montants = () => faux.seances.map((s) => s.amount_total);
+  it("deux produits, deux clés : seule la première le déduit ; il revient si elle est annulée", async () => {
+    marius(600); const a = await commande(); await commande({ essai: CLE2, quantity: 2 }); expect(montants()).toEqual([1900, 5000]); expect(T("booking").map((b) => b.avoirUtiliseCents)).toEqual([600, 0]);
+    expect((await commande()).checkoutUrl).toBe(a.checkoutUrl); expect(montants()).toHaveLength(2);                  // revenir à la première ne change rien
+    await statut(a.bookingId!, "cancelled"); await commande({ essai: CLE2, quantity: 2 }); expect(montants().at(-1)).toBe(4400); await webhook(faux.seances.at(-1)!.id); expect(solde()).toBe(0);
+  });
+  it("au même instant : un seul en profite", async () => { marius(600); await Promise.all([commande(), commande({ essai: CLE2 }), commande({ essai: undefined, quantity: 2 })]); expect(T("booking").filter((b) => b.status !== "cancelled").reduce((s, b) => s + Number(b.avoirUtiliseCents), 0)).toBe(600); });
+  it("un avoir plus grand que la première commande : le reste sert à la suivante", async () => { marius(3000); await commande(); expect(solde()).toBe(500); await commande({ essai: CLE2 }); expect(montants()).toEqual([2000]); await commande({ essai: "33333333-3333-4333-8333-333333333333" }); expect(montants()).toEqual([2000, 2500]); });
+  it("commencée par l'atelier sans paiement : l'avoir reste pris", async () => { marius(600); const a = await commande(); await statut(a.bookingId!, "confirmed"); await commande({ essai: CLE2 }); expect(montants()).toEqual([1900, 2500]); });
+  it("ancien parcours : revenir de Stripe garde l'avoir, une seule page reste payable ; un autre produit ne l'a pas", async () => {
+    marius(600); await commande({ essai: undefined }); await commande({ essai: undefined }); expect(montants()).toEqual([1900, 1900]); expect(faux.seances.map((s) => s.status)).toEqual(["expired", "open"]); expect(vivantes()).toHaveLength(1);
+    await commande({ essai: undefined, service_id: PORTE.id, config: { ...defaultConfig("porte_cle", "mecanique"), nom: "Marius" } }); expect(vivantes().map((b) => b.avoirUtiliseCents)).toEqual([600, 0]);
+  });
+  it("ancien parcours, essai d'avant payé ou Stripe muet : jamais deux fois l'avoir", async () => {
+    marius(600); await commande({ essai: undefined }); payer("cs_test_1"); await commande({ essai: undefined }); expect(montants()).toEqual([1900, 2500]); faux.panne = "retrieve"; await commande({ essai: undefined }); expect(montants()).toEqual([1900, 2500, 2500]);
+  });
+  it("ancien parcours, Stripe en panne : réglée à la remise, l'avoir est débité tout de suite", async () => { marius(600); faux.panne = "create"; await commande({ essai: undefined }); expect(T("booking")[0]).toMatchObject({ depositAmountCents: 0, avoirUtiliseCents: 600 }); expect(solde()).toBe(0); });
+});
+
+describe("code à usage limité, demandes simultanées", () => {
+  it("deux personnes : une seule l'obtient (avec ou sans clé)", async () => {
+    for (const cles of [[CLE, CLE2], [undefined, undefined]]) {
+      T("booking").length = T("promotionRedemption").length = T("payment").length = 0; remettre();
+      const r = await Promise.all(cles.map((essai, i) => commande({ essai, promo_code: i ? "unefois" : "UNEFOIS", customer_email: `p${i}@exemple.fr` }))); expect(r.filter((x) => x.error === "Code promo invalide ou expiré.")).toHaveLength(1); expect(ouvertes()).toHaveLength(1); expect(T("promotionRedemption")).toHaveLength(1);
+    }
+  });
+  it("la même personne avec deux clés : une seule page à prix réduit", async () => { await Promise.all([commande({ promo_code: "UNEFOIS" }), commande({ promo_code: "UNEFOIS", essai: CLE2 })]); expect(ouvertes()).toHaveLength(1); expect(vivantes()).toHaveLength(1); expect(T("promotionRedemption")).toHaveLength(1); });
+  it("files à plusieurs clés : pas d'attente croisée, une erreur ne bloque pas les suivants", async () => {
+    const vus: string[] = [], f = (c: string[], n: string) => chacunSonTour(c, async () => { vus.push("+" + n); await new Promise((ok) => setImmediate(ok)); vus.push("-" + n); if (n === "a") throw new Error("non"); });
+    await Promise.allSettled([f(["x", "y"], "a"), f(["y", "x"], "b"), f(["x"], "c")]); expect(vus).toEqual(["+a", "-a", "+b", "-b", "+c", "-c"]);
+  });
+});
+
 describe("ce qui part à l'impression", () => {
   const cfgDe = () => T("booking").at(-1)!.configJson as { _config: { noms: string[] }; nom: string };
   it("un exemplaire : les noms d'équipe restés en mémoire ne s'impriment jamais", async () => {
@@ -179,6 +276,11 @@ describe("ce qui part à l'impression", () => {
   });
   it("vrais numéros et porte-clé (une seule ligne imprimée) acceptés", () => { for (const ligne3 of ["06 12 34 56 78", "01 40 20 00 00", "+33 7 00 12 00 00", "Ouvert 7j/7", ""]) expect(texteNonConfirme({ ...defaultConfig("carte"), ligne3 })).toBeNull(); expect(texteNonConfirme(defaultConfig("porte_cle", "mecanique"), ["nom"])).toBeNull(); expect(PORTE).toBeTruthy(); });
   it("déjà payée : la page de confirmation et « payee »", async () => { const a = await poster({}); expect(a.url).toMatch(/cs_test_1$/); await webhook("cs_test_1"); expect(await poster({ quantity: 3 })).toEqual({ s: 200, url: `/b/${SLUG}/confirmed/${vivantes()[0].id}?paid=1`, payee: true }); });
+  it("commencée par l'atelier sans paiement : « en fabrication », jamais « payée » ; payée ensuite, elle le dit", async () => {
+    await poster({}); const id = T("booking")[0].id as string; await statut(id, "confirmed"); const non = { s: 200, url: `/b/${SLUG}/confirmed/${id}?deja=1`, enFabrication: true };
+    expect(await poster({})).toEqual(non); expect(await poster({ quantity: 4 })).toEqual(non); faux.panne = "tout"; expect(await poster({})).toEqual(non); faux.panne = ""; expect(T("booking")).toHaveLength(1);
+    const s = payer("cs_test_1"); expect((await poster({})).payee).toBe(true); await confirmerPaiement(s as unknown as Stripe.Checkout.Session); expect(await poster({})).toEqual({ s: 200, url: `/b/${SLUG}/confirmed/${id}?paid=1`, payee: true });
+  });
 });
 
 describe("connexion coupée pendant l'envoi (page)", () => {

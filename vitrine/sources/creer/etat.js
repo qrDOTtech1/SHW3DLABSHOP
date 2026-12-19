@@ -1,12 +1,12 @@
 // L'état unique du configurateur : le dessin (un NfcConfig, l'objet même qui part au serveur), la commande, l'historique et la sauvegarde. Sans DOM.
-import { MODELES, SOUVENIRS, VARIANTES, PASTILLES, LIEN_MANQUANT, LIEN_SOUVENIR, QR_TROP_PETIT, PAYS_DEFAUT, nfcConfigSchema, profilSchema, applyModele, applyVariante, cleSouvenir, configPour, objetProduit,
+import { FICHES, defaultConfig, MODELES, SOUVENIRS, VARIANTES, PASTILLES, LIEN_MANQUANT, LIEN_SOUVENIR, QR_TROP_PETIT, PAYS_DEFAUT, nfcConfigSchema, profilSchema, applyModele, applyVariante, cleSouvenir, configPour, objetProduit,
   carteVersCommande, METIER_VERS_MODELE, COULEUR_COURTE, legibilite, lignesImprimees, nomExemple, modelesDe, couleurParId, supplement, paliers, prixUnitaire, prochainPalier, applyOffers, formaterAdresse, validerManuelle, profilEffectif, dims } from "./catalogue.js";
 
 export const CLE = "shw-creer", CLE_LOGO = "shw-creer-images", CLE_FINIS = "shw-creer-finis", LIEN_VIDE = "https://shw3d.pro", LIEN_EXEMPLE = "https://shw3d.pro/r/exemple";
 /** Dessin montré avant que la personne ait choisi son métier : équilibré avec un nom et un numéro seuls, sans dessin ni supplément. Les 13 modèles ont été
- *  comparés avec le moteur : « commerce » centre le texte sous un bandeau (les autres laissent un vide ou poussent un nom long sur le décor) ; « immobilier »
- *  garde le nom sur la face visible du porte-clé, et une écriture qui laisse entrer « Prénom Nom » sur le support. */
-const DEPART = { carte: ["commerce", "creme", "bordeaux"], pack: ["immobilier", "creme", "bordeaux"], porte_cle: ["immobilier", "creme", "bordeaux"], support: ["immobilier", "creme", "bordeaux"], presentoir: ["photo", "creme", "bordeaux"], souvenir: ["souvenir_chanson"] };
+ *  comparés avec le moteur : « commerce » centre le texte sous un bandeau (les autres laissent un vide ou poussent un nom long sur le décor). Pack
+ *  avec un porte-clé : « commerce » y laisserait une face vide ; « architecte » garde le nom devant sur les trois objets. Porte-clé seul : voir formeDepart. */
+const DEPART = { carte: ["commerce", "creme", "bordeaux"], pack: ["architecte", "creme", "bordeaux"], porte_cle: ["immobilier", "creme", "bordeaux"], support: ["commerce", "creme", "bordeaux"], presentoir: ["photo", "creme", "bordeaux"], souvenir: ["souvenir_chanson"] };
 const NOM_DEPART = "Camille Martin";                                     // avant tout choix : ni boutique ni métier inventés sur l'exemple
 /** Mots proposés sous le nom quand un métier est choisi : écrits seulement si la personne les touche, dans des formes qui conviennent à tout le monde. */
 export const MOTS_METIER = { avocat: ["Cabinet d'avocat", "Étude notariale"], immobilier: ["Agence immobilière", "Conseil immobilier"], mecanique: ["Mécanique auto", "Entretien, réparation"], coiffure: ["Salon de coiffure", "Coiffure et barbe", "Institut de beauté"],
@@ -29,6 +29,8 @@ const estTel = (v) => /^[+\d][\d .\-()]{7,}$/.test((v || "").trim());
 const ETROITES = ["bebas", "impact", "bangers", "lobster", "chewy", "gabriola"], nomTropLong = (c) => legibilite(c).some((p) => p.startsWith("Le nom est trop long"));
 /** Un style ou une forme ne doit jamais refuser un nom déjà écrit : si la personne n'a pas choisi d'écriture, on en prend une plus étroite. */
 export const adapter = (c, choisi) => { if (!choisi.police && nomTropLong(c)) { const k = ETROITES.find((x) => x !== c.police && !nomTropLong({ ...c, police: x })); if (k) c.police = k; } return c; };
+/** Porte-clé sans dessin : les formes allongées gardent la place du dessin à gauche et poussent le nom contre le bord. La médaille le centre ; un nom long remplit la capsule. */
+const formeDepart = (c) => (nomTropLong({ ...c, forme: "medaille" }) ? "capsule" : "medaille");
 export function creerEtat({ donnees, params = new URLSearchParams(), stock = null, stockSession = null }) {
   const P = donnees.produit, objet = objetProduit(P), abonnes = new Set(), lire = (s, k) => { try { return JSON.parse(s?.getItem(k) || "null"); } catch { return null; } };
   const E = { P, donnees, objet, cfg: null, saisi: {}, choisi: {}, perso: "", qte: 1, addons: [], livraison: "ship", client: { nom: "", email: "", tel: null }, promo: "", notes: "",
@@ -39,7 +41,7 @@ export function creerEtat({ donnees, params = new URLSearchParams(), stock = nul
   /** Ce que le produit impose, quel que soit le modèle choisi (configPour remettrait le modèle d'origine d'une carte-outil). */
   const regles = (c) => ({ ...configPour(P, { ...c, modele: modeleOutil ?? c.modele }), modele: c.modele });
   function neuf(modele) {
-    const [m, f, a] = DEPART[P.category === "pack" ? "pack" : objet], c = configPour(P, null, modele ?? m);
+    const [m, f, a] = DEPART[P.pack_contents?.some((x) => x.objet === "porte_cle") ? "pack" : objet], c = configPour(P, null, modele ?? m);
     if (!modele && f && !estOutil) return { ...c, fond: f, accent: a };
     return !modele && supplement(c) ? { ...c, accent: "creme" } : c;                   // au départ, le prix affiché est celui annoncé
   }
@@ -49,6 +51,8 @@ export function creerEtat({ donnees, params = new URLSearchParams(), stock = nul
     const c = E.cfg; if (!c) return; const s = E.saisi, ex = MODELES[c.modele].exemple, commence = LIGNES.some((k) => (s[k] ?? "").trim()), vierge = !E.choisi.modele && !souvenir && !estOutil;
     c.nom = (s.nom ?? "").trim() || E.nomExemple();
     if (!E.choisi.dessin && !E.choisi.modele && !souvenir) c.picto = estOutil && !commence ? neuf().picto : "aucun";   // sans métier choisi, un dessin de métier mentirait
+    if (objet === "porte_cle" && !c.biTag && !E.choisi.modele && !E.choisi.forme) c.forme = formeDepart({ ...c, police: defaultConfig(objet, c.modele).police });
+    if (!E.choisi.police && !souvenir) { c.police = defaultConfig(objet, c.modele).police; adapter(c, E.choisi); }      // l'écriture du style, plus étroite si le nom le demande ; elle revient si le nom raccourcit
     if (presentoir) { c.ligne2 = s.ligne2 !== undefined ? s.ligne2.trim() : VARIANTES[c.variante].phrase; c.ligne3 = ""; return; }
     c.ligne2 = s.ligne2 !== undefined ? s.ligne2.trim() : !commence && !vierge ? ex.ligne2 : "";                                 // un métier choisi donne le style, jamais un texte
     c.ligne3 = s.ligne3 !== undefined ? s.ligne3.trim() : commence ? "" : ex.ligne3;
@@ -75,7 +79,7 @@ export function creerEtat({ donnees, params = new URLSearchParams(), stock = nul
   E.teintes = (f, a) => E.modifier("teintes", (c) => { c.fond = f; if (a) c.accent = a; E.choisi.couleurs = true; });
   E.modele = (k) => E.modifier("modele", () => { const avant = E.cfg; E.cfg = applyModele(avant, k);
     // une écriture, un dessin ou des couleurs choisis exprès restent : seul le style change
-    if (E.choisi.couleurs) { E.cfg.fond = avant.fond; E.cfg.accent = avant.accent; } if (E.choisi.dessin) E.cfg.picto = avant.picto; if (E.choisi.police) E.cfg.police = avant.police; if (E.choisi.forme) E.cfg.forme = avant.forme; E.choisi.modele = k !== modeleOutil; textes(); adapter(E.cfg, E.choisi); });
+    if (E.choisi.couleurs || k === avant.modele) { E.cfg.fond = avant.fond; E.cfg.accent = avant.accent; } if (E.choisi.dessin) E.cfg.picto = avant.picto; if (E.choisi.police) E.cfg.police = avant.police; if (E.choisi.forme) E.cfg.forme = avant.forme; E.choisi.modele = k !== modeleOutil; textes(); adapter(E.cfg, E.choisi); });
   E.variante = (k) => E.modifier("variante", () => { E.cfg = applyVariante(E.cfg, k); if (E.saisi.ligne2 !== undefined && Object.values(VARIANTES).some((v) => v.phrase === E.saisi.ligne2.trim())) delete E.saisi.ligne2; });
   E.contact = (k, v) => { noter("photos", "p-" + k); E.cfg.contact.profil[k] = v; if (v === undefined) delete E.cfg.contact.profil[k]; dire("scan"); };
   E.scan = (o, muet) => { const { mode, ...r } = o; if (!muet) noter("photos", Object.keys(o).join()); Object.assign(E.cfg, r); if (mode) E.cfg.contact.mode = mode; dire("scan"); };
@@ -93,22 +97,22 @@ export function creerEtat({ donnees, params = new URLSearchParams(), stock = nul
   /* ---------- ce qui empêche de continuer, en mots simples ---------- */
   E.problemes = () => {
     const c = E.cfg, l = []; if (!c) return l; const nomObjet = { porte_cle: "ce porte-clé", presentoir: "le présentoir", support: "le support" }[objet] ?? "la carte";
-    const ajoute = (champ, texte, remede) => l.push({ champ, texte, remede });
+    const ajoute = (champ, texte, remede, bref) => l.push({ champ, texte, remede, bref });
     for (const k of LIGNES) { const v = (E.saisi[k] ?? "").trim(); if (!v || (k === "ligne3" && presentoir)) continue;
       if (!imprimable(v)) ajoute(k, k === "nom" ? "Ce nom ne contient aucun signe que nous pouvons imprimer. Écrivez-le avec des lettres." : "Ce texte ne contient aucun signe que nous pouvons imprimer. Écrivez des lettres, ou laissez la ligne vide.");
       else if (fauxNumero(v)) ajoute(k, "Ce numéro est un exemple. Écrivez votre numéro, ou laissez la ligne vide."); }
     for (const p of legibilite({ ...c, noms: E.noms(), lien: normaliserLien(c.lien), lienVerso: normaliserLien(c.lienVerso) })) {
       const s = souvenir ? SOUVENIRS[cleSouvenir(c.modele)].champs.findIndex((x) => p.startsWith(x + " :")) : -1;
-      if (s >= 0) ajoute(LIGNES[s], `Ce texte est trop long${enTrop(LIGNES[s]) || "."} Essayez avec moins de mots.`);
+      if (s >= 0) ajoute(LIGNES[s], ...bonAnniversaire(LIGNES[s]) ?? [`Ce texte est trop long${enTrop(LIGNES[s]) || "."} Essayez avec moins de mots.`]);
       else if (p.startsWith("Le nom est trop long")) ajoute("nom", presentoir || c.nom.split(/\s+/).length < 2 ? `Ce nom est trop long pour ${nomObjet}${enTrop("nom") || ". Raccourcissez-le un peu."}` : `Ce nom est trop long pour ${nomObjet}${enTrop("nom") || "."} Essayez par exemple sans le prénom.`, etroite());
       else if (p.startsWith("Nom trop long")) ajoute("noms", `Trop long pour la carte : ${p.split(" : ")[1].replace(/\.$/, "")}. Essayez sans le prénom.`);
       else if (p.startsWith("La ligne 2")) ajoute("ligne2", `Ce texte est trop long${enTrop("ligne2") || "."} Gardez l'essentiel.`, etroite());
       else if (p.startsWith("La ligne 3")) ajoute("ligne3", ...siteTropLong(c));
       else if (p.startsWith("Puce trop grande")) ajoute("pastille", "Cette puce est trop grande pour cette forme.", { texte: "Prendre une puce plus petite", faire: () => { const { w, h } = dims(c); E.mettre("pastille", Object.keys(PASTILLES).find((k) => k !== "led" && PASTILLES[k].taille + 6 <= Math.min(w, h)) ?? "rond12"); } });
-      else if (p.startsWith("La lueur")) ajoute("couleurs", "La lumière ne traverse que les couleurs claires.", { texte: "Prendre une carte blanche", faire: () => E.mettre("fond", "blanc") });
+      else if (p.startsWith("La lueur")) ajoute("couleurs", "La lumière ne traverse que les couleurs claires.", { texte: "Prendre une carte blanche", faire: () => E.mettre("fond", "blanc") }, "La lumière demande une couleur claire.");
       else if (p === LIEN_MANQUANT || p === LIEN_SOUVENIR) ajoute("lien", souvenir ? "Collez le lien de votre chanson, vidéo ou album photo." : "Collez le lien à ouvrir, par exemple votre page d'avis Google.");
       else if (p === QR_TROP_PETIT) ajoute("qr", "Cet objet est trop petit pour un QR code lisible.");
-      else if (p.startsWith("Ces deux couleurs")) ajoute("couleurs", "Ces deux couleurs se ressemblent trop : le QR code serait illisible. Prenez-en une plus claire ou plus foncée.");
+      else if (p.startsWith("Ces deux couleurs")) ajoute("couleurs", "Ces deux couleurs se ressemblent trop : le QR code serait illisible. Prenez-en une plus claire ou plus foncée.", undefined, "Couleurs trop proches : changez-en une.");
       else if (p.includes("face verso")) ajoute("lienVerso", "Collez le lien de la deuxième face, par exemple votre page d'avis Google.");
       else ajoute("", p.replace(/police/g, "écriture"));
     }
@@ -125,6 +129,11 @@ export function creerEtat({ donnees, params = new URLSearchParams(), stock = nul
     let n = t.length;
     while (n > 1 && legibilite({ ...c, [champ]: t.slice(0, n).trim() }).some((p) => p.startsWith(regle))) n--;
     const x = t.length - n; return n > 3 && x > 0 ? (x === 1 ? " : enlevez une lettre." : ` : enlevez environ ${x} lettres.`) : "";
+  }
+  /** Le titre le plus demandé ne tient sur aucun souvenir ; sa version courte, si. */
+  function bonAnniversaire(k) {
+    const v = E.cfg[k], n = v.replace(/joyeux(\s+)anniversaire/i, (x) => (x === x.toUpperCase() ? "BON ANNIVERSAIRE" : "Bon anniversaire")), regle = SOUVENIRS[cleSouvenir(E.cfg.modele)].champs[LIGNES.indexOf(k)] + " :";
+    return n !== v && !legibilite({ ...E.cfg, [k]: n }).some((p) => p.startsWith(regle)) ? ["« Joyeux anniversaire » est trop long pour cette carte. « Bon anniversaire » tient.", { texte: "Écrire : " + n, faire: () => E.ecrire(k, n) }] : null;
   }
   /** Un site seul ne se raccourcit pas comme une phrase : sans « www. », ou le numéro à la place. */
   function siteTropLong(c) {
@@ -179,10 +188,10 @@ export function creerEtat({ donnees, params = new URLSearchParams(), stock = nul
   E.garderImage = (id, x) => { if (id) E.images[id] = x; if (stock) try { const utiles = [E.cfg?.logoId, E.cfg?.contact.profil.photoId, E.cfg?.contact.profil.couvertureId, id], g = {}; for (const k of utiles) if (k && E.images[k]?.url?.startsWith("data:")) g[k] = { url: E.images[k].url, nom: E.images[k].nom }; stock.setItem(CLE_LOGO, JSON.stringify(g)); } catch { /* trop lourd : l'image est déjà chez nous, seul l'aperçu manquera */ } };
   /** Repartir de zéro garde l'ancien dessin sur l'appareil : on peut le reprendre, même demain. */
   E.reprendreAncien = () => { if (!E.ancien) return; noter("dessin", "ancien"); ETAPE.dessin[1](copie(E.ancien)); E.ancien = null; textes(); dire("dessin"); };
-  E.recommencer = () => { noter("dessin", "zero"); E.ancien = photo(); E.saisi = {}; E.choisi = {}; E.perso = ""; if (objet) { E.cfg = neuf(); textes(); } E.repris = false; dire("dessin"); };
+  E.recommencer = () => { noter("dessin", "zero"); E.ancien = photo(); E.saisi = {}; E.choisi = {}; E.perso = ""; if (objet) { E.cfg = neuf(); E.fiche?.(); textes(); } E.repris = false; dire("dessin"); };
 
   /* ---------- au départ : ce qui est gardé, puis ce que demande l'adresse ---------- */
-  const g = lire(stock, CLE), memo = g?.dessins?.[P.code ?? P.id];
+  let garderVite = false; const g = lire(stock, CLE), memo = g?.dessins?.[P.code ?? P.id];
   if (g && g.v === 1) { if (g.livraison === "pickup") E.livraison = "pickup"; for (const k of ["promo", "notes"]) if (typeof g[k] === "string") E[k] = g[k];
     for (const k of ["nom", "email", "tel"]) if (typeof g.client?.[k] === "string") E.client[k] = g.client[k]; if (g.adresse?.m) E.adresse = { ...E.adresse, ...g.adresse, m: { ...E.adresse.m, ...g.adresse.m } }; Object.assign(E.images, lire(stock, CLE_LOGO)); }
   if (/^[0-9a-f-]{36}$/.test(memo?.essai ?? "")) E.essai = memo.essai;
@@ -205,14 +214,21 @@ export function creerEtat({ donnees, params = new URLSearchParams(), stock = nul
       const a = lire(stockSession, "shw-commande") ?? lire(stock, "shw-carte"), r = a && carteVersCommande(a), t = a?.touche;
       if (r) { E.cfg = regles(r.cfg); E.qte = r.quantite; E.choisi = { modele: true, dessin: true, police: true, couleurs: true }; for (const [k, b, n] of [["nom", "nom", 0], ["l2", "ligne2", 1], ["l3", "ligne3", 2]]) if (typeof a[k] === "string" && (t ? t[k] : n === 0)) E.saisi[b] = a[k]; E.repris = Boolean(E.saisi.nom); }
     }
-    const veut = [m, "souvenir_" + m, metier].find((k) => k && (estOutil ? k === modeleOutil : connu(k)));
-    if (veut && veut !== E.cfg.modele) { E.choisi = { ...E.choisi, couleurs: false, dessin: false, police: false }; E.cfg = applyModele(E.cfg, veut); E.choisi.modele = !estOutil; } else if (veut && !estOutil && !E.choisi.modele) { E.cfg = applyModele(E.cfg, veut); E.choisi.modele = true; }
-    if (presentoir && v && Object.hasOwn(VARIANTES, v)) E.cfg = applyVariante(E.cfg, v);
-    const f = COULEUR_COURTE[params.get("fond")] ?? (couleurParId(params.get("fond") ?? "") ? params.get("fond") : null), a = COULEUR_COURTE[params.get("deco")] ?? null; if (f) { E.cfg.fond = f; if (a) E.cfg.accent = a; E.choisi.couleurs = true; }
+    // venu d'une fiche (« ouvrir ») ou avec un modèle dans le lien : l'objet s'ouvre comme sur la photo regardée
+    const vues = FICHES[P.code] ?? {}, fiche = params.has("ouvrir"), seule = fiche && !m && !v && !metier, vue = [v, m, "souvenir_" + m].filter((k) => k && Object.hasOwn(vues, k)).map((k) => vues[k])[0] ?? (seule ? Object.values(vues)[0] : undefined);
+    const veut = [m, "souvenir_" + m, metier, vue?.[0]].find((k) => k && (estOutil ? k === modeleOutil : connu(k))), teinte = (k) => { const x = params.get(k) ?? ""; return Object.hasOwn(COULEUR_COURTE, x) ? COULEUR_COURTE[x] : couleurParId(x) ? x : null; }, f = teinte("fond"), a = teinte("deco");
+    const lien = () => {
+      if (veut && (veut !== E.cfg.modele || (!estOutil && !E.choisi.modele))) { E.choisi = { ...E.choisi, couleurs: false, dessin: false, police: false, forme: false, modele: !estOutil }; E.cfg = applyModele(E.cfg, veut); }
+      if (presentoir && (seule || (v && Object.hasOwn(VARIANTES, v)))) E.cfg = applyVariante(E.cfg, seule ? Object.keys(vues)[0] : v);
+      if (f) { E.cfg.fond = f; if (a) E.cfg.accent = a; E.choisi.couleurs = true; } else if (vue && vue[0] === E.cfg.modele) { [, E.cfg.fond, E.cfg.accent] = vue; E.choisi.couleurs = false; }
+    };
+    if (fiche && vue) E.fiche = lien;
+    // un dessin déjà commencé n'est jamais remplacé sans qu'une vue ait été touchée sur la fiche ; sinon « Annuler » le rend
+    if ((veut || v || f) && !(seule && E.repris)) { if (memo && Object.values(E.choisi).concat(E.repris).some(Boolean)) noter("dessin", "fiche"); lien(); garderVite = true; }
     textes();
   } else if (memo) { E.perso = String(memo.perso ?? ""); E.qte = Math.max(1, memo.qte | 0 || 1); }
-  let garderVite = false; const x = { parrain: "promo", name: "nom", email: "email", phone: "tel" }; for (const k in x) { const val = (params.get(k) ?? "").slice(0, 100); if (val) { garderVite = true; if (k === "parrain") E.promo = val.slice(0, 40).toUpperCase(); else E.client[x[k]] = val; } }
-  if (garderVite) { sale = true; E.garder(); }                              // l'adresse est nettoyée aussitôt : sans cela, un rechargement perdrait le parrainage
+  const x = { parrain: "promo", name: "nom", email: "email", phone: "tel" }; for (const k in x) { const val = (params.get(k) ?? "").slice(0, 100); if (val) { garderVite = true; if (k === "parrain") E.promo = val.slice(0, 40).toUpperCase(); else E.client[x[k]] = val; } }
+  if (garderVite) { sale = true; E.garder(); }                              // l'adresse est nettoyée aussitôt : sans cela, un rechargement perdrait le parrainage et le modèle de la fiche
   E.lignes = () => (E.cfg ? lignesImprimees(E.cfg) : 0);
   return E;
 }

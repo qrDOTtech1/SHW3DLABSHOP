@@ -8,6 +8,7 @@ import { Badge, Button, Card, CardContent, CardHeader, CardTitle, StatusBadge } 
 import { PhotoPanel } from "./photo-panel";
 import { RefundButton } from "./refund-button";
 import { nfcConfigSchema } from "@/lib/nfc-catalog";
+import { REFUS } from "@/lib/orders";
 import { adminModifierCarte, changerDestination, prolongerCarte } from "../../liens/actions";
 import { profilSchema } from "@/lib/contact";
 import { statsCarte } from "@/lib/carte-stats";
@@ -25,8 +26,8 @@ const transitions: Record<string, [string, string][]> = {
   completed: [], cancelled: [], no_show: [],
 };
 
-export default async function BookingDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function BookingDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ refus?: string }> }) {
+  const { id } = await params, { refus } = await searchParams;
   const ctx = await requireBusiness();
 
   const booking = await db.booking.findFirst({
@@ -65,6 +66,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
         <StatusBadge status={booking.status} />
       </div>
 
+      {(refus === "payee" || refus === "injoignable") && <p role="alert" className="rounded-md border border-destructive p-3 text-sm font-medium">{REFUS[refus]}</p>}
       <div className="flex flex-wrap gap-2">
         {(transitions[booking.status] ?? []).map(([status, label]) => (
           <form key={status} action={updateBookingStatus}>

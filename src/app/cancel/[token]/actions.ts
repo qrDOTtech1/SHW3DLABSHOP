@@ -3,6 +3,7 @@
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/mailer";
 import { bookingCancelledEmail } from "@/lib/emails";
+import { annulerCommande } from "@/lib/orders";
 
 /** Secure public cancellation via the booking's unique token. */
 export async function cancelBookingByToken(token: string) {
@@ -15,15 +16,10 @@ export async function cancelBookingByToken(token: string) {
   if (!booking) return { error: "Commande introuvable." };
   if (booking.status !== "pending") return { error: "La fabrication a commencé : contactez l'atelier pour annuler." };
 
-  await db.$transaction([
-    db.booking.update({ where: { id: booking.id }, data: { status: "cancelled" } }),
-    db.bookingStatusHistory.create({
-      data: {
-        businessId: booking.businessId, bookingId: booking.id,
-        oldStatus: booking.status, newStatus: "cancelled",
-      },
-    }),
-  ]);
+  const r = await annulerCommande(booking.id, booking.businessId, { de: ["pending"] });
+  if (r === "payee") return { error: "Votre paiement vient d'être reçu : la commande n'a pas été annulée. Pour l'annuler et demander un remboursement, contactez l'atelier." };
+  if (r === "injoignable") return { error: "Le paiement en ligne ne répond pas pour le moment : la commande n'a pas été annulée. Réessayez dans un instant." };
+  if (r === "impossible") return { error: "Cette commande a changé entre-temps. Rechargez la page." };
 
   const settings = await db.businessSettings.findUnique({
     where: { businessId: booking.businessId }, select: { timezone: true },

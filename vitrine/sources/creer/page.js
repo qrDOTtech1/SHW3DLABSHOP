@@ -35,7 +35,7 @@ const suivre = (type, detail) => C.track(type, { produit: P.id, objet: objet ?? 
 let pbs = [], avis = []; const compter = () => { const vus = new Set(); pbs = [...["dessin", "scan", "adresse", "client"].flatMap((q) => E.manque(q)), ...avis].filter((p) => !vus.has(p.champ) && vus.add(p.champ)); };   // avis : remarques du dessin (texte serré, accent absent de l'aperçu), dites sans jamais bloquer
 const ICI = /trop long|illisible|trop grande|couleurs claires|coupée au bord|se ressemblent|incomplète|pouvons imprimer|est un exemple|trop longue/;   // ce qui est faux se dit tout de suite ; ce qui manque, seulement quand on veut continuer
 const faute = (champ) => pbs.find((p) => p.champ === champ && (p.avis || E.montrer.has(champ) || (ICI.test(p.texte) && !(/^(p-|email)/.test(champ) && document.activeElement?.dataset.champ === champ))));
-const alerte = (champ, id) => h("span.alerte", { id, "data-alerte": champ, role: "status", maj: (n) => { const p = faute(champ), t = p?.texte ?? ""; if (n._t === t) return; n._t = t; n.classList.toggle("doux", Boolean(p?.avis)); n.replaceChildren(...(p ? [p.texte, p.remede && h("button.bout", { type: "button", onclick: () => p.remede.faire() }, p.remede.texte)].filter(Boolean) : [])); } });
+const alerte = (champ, id, court) => h("span.alerte", { id, "data-alerte": champ, role: "status", maj: (n) => { const p = faute(champ), dit = (court && p?.bref) || p?.texte, t = dit ?? ""; if (n._t === t) return; n._t = t; n.classList.toggle("doux", Boolean(p?.avis)); n.replaceChildren(...(p ? [dit, p.remede && h("button.bout", { type: "button", onclick: () => p.remede.faire() }, p.remede.texte)].filter(Boolean) : [])); } });
 
 /** Un champ de texte : libellé toujours visible, erreur dessous, touche « Entrée » qui avance. */
 function champ({ id, libelle, aide, lire, ecrire, grand, lignes, fin, gris, ...p }) {
@@ -180,7 +180,7 @@ const B = {
 };
 /** Le même dessin dans un autre style, avec les mots déjà écrits. */
 function styleDe(k) {
-  const c = C.applyModele(E.cfg, k), ex = C.MODELES[k].exemple, ecrit = (E.saisi.nom ?? "").trim(); if (E.choisi.couleurs) { c.fond = E.cfg.fond; c.accent = E.cfg.accent; }
+  const c = C.applyModele(E.cfg, k), ex = C.MODELES[k].exemple, ecrit = (E.saisi.nom ?? "").trim(); if (E.choisi.couleurs || k === E.cfg.modele) { c.fond = E.cfg.fond; c.accent = E.cfg.accent; }
   if (!ecrit) { c.nom = C.nomExemple(objet, k); if (!presentoir && E.saisi.ligne2 === undefined) { c.ligne2 = ex.ligne2; c.ligne3 = ex.ligne3; } } return adapter(c, E.choisi);
 }
 const A = { led: P.option_led && !souvenir && P.with_nfc && !P.bi_tag, braille: P.option_braille && !souvenir && objet !== "support" && !presentoir, grattoir: P.option_grattoir && objet === "carte", surface: !P.surface_imposee && objet && !souvenir, puce: P.with_nfc && objet, qrDos: P.with_nfc && objet === "carte" && !C.sansQrAuDos(P.outil) };
@@ -273,7 +273,7 @@ function adresse() {
   let l = [], i = 0; const DEBUT = "Écrivez le début, puis touchez la bonne adresse dans la liste.", liste = h("ul", { id: "adresses", role: "listbox", "aria-label": "Adresses proposées", hidden: true }), info = h("p.aide", { role: "status" }, DEBUT);
   const prendre = (x) => { document.activeElement?.blur?.(); met({ choix: x, q: "" }); setTimeout(() => $("#suite").focus({ preventScroll: true }), 50); };
   const peindreListe = () => { liste.hidden = !l.length; liste.replaceChildren(...l.map((x, k) => h("li", { id: "adr-" + k, role: "option", "aria-selected": k === i, onmousedown: (e) => e.preventDefault(), onclick: () => prendre(x) }, x.label))); n.setAttribute("aria-expanded", l.length > 0); if (l.length) n.setAttribute("aria-activedescendant", "adr-" + i); else n.removeAttribute("aria-activedescendant"); };
-  const chercher = rechercheAdresse((s, r) => { l = r; i = 0; peindreListe(); texte(info, s === "charge" ? "Recherche…" : s === "vide" ? "Aucune adresse trouvée. Vérifiez, ou remplissez-la à la main." : s === "erreur" ? "La recherche ne répond pas. Remplissez l'adresse à la main." : r.length ? "Touchez la bonne adresse." : DEBUT); if (r.length && etroit.matches && n.isConnected) scrollBy({ top: b.getBoundingClientRect().top - scene.getBoundingClientRect().bottom - 6, behavior: "instant" }); });
+  const chercher = rechercheAdresse((s, r) => { l = r; i = 0; peindreListe(); texte(info, s === "charge" ? "Recherche…" : s === "vide" ? "Aucune adresse trouvée. Vérifiez, ou remplissez-la à la main." : s === "erreur" ? "La recherche ne répond pas. Remplissez l'adresse à la main." : r.length ? "Touchez la bonne adresse." : DEBUT); if (r.length && n.isConnected && (etroit.matches || couche())) scrollBy({ top: (couche() ? n : b).getBoundingClientRect().top - hautLibre() - 6, behavior: "instant" }); });
   const b = champ({ id: "adresse", libelle: "Votre adresse", role: "combobox", "aria-autocomplete": "list", "aria-expanded": false, "aria-controls": "adresses", placeholder: "Ex. : 8 rue des Lilas, Vannes", lire: () => E.adresse.q, ecrire: (v) => { met({ q: v }); chercher(v); },
     onkeydown: (e) => { if (!l.length) return; if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); i = (i + (e.key === "ArrowDown" ? 1 : -1) + l.length) % l.length; peindreListe(); } else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); prendre(l[i]); } else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); l = []; peindreListe(); } } }), n = b.querySelector("input");
   if (a.q.trim().length > 2) chercher(a.q); return [h("div.adr", null, b, liste, info), manuel];
@@ -347,7 +347,7 @@ function reculer() { if (profondeur > 0) return history.back(); const k = SUITE[
 addEventListener("popstate", (e) => { const s = e.state?.shw ? e.state : { k: SUITE[0], n: 0 }; profondeur = s.n; if (!$("#tel").hidden && !s.tel) rangerTel(); if ($("#dlg").open && !s.dlg) $("#dlg").close(); if (Boolean(s.plein) !== plein) basculer(Boolean(s.plein)); if (s.k !== ecran && SUITE.includes(s.k)) changer(s.k, sensVers(s.k)); });
 
 /** Un défaut du dessin qui se règle à une autre question (deux couleurs trop proches choisies en plein écran…) : dit ici, avec le chemin. */
-const ailleurs = () => h("div", { maj: (n) => { const p = pbs.find((x) => !x.avis && ICI.test(x.texte) && SUITE.includes(ecranDe(x.champ)) && etapeDe(ecranDe(x.champ)) === "dessin" && !$("#ecran")?.querySelector(`[data-champ="${x.champ}"],[data-alerte="${x.champ}"]`)), cle = p?.texte ?? ""; if (n._c === cle) return; n._c = cle; n.hidden = !p; n.replaceChildren(...(p ? [h("p.alerte", { role: "status" }, p.texte), p.champ === "style" ? bout(p.remede.texte, p.remede.faire) : bout("Corriger maintenant", () => { E.montrer.add(p.champ); aller(ecranDe(p.champ)); viserChamp(p.champ); })] : [])); } });
+const ailleurs = () => h("div", { maj: (n) => { const p = pbs.find((x) => !x.avis && ICI.test(x.texte) && SUITE.includes(ecranDe(x.champ)) && etapeDe(ecranDe(x.champ)) === "dessin" && !$("#ecran")?.querySelector(`[data-champ="${x.champ}"],[data-alerte="${x.champ}"]`)), cle = p?.texte ?? ""; if (n._c === cle) return; n._c = cle; n.hidden = !p; n.replaceChildren(...(p ? [h("p.alerte", { role: "status" }, p.bref ?? p.texte), p.champ === "style" ? bout(p.remede.texte, p.remede.faire) : bout("Corriger maintenant", () => { E.montrer.add(p.champ); aller(ecranDe(p.champ)); viserChamp(p.champ); })] : [])); } });
 function changer(k, sens = 1, premier) {
   ecran = k; refus = ""; const e = ECRANS[k], et = etapeDe(k), val = (x) => (typeof x === "function" ? x() : x), dessin = et === "dessin" && objet; document.body.dataset.etape = et; document.body.dataset.ecran = k; photosVues = true; verso = false;
   const titre = h("h2.question", { tabindex: -1 }, val(e.titre).replace(" ?", "\u00a0?")), aide = val(e.aide), n = $("#ecran");
@@ -376,7 +376,8 @@ async function peindre() {
   try {
     await Compose.charger(c); if (t !== tour) return; const o = { logo: logoDe(c) };
     dernier = { recto: Compose.composer(c, { ...o, face: "recto" }), verso: Compose.composer(c, { ...o, face: "verso" }), couleurs: cs };
-    const ecrit = ZONE[document.activeElement?.dataset?.champ]; if (ecrit && etapeDe(ecran) === "dessin" && verso !== (faceDe(ecrit) === "verso")) { verso = !verso; S3?.face(verso ? "verso" : "recto"); }
+    const ou = document.activeElement, ecrit = ou?.value ? ZONE[ou.dataset?.champ] : undefined;      // à l'ouverture, l'objet garde la face montrée sur la fiche ; il se tourne quand on écrit
+    if (ecrit && etapeDe(ecran) === "dessin" && verso !== (faceDe(ecrit) === "verso")) { verso = !verso; S3?.face(verso ? "verso" : "recto"); }
     else if (ecrit && bouge && !plein && S3) { S3.viser(null); S3.recentrer(); }      // l'objet a pu rester sur la tranche : on écrit en le voyant de face
     remarquer(c, o);
     if (S3) S3.montrer(dernier); else { dedans.innerHTML = Compose.svg(c, { ...o, face: verso ? "verso" : "recto" }); viser2(); }
@@ -404,7 +405,7 @@ function placer() {
   cancelAnimationFrame(imagePlacer); imagePlacer = requestAnimationFrame(() => {
     const b = scene.getBoundingClientRect(), boite = (s) => { const n = $(s); return n && n.offsetParent !== null && getComputedStyle(n).visibility !== "hidden" ? n.getBoundingClientRect() : null; }; let x0 = 0, x1 = b.width, y0 = 0, y1 = b.height;
     if (plein) { const d = boite(".vue.dessus"), v = boite(".vue.zoom"), t = boite(".tiroir"); if (d) y0 = d.bottom - b.top; if (t && t.left > b.width * .35) x1 = t.left - b.left; else if (t) y1 = t.top - b.top; if (v) y1 = Math.min(y1, v.top - b.top); }
-    else { const g = boite("#gestes"), fixe = getComputedStyle(scene).position === "fixed"; if (fixe) x1 = $("#feuille").getBoundingClientRect().left; y0 = R.classList.contains("clavier") && !fixe ? 0 : innerHeight < 560 && fixe ? 0 : fixe ? 80 : entete() ? 60 : 8; const a = boite("#attente"); if (a) y0 = Math.max(y0, a.bottom - b.top); if (g) y1 = g.top - b.top; }
+    else { const g = boite("#gestes"), fixe = getComputedStyle(scene).position === "fixed"; if (fixe) x1 = $("#feuille").getBoundingClientRect().left; y0 = R.classList.contains("clavier") && !fixe ? 0 : innerHeight < 560 && fixe ? 0 : fixe ? 80 : entete() ? 60 : 8; const a = boite("#attente"); if (a) y0 = Math.max(y0, a.bottom - b.top); if (g) y1 = g.top - b.top; if (fixe && R.classList.contains("clavier")) y1 = Math.min(y1, vv.offsetTop + vv.height); }
     const m = Math.min(22, b.width * .03), r = { x: x0 + m, y: y0 + 4, w: Math.max(40, x1 - x0 - 2 * m), h: Math.max(40, y1 - y0 - 10) };
     for (const n of [plat, $("#photos"), $(".fab-coupe")]) if (n) Object.assign(n.style, { left: r.x + "px", top: r.y + "px", width: r.w + "px", height: r.h + "px" }); plat.style.padding = `${Math.min(r.h * .08, 60)}px ${Math.min(r.w * .07, 70)}px`; viser2();
     S3?.cadrer({ x: r.x / b.width, y: r.y / b.height, w: r.w / b.width, h: r.h / b.height });
@@ -436,19 +437,23 @@ const ZONE = { nom: "nom", ligne2: "ligne2", ligne3: "ligne3", dessin: "dessin",
 function elements() {
   const n = E.lignes(), c = souvenir ? champsSouvenir() : null; return [
     !sansNom && ["nom", c?.[0] ?? (presentoir ? "Le nom" : "Votre nom"), B.nom], n >= 2 && ["ligne2", c?.[1] ?? (presentoir ? "La phrase" : "Sous le nom"), B.ligne2], n >= 3 && !presentoir && ["ligne3", c?.[2] ?? "Numéro ou site", B.ligne3],
-    !souvenir && !sansNom && ["dessin", sansDessin ? "Votre logo" : P.logo_client ? "Logo ou dessin" : "Dessin", () => [B.logo(), B.etatLogo(), !E.cfg.logoId && !sansDessin && B.dessins()]], ["fond", unicolore() ? "Couleur" : "Couleur " + DE_LA, () => [alerte("couleurs"), B.teintes("fond")]], !unicolore() && ["accent", "Couleur du relief", () => [alerte("couleurs"), B.teintes("accent")]],
-    ["style", souvenir ? "Le souvenir" : "Style", B.metiers], presentoir && ["usage", "Usage et étoiles", () => [B.etoiles(), B.usage()]], presentoir && ["appel", "Phrase du bas", B.appel], P.bi_tag && ["faces", "Phrases des faces", B.faces], ["police", "Écriture", B.ecriture], !souvenir && ["taille", objet === "porte_cle" ? "Forme" : "Taille", () => [objet === "porte_cle" ? B.forme() : B.format(), alerte("pastille")]],
+    !souvenir && !sansNom && ["dessin", sansDessin ? "Votre logo" : P.logo_client ? "Logo ou dessin" : "Dessin", () => [B.logo(), B.etatLogo(), !E.cfg.logoId && !sansDessin && B.dessins()]], ["fond", unicolore() ? "Couleur" : "Couleur " + DE_LA, () => B.teintes("fond")], !unicolore() && ["accent", "Couleur du relief", () => B.teintes("accent")],
+    ["style", souvenir ? "Le souvenir" : "Style", B.metiers], presentoir && ["usage", "Usage et étoiles", () => [B.etoiles(), B.usage()]], presentoir && ["appel", "Phrase du bas", B.appel], P.bi_tag && ["faces", "Phrases des faces", B.faces], ["police", "Écriture", B.ecriture], !souvenir && ["taille", objet === "porte_cle" ? "Forme" : "Taille", () => (objet === "porte_cle" ? B.forme() : B.format())],
     A.surface && ["surface", "Surface", B.surface], (A.led || A.braille || A.grattoir) && ["options", "Options", () => [A.braille && B.braille(), A.grattoir && B.grattoir(), A.led && h("h2", null, "Puce lumineuse" + plusPrix(C.SUPPLEMENT_LED)), A.led && B.lumiere()]], (A.qrDos || presentoir) && ["qr", "QR code", presentoir ? B.qrDevant : B.qrDos], A.puce && ["puce", "Puce", B.puce]].filter(Boolean);
 }
 function entrer(id) { if (plein || !objet) return; rendre = document.activeElement; plein = true; empiler(); plein = false; basculer(true); if (id) choisirElement(id); }
 function basculer(o) {
   plein = o; element = null; cible = null; zoom2 = 1; glisse = [0, 0]; replie = false; const p = $("#plein"); R.toggleAttribute("data-plein", o); p.hidden = !o; for (const n of [$("#barre"), $("#feuille")]) n.inert = o; S3?.plein(o); S3?.reperes(o);
   if (o) { p.replaceChildren(h("div.vue.dessus", null, bout("Fermer", () => history.back(), "g"), h("strong.prix-plein", { "aria-label": "Prix", maj: (n) => texte(n, court(E.prix().total)) }), G.annuler(), G.retablir()), h("div.vue.zoom", null, bout("Agrandir", () => zoomer(1.3), "g"), bout("Réduire", () => zoomer(1 / 1.3), "g"), G.retourner(), bout("Recentrer", recentrer, "g")), h("div.tiroir", { role: "region", "aria-label": "Réglage" })); listeElements(); p.querySelector("button").focus({ preventScroll: true }); suivre("zoom", { detail: "plein" }); }
-  else { p.replaceChildren(); R.style.removeProperty("--tiroir"); S3?.viser(null); S3?.eclairer(null); S3?.recentrer(); if (rendre?.isConnected) rendre.focus({ preventScroll: true }); }
+  else { p.replaceChildren(); R.style.removeProperty("--tiroir"); S3?.viser(null); S3?.eclairer(null); S3?.recentrer(); if (rendre?.isConnected) rendre.focus({ preventScroll: true }); setTimeout(direAuRetour, 120); }
   compter(); vif(); placer();
 }
+/** Sorti du plein écran avec un défaut : son message est amené juste sous l'objet. */
+function direAuRetour() { const n = $$("#ecran .alerte:not(.doux)").find((x) => x.textContent && x.offsetParent); if (plein || !n) return; const r = n.getBoundingClientRect(), haut = hautLibre(), bas = $("#achat").getBoundingClientRect().top; if (r.top < haut || r.bottom + 70 > bas) scrollBy({ top: r.top - haut - 12, behavior: "instant" }); }
 const zoomer = (f) => { if (S3) S3.zoom(f); else { zoom2 = Math.min(3, Math.max(1, zoom2 * f)); if (zoom2 === 1) glisse = [0, 0]; viser2(); } }, recentrer = () => { zoom2 = 1; glisse = [0, 0]; cible = null; if (S3) { S3.viser(null); S3.recentrer(); } else viser2(); };
-function tiroir(titre, bouton, corps) { $("#plein").classList.toggle("regle", Boolean(element)); const t = $(".tiroir"), c = h("div.corps", null, corps); t.replaceChildren(h("button.poignee", { type: "button", "aria-hidden": "true", tabindex: -1, onclick: () => { if (!t._tire) fermerTiroir(); } }), h("div.titre", null, h("h2", null, titre), bouton), c); tirer(t); vif(); mesurerTiroir(); }
+/** Dans le tiroir, le défaut se dit sous le titre, hors de la partie qui défile : il reste visible pendant le choix. */
+const TETE = { fond: "couleurs", accent: "couleurs", taille: "pastille" };
+function tiroir(titre, bouton, corps) { $("#plein").classList.toggle("regle", Boolean(element)); const t = $(".tiroir"), c = h("div.corps", null, corps); t.replaceChildren(h("button.poignee", { type: "button", "aria-hidden": "true", tabindex: -1, onclick: () => { if (!t._tire) fermerTiroir(); } }), h("div.titre", null, h("h2", null, titre), bouton), ...(!element || TETE[element] ? [alerte(TETE[element] ?? "couleurs", undefined, true)] : []), c); tirer(t); vif(); mesurerTiroir(); }
 function listeElements() { element = null; cible = null; tiroir("Que changer\u00a0?", bout(replie ? "Montrer la liste" : "Cacher la liste", () => { replie = !replie; listeElements(); }, "lien"), replie ? [] : h("div.choix", null, elements().map(([id, l]) => bout(l, () => choisirElement(id))))); }
 function choisirElement(id) {
   const l = elements(), e = l.find(([k]) => k === id) ?? l.find(([k]) => k === "fond"); element = e[0]; const z = ZONE[element] ?? null;
@@ -492,16 +497,20 @@ function autres() {
 $("#produit").replaceChildren(h("h1", null, P.name), donnees.famille?.length ? bout("Changer d'objet", autres, "lien") : "");
 function repris(quoi) {
   $("#repris")?.remove(); const apres = (f, suite) => () => { f(); repris(suite); if (ecran === SUITE[0]) changer(ecran, -1); else aller(SUITE[0]); $("#repris button")?.focus({ preventScroll: true }); }; if (!quoi) return;
-  $("#etapes").before(h("p.repris", { id: "repris", role: "status" }, quoi === "efface" ? "Dessin effacé. " : "Votre dessin vous attendait. ", quoi === "efface" ? bout("Le reprendre", apres(E.reprendreAncien, "garde"), "lien") : bout("Repartir de zéro", apres(E.recommencer, "efface"), "lien")));
+  $("#etapes").before(h("p.repris", { id: "repris", role: "status" }, quoi === "efface" ? "Dessin effacé. " : "Votre dessin vous attendait. ", quoi === "efface" ? bout("Le reprendre", apres(E.reprendreAncien, "garde"), "lien") : bout(E.fiche ? "Repartir du modèle de la fiche" : "Repartir de zéro", apres(E.recommencer, "efface"), "lien")));
 }
 if (E.repris) repris("garde"); else if (E.ancien && !(E.saisi.nom ?? "").trim()) repris("efface");
 
 /* ---------- clavier du téléphone : la question et son champ restent à l'écran ---------- */
-const vv = window.visualViewport;
+const vv = window.visualViewport, couche = () => innerHeight < 560 && innerWidth > innerHeight;      // couché : téléphone en paysage
+/** Bas de ce qui couvre le haut de la page : l'objet collé (téléphone debout), sinon rien. */
+const hautLibre = () => (getComputedStyle(scene).position === "sticky" ? Math.max(0, scene.getBoundingClientRect().bottom) : vv?.offsetTop ?? 0);
 /** Un bloc qui vient de s'ouvrir sous le doigt ne doit pas rester caché derrière la barre du prix. */
-function montrer(n) { const r = n.getBoundingClientRect(), t = n.closest(".corps"), bas = (t ?? $("#achat")).getBoundingClientRect()[t ? "bottom" : "top"], haut = t ? t.getBoundingClientRect().top : etroit.matches && getComputedStyle(scene).position === "sticky" ? scene.getBoundingClientRect().bottom : 0, d = Math.min(r.bottom - bas + 10, r.top - haut - 10); if (d > 0) (t ?? window).scrollBy({ top: d, behavior: calme.matches ? "auto" : "smooth" }); }
+function montrer(n) { const r = n.getBoundingClientRect(), t = n.closest(".corps"), bas = (t ?? $("#achat")).getBoundingClientRect()[t ? "bottom" : "top"], haut = t ? t.getBoundingClientRect().top : hautLibre(), d = Math.min(r.bottom - bas + 10, r.top - haut - 10); if (d > 0) (t ?? window).scrollBy({ top: d, behavior: calme.matches ? "auto" : "smooth" }); }
 /** Amène le champ entre l'objet et la barre du prix, jamais dessous. */
-function degager(n) { if (!n?.isConnected || !R.classList.contains("clavier") || plein) return; const r = n.closest(".ch,.nb")?.getBoundingClientRect(), colle = getComputedStyle(scene).position === "sticky", haut = colle ? scene.getBoundingClientRect().bottom : vv.offsetTop, bas = $("#achat").getBoundingClientRect().top; if (r && (r.top < haut + 4 || r.bottom > bas - 4)) scrollBy({ top: r.top - haut - Math.max(6, (bas - haut - r.height) / 2), behavior: "instant" }); }
+function degager(n) { if (!n?.isConnected || !R.classList.contains("clavier") || plein) return; const haut = hautLibre(), bas = $("#achat").getBoundingClientRect().top; let r = n.closest(".ch,.nb")?.getBoundingClientRect();
+  if (r && (r.height > bas - haut - 12 || couche())) r = n.getBoundingClientRect();      // pas la place du titre et du champ : le champ, entier
+  if (r && (r.top < haut + 4 || r.bottom > bas - 4)) scrollBy({ top: r.top - haut - Math.max(6, (bas - haut - r.height) / 2), behavior: "instant" }); }
 document.addEventListener("focusin", (e) => setTimeout(degager, 20, e.target));
 function clavier() {
   if (!vv) return; const z = vv.scale > 1.05, n = document.activeElement, o = !z && vv.height < innerHeight * .78 && Boolean(n?.matches("input:not([type=file]),textarea")), avant = R.classList.contains("clavier");

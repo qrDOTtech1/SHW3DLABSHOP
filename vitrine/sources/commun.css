@@ -26,6 +26,7 @@ footer{background:var(--papier2);border-top:1px solid var(--trait);padding:2.6re
 .cascade>*{transition:opacity .5s,transform .6s cubic-bezier(.15,.9,.25,1)}.cascade.attend>*{opacity:0;transform:translateY(34px) skewY(2deg)}
 .cascade>*:nth-child(6n+2){transition-delay:.05s}.cascade>*:nth-child(6n+3){transition-delay:.1s}.cascade>*:nth-child(6n+4){transition-delay:.15s}.cascade>*:nth-child(6n+5){transition-delay:.2s}.cascade>*:nth-child(6n+6){transition-delay:.25s}
 .achat-mobile{display:none;transition:transform .25s,visibility .25s}.achat-mobile.cache{transform:translateY(110%);visibility:hidden}
+@media(max-width:24em){.menu{position:static}.menu div{left:1rem;right:1rem;min-width:0;overflow-wrap:anywhere;max-height:calc(100vh - 7rem);overflow-y:auto}.menu div a{padding:.6rem}}
 @media(max-width:1180px){#barre nav{display:none}.menu{display:block;order:1}.theme{margin-left:auto}#barre .bt{order:2}}
 /* France : drapeau aux couleurs du site, filet, et logo qui passe en tricolore */
 .dr,.fr i{display:inline-block;flex:none;width:1.32em;height:.88em;border-radius:2px;background:linear-gradient(90deg,#0055a4 33.34%,#fff 33.34% 66.67%,#ef4135 66.67%);box-shadow:0 0 0 1px #0000002e;vertical-align:-.06em}.fr{display:inline-flex;align-items:center;gap:.5em;font-weight:650;white-space:nowrap}

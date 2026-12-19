@@ -118,11 +118,13 @@ function caler(q, z, cible, depart) {
   if (q.nfc_mode === "sans") return cible; const r = q.nfc_taille / 2 + q.nfc_jeu, cote = [-1, 0, 1];
   const tient = ([x, y]) => q.nfc_forme === "rond" ? lire(z, x, y) >= r + 1.18 : cote.every((i) => cote.every((j) => (!i && !j) || lire(z, x + i * r, y + j * r) >= (i && j ? .9 : 1.18)));
   if (tient(cible)) return cible;
-  if (!tient(depart)) { depart = plusProfond(z); if (!tient(depart)) throw new Refus("puce trop grande"); }
+  if (!tient(depart)) { depart = plusProfond(z, (p) => Math.hypot(...p)); if (!tient(depart)) throw new Refus("puce trop grande"); }
   const p = (t) => [depart[0] + (cible[0] - depart[0]) * t, depart[1] + (cible[1] - depart[1]) * t]; let lo = 0, hi = 1;
   for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (tient(p(m))) lo = m; else hi = m; } return p(lo);
 }
-const plusProfond = (z) => { let k = 0; z.d.forEach((v, i) => { if (v > z.d[k]) k = i; }); return [z.x0 + (k % z.nx) * z.p, z.y0 + Math.floor(k / z.nx) * z.p]; };
+const plusProfond = (z, loin) => { let k = 0; z.d.forEach((v, i) => { if (v > z.d[k]) k = i; }); const en = (i) => [z.x0 + (i % z.nx) * z.p, z.y0 + Math.floor(i / z.nx) * z.p];
+  // a egalite (zone allongee d'une jauge), le moteur part du milieu, pas du bord gauche
+  if (loin) { const m = z.d[k] - .12; let d = Infinity; z.d.forEach((v, i) => { if (v >= m) { const e = loin(en(i)); if (e < d - 1e-6) { d = e; k = i; } } }); } return en(k); };
 
 const chiffres = (t) => ligne(t, "verdana_gras", G.communs.cap_min), surBase = (ps, x, y) => { const b = boite(ps); return deplacer(ps, x - (b[0] + b[2]) / 2, y - b[1]); };
 /** Cartes-outils : trous, bande reservee (le decor l'evite), chiffres et graduations graves. */

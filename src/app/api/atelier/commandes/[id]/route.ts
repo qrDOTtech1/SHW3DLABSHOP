@@ -46,7 +46,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (d.statut === "prete" && order.status === "pending") {
       await changeOrderStatus({ orderId: id, businessId: shop.id, status: "confirmed" });
     }
-    const ok = await changeOrderStatus({ orderId: id, businessId: shop.id, status: INTERNE[d.statut], tracking: d.suivi });
+    const { ok, erreur } = await changeOrderStatus({ orderId: id, businessId: shop.id, status: INTERNE[d.statut], tracking: d.suivi });
+    if (erreur) return NextResponse.json({ error: erreur }, { status: 409 });       // annulation refusée : payée à l'instant, ou Stripe injoignable
     if (!ok && d.suivi) await db.booking.update({ where: { id }, data: { trackingNumber: d.suivi } });
     if (!ok && !d.suivi) return NextResponse.json({ error: "transition impossible" }, { status: 409 });
   } else if (d.action === "photo") {

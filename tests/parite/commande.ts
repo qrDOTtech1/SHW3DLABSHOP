@@ -23,11 +23,11 @@ export const LOGO = { png: "00000000-0000-4000-8000-000000000001", svg: "0000000
 const etat = vi.hoisted(() => ({ service: null as Record<string, unknown> | null, offres: [] as unknown[], commande: null as Record<string, unknown> | null,
   liens: [] as { url: string; opts: unknown }[] }));
 vi.mock("@/lib/db", () => {
-  const tx = { booking: { create: async ({ data }: { data: Record<string, unknown> }) => { etat.commande = data; return { id: "commande", publicCancelToken: "x" }; } },
+  const tx = { $executeRaw: async () => 1, booking: { create: async ({ data }: { data: Record<string, unknown> }) => { etat.commande = data; return { id: "commande", publicCancelToken: "x" }; } },
     bookingAddon: { createMany: async () => null }, bookingStatusHistory: { create: async () => null } };
   return { db: {
     business: { findFirst: async () => ({ id: "b", name: "SHW3D", slug: "shw-3dlab", email: null, stripeConnected: false, stripeAccountId: null }) },
-    service: { findFirst: async () => etat.service }, serviceAddon: { findMany: async () => [] }, offer: { findMany: async () => etat.offres },
+    booking: { findMany: async () => [] }, service: { findFirst: async () => etat.service }, serviceAddon: { findMany: async () => [] }, offer: { findMany: async () => etat.offres },
     upload: { findUnique: async ({ where }: { where: { id: string } }) => (where.id.startsWith("00000000-0000-4000") ? { id: where.id } : null) },
     customer: { findFirst: async () => null, create: async () => ({ id: "c" }) }, shortLink: { update: async () => null }, event: { create: async () => null },
     $transaction: async (f: (t: typeof tx) => unknown) => f(tx),

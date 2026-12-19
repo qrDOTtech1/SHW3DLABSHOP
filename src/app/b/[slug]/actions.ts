@@ -13,7 +13,7 @@ import { paliers, prixUnitaire } from "@/lib/prix";
 import { creerLienCourt } from "@/lib/liens";
 import { CREDIT, FORMAT_CODE, REMISE, verifierCode } from "@/lib/parrainage";
 import { enqueueRender, renderHash } from "@/lib/nfc-render";
-import { annulerEssai, attendPaiement, avecVerrou, commandeDeLEssai, definitive, DejaPayee, empreinte, essaiDe, fermerPaiements, ouvrirPaiement, PaiementInjoignable, paiementPour, PATIENCE, REESSAYEZ, usagesCode, type CommandeEssai } from "@/lib/essai-commande";
+import { annulerEssai, attendPaiement, avecVerrou, cleClient, commandeDeLEssai, definitive, DejaPayee, empreinte, essaiDe, fermerPaiements, ouvrirPaiement, PaiementInjoignable, paiementPour, PATIENCE, REESSAYEZ, retiennentAvoir, seancePayee, usagesCode, type CommandeEssai } from "@/lib/essai-commande";
 import { banConfirme, formaterAdresse, urlRechercheBan, validerManuelle, type BanFeature } from "@/lib/adresse";
 
 /**
@@ -35,8 +35,8 @@ async function getBusinessBySlug(slug: string) {
 /** Au scan : la page de contact, ou le lien choisi (souvenir : toujours le lien choisi). */
 const enCarte = (c: NfcConfig, objet: string) => c.contact.mode === "carte" && objet !== "souvenir";
 
-/** paye : déjà réglée (chez Stripe ou dans la base), seule sa page de confirmation est à montrer. */
-type Reponse = { error?: string; checkoutUrl?: string | null; bookingId?: string; paye?: true };
+/** paye : déjà réglée (chez Stripe ou dans la base), seule sa page de confirmation est à montrer. enFabrication : pas réglée, mais l'atelier l'a commencée. */
+type Reponse = { error?: string; checkoutUrl?: string | null; bookingId?: string; paye?: true; enFabrication?: true };
 
 /**
  * Creates the order (+customer). Returns a Stripe checkout URL when online payment is possible.
@@ -125,7 +125,10 @@ export async function createPublicOrder(slug: string, input: unknown): Promise<R
   type Suite = { r: Reponse; apres?: () => Promise<void> };          // apres : emails, envoyés une fois le verrou rendu
   const deposer = async (): Promise<Suite> => {
     const ancienne = d.essai ? await commandeDeLEssai(business.id, d.essai) : null;
-    if (ancienne && definitive(ancienne)) return { r: { bookingId: ancienne.id, paye: true } };
+    if (ancienne && definitive(ancienne)) {                             // « payée » seulement si elle l'est vraiment : l'atelier peut commencer avant d'être réglé
+      const payee = ancienne.depositPaid || await seancePayee(ancienne, business).catch(() => null);
+      return { r: { bookingId: ancienne.id, ...(payee ? { paye: true } : { enFabrication: true }) } };
+    }
     const unit = prixUnitaire(service.priceCents, paliers(service.priceTiers), d.quantity)
       + addons.reduce((s, a) => s + a.priceCents, 0) + (d.config ? supplement(d.config) : 0);
     const gross = unit * d.quantity;
@@ -168,9 +171,16 @@ export async function createPublicOrder(slug: string, input: unknown): Promise<R
     const remiseParrain = parrainId ? Math.min(REMISE, apresOffre) : 0;
     const avantAvoir = apresOffre - discount - remiseParrain;
     // avoir de parrainage du client (meme email) : deduit automatiquement, debite au paiement
+    // une autre commande à payer l'a déjà déduit : il n'est plus libre tant qu'elle vit
+    const retenues = (await retiennentAvoir(business.id, d.customer_email)).filter((b) => b.id !== ancienne?.id && !aRendre.some((x) => x.id === b.id));
+    let retenu = retenues.reduce((s, b) => s + b.avoirUtiliseCents, 0);
+    // sans clé (ancien parcours), revenir de Stripe refait une commande : l'essai d'avant du même produit laisse sa place, le client garde son avoir
+    if (!d.essai) for (const b of retenues.filter((b) => b.status === "pending" && b.serviceId === service.id && !essaiDe(b.configJson))) {
+      try { if (!await fermerPaiements(b, business)) { aRendre.push(b); retenu -= b.avoirUtiliseCents; } } catch (e) { console.error("[avoir] essai précédent gardé", b.id, e); }
+    }
     const clientConnu = await db.customer.findFirst({ where: { businessId: business.id, email: d.customer_email }, select: { avoirCents: true } });
     const avance = ancienne && !ancienne.depositAmountCents && ancienne.customer.email === d.customer_email ? ancienne.avoirUtiliseCents : 0;   // déjà débité pour cet essai : il sera rendu
-    const avoir = Math.min((clientConnu?.avoirCents ?? 0) + avance, avantAvoir);
+    const avoir = Math.min(Math.max(0, (clientConnu?.avoirCents ?? 0) + avance - retenu), avantAvoir);
     const total = avantAvoir - avoir;
 
     const now = new Date();
@@ -186,8 +196,8 @@ export async function createPublicOrder(slug: string, input: unknown): Promise<R
     }
     if (d.essai && trop()) return { r: TROP };
     // le contenu a changé : les anciennes pages de paiement sont fermées AVANT toute écriture, l'ancien prix ne peut plus être payé
-    if (ancienne && await fermerPaiements(ancienne, business) === "payee") return { r: { bookingId: ancienne.id, paye: true } };
-    for (const b of aRendre) if (await fermerPaiements(b, business) === "payee") return { r: { error: "Code promo invalide ou expiré." } };
+    if (ancienne && await fermerPaiements(ancienne, business)) return { r: { bookingId: ancienne.id, paye: true } };
+    for (const b of aRendre) if (await fermerPaiements(b, business)) return { r: { error: "Code promo invalide ou expiré." } };
 
     // produit configurable : lien court, réglages du moteur et photo, propres à CETTE commande
     let configJson: object | undefined, personalization = d.personalization || null, codeCourt: string | null = null, codeVerso: string | null = null;
@@ -319,11 +329,15 @@ export async function createPublicOrder(slug: string, input: unknown): Promise<R
         catch (e) { console.error("[stripe] checkout create failed", e); return { r: { error: REESSAYEZ }, apres: prevenir }; }
       }
       try {
-        return { r: { checkoutUrl: await ouvrirPaiement(p, business, slug), bookingId: order.id }, apres: prevenir };
+        return { r: { checkoutUrl: await ouvrirPaiement(p, business, slug, PATIENCE), bookingId: order.id }, apres: prevenir };
       } catch (e) {
         console.error("[stripe] checkout create failed", e);
         // Stripe failed mid-flow: keep the order, clear the phantom online payment.
-        await db.booking.update({ where: { id: order.id }, data: { depositAmountCents: 0 } });
+        // l'avoir n'attend plus de paiement : il est débité maintenant, comme pour toute commande réglée à la remise
+        await db.$transaction(async (tx) => {
+          await tx.booking.update({ where: { id: order.id }, data: { depositAmountCents: 0 } });
+          if (avoir > 0) await tx.customer.update({ where: { id: customer.id }, data: { avoirCents: { decrement: avoir } } });
+        });
       }
     }
 
@@ -343,7 +357,9 @@ export async function createPublicOrder(slug: string, input: unknown): Promise<R
   };
 
   try {
-    const { r, apres } = d.essai ? await avecVerrou(d.essai, deposer) : await deposer();
+    // une à la fois pour ce dessin, cette personne (avoir) et ce code (nombre d'utilisations) : le compte et la commande ne peuvent pas se croiser
+    const code = (d.promo_code ?? "").trim().toUpperCase();
+    const { r, apres } = await avecVerrou([...(d.essai ? [d.essai] : []), cleClient(d.customer_email), ...(code ? [`code:${code}`] : [])], deposer);
     await apres?.();
     return r;
   } catch (e) {

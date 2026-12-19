@@ -22,7 +22,7 @@ vi.mock("@/lib/db", () => {
     offer: { findMany: async () => OFFRES }, upload: { findUnique: async () => ({ id: "x" }) }, customer: { findFirst: async () => null, create: cree }, event: { create: cree },
     shortLink: { create: async ({ data }: { data: { code: string } }) => { ecrit.liens.push({ ...data, code: "" }); }, update: cree },
     vitrineReglages: { findUnique: async () => ({ pages: ecrit.pages }), upsert: async ({ update }: { update: { pages: string[] } }) => { ecrit.pages = update.pages; } },
-    booking: { findFirst: async () => null },
+    booking: { findFirst: async () => null, findMany: async () => [] },
     $transaction: async (f: (t: unknown) => unknown) => f(tx) } };
 });
 import { createPublicOrder } from "@/app/b/[slug]/actions";
@@ -67,7 +67,7 @@ describe("même commande dans l'ancien et le nouveau parcours", () => {
     if (E.cfg.modele !== a.modele) E.modele(a.modele);
     if (objet === "presentoir") E.variante("rdv");
     E.ecrire("nom", "Chez Marius"); if (objet !== "presentoir") { E.ecrire("ligne2", "Cuisine"); E.ecrire("ligne3", "06 12 34 56 78"); }
-    E.teintes("noir", "or-soie"); E.mettre("police", "bebas"); E.mettre("picto", a.cfg.picto); E.mettre("forme", a.cfg.forme);
+    E.teintes("noir", "or-soie"); E.modifier("police", (c: NfcConfig) => { c.police = "bebas"; E.choisi.police = true; }); E.mettre("picto", a.cfg.picto); E.mettre("forme", a.cfg.forme);
     if (a.cfg.grattoir) E.mettre("grattoir", true); if (a.cfg.braille) E.mettre("braille", true);
     if (a.cfg.contact.mode === "lien") E.scan({ lien: LIEN }); if (a.cfg.biTag) E.scan({ lienVerso: LIEN }); if (a.cfg.noms.length) E.scan({ noms: ["Léa", "Paul"] });
     E.changer({ qte }); Object.assign(E.client, { nom: "Marius Dupont", email: "marius@exemple.fr", tel: "06 12 34 56 78" }); Object.assign(E.adresse, { manuel: true, m: { rue: "1 rue des Lilas", cp: "56000", ville: "Vannes", pays: "France" } });

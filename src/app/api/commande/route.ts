@@ -58,7 +58,8 @@ export async function POST(req: Request) {
     if ("error" in r && r.error) return non(/^Trop de commandes/.test(r.error) ? 429 : 400, r.error);
     if ("checkoutUrl" in r && r.checkoutUrl) return NextResponse.json({ url: r.checkoutUrl }, { headers: { "Cache-Control": "no-store" } });
     // payee : cette clé d'essai a déjà servi à une commande réglée, rien de nouveau n'a été créé
-    return NextResponse.json({ url: `/b/${SHOP_SLUG}/confirmed/${r.bookingId}${r.paye ? "?paid=1" : ""}`, ...(r.paye ? { payee: true } : {}) }, { headers: { "Cache-Control": "no-store" } });
+    // enFabrication : même chose, mais elle n'est pas réglée ; la page le dit (« deja »), sans jamais parler de paiement reçu
+    return NextResponse.json({ url: `/b/${SHOP_SLUG}/confirmed/${r.bookingId}${r.paye ? "?paid=1" : r.enFabrication ? "?deja=1" : ""}`, ...(r.paye ? { payee: true } : r.enFabrication ? { enFabrication: true } : {}) }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     console.error("[commande]", e);
     return non(500, "La commande n'est pas partie : un souci de notre côté. Réessayez dans une minute, votre dessin est gardé.");

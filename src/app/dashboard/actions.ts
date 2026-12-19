@@ -8,7 +8,7 @@ import { stripe, appUrl, modeStripe } from "@/lib/stripe";
 import { z } from "zod";
 import { ensureNfcPack } from "@/lib/bootstrap";
 import { sendEmail } from "@/lib/mailer";
-import { changeOrderStatus } from "@/lib/orders";
+import { changeOrderStatus, REFUS } from "@/lib/orders";
 import {
   serviceSchema, customerSchema,
   settingsSchema, businessSchema, bookingStatusSchema, addonSchema,
@@ -122,9 +122,10 @@ export async function updateBookingStatus(formData: FormData) {
   const ctx = await requireBusiness();
   const status = bookingStatusSchema.parse(String(formData.get("status")));
   const id = String(formData.get("id"));
-  await changeOrderStatus({ orderId: id, businessId: ctx.business.id, status, actorProfileId: ctx.user.id });
+  const { erreur } = await changeOrderStatus({ orderId: id, businessId: ctx.business.id, status, actorProfileId: ctx.user.id });
   revalidatePath("/dashboard/bookings");
   revalidatePath(`/dashboard/bookings/${id}`);
+  redirect(`/dashboard/bookings/${id}${erreur ? `?refus=${erreur === REFUS.payee ? "payee" : "injoignable"}` : ""}`);
 }
 
 /* ─────────── MANUAL ORDER + TRACKING ─────────── */

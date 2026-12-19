@@ -45,10 +45,10 @@ function lignesSimples(c: NfcConfig, quantite: number): [string, string][] {
 
 export default async function ConfirmedPage({ params, searchParams }: {
   params: Promise<{ slug: string; bookingId: string }>;
-  searchParams: Promise<{ paid?: string; souci?: string }>;
+  searchParams: Promise<{ paid?: string; souci?: string; deja?: string }>;
 }) {
   const { slug, bookingId } = await params;
-  const { paid, souci } = await searchParams;
+  const { paid, souci, deja } = await searchParams;
 
   const business = await db.business.findFirst({ where: { slug }, select: { id: true, name: true, address: true, cancellationPolicy: true, stripeConnected: true, stripeAccountId: true } });
   if (!business) notFound();
@@ -71,7 +71,7 @@ export default async function ConfirmedPage({ params, searchParams }: {
 
   // paiement : la base d'abord ; si elle attend encore, Stripe le sait peut-être déjà (sa confirmation arrive parfois après le client)
   let vue: Vue = booking.status === "cancelled" ? "annulee" : booking.depositPaid ? "payee" : attendPaiement(booking) ? "apayer" : "remise";
-  if (vue === "apayer") {
+  if (vue === "apayer" || (vue === "remise" && booking.depositAmountCents > 0)) {      // commencée par l'atelier sans paiement : le client a pu payer depuis
     try { for (const p of booking.payments) if ((await etatSeance(p.stripeCheckoutSessionId!, business)).etat === "payee") { vue = "payee"; break; } }
     catch { if (paid === "1") vue = "verif"; }
   }
@@ -138,7 +138,8 @@ export default async function ConfirmedPage({ params, searchParams }: {
             <p className={s.chapo}>Cela prend un instant. Ne payez pas une deuxième fois : rechargez cette page dans une minute.</p>
             <div className={s.actions}><a className={s.bt} href={`${boutique}/confirmed/${booking.id}?paid=1`}>Recharger la page</a></div>
           </> : <>
-            <h1>{faite ? "Votre commande est prête" : "Merci, votre commande est reçue"}</h1>
+            <h1>{faite ? "Votre commande est prête" : deja ? "Cette commande est déjà en fabrication" : "Merci, votre commande est reçue"}</h1>
+            {deja && <p className={s.chapo}>Elle ne peut plus être modifiée ici. Pour un changement, <a href="/services#contact-carte">écrivez-nous</a>. Pour un autre objet, faites une nouvelle commande.</p>}
             <p className={s.chapo}>{vue === "payee" ? `Votre paiement de ${formatEuros(booking.depositAmountCents || booking.totalPriceCents)} est bien reçu.` : booking.totalPriceCents > 0 ? `Vous réglerez ${total} à la remise de votre commande.` : "Il n'y a rien à payer."}</p>
             {email && (parti || vaPartir) && <p className={s.chapo}>{parti ? `Un email de confirmation a été envoyé à ${email}, avec un lien pour suivre votre commande.` : `Un email de confirmation arrive dans quelques minutes à ${email}.`} Rien reçu ? Regardez dans les courriers indésirables.</p>}
             {!parti && !vaPartir && <p className={s.chapo}>Gardez l&apos;adresse de cette page : elle vous montre votre commande.</p>}

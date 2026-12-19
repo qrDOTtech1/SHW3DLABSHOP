@@ -76,6 +76,7 @@ Gestes : 1 doigt = tourner avec léger élan ; toucher court = choisir un élém
   mention: { sans, texte, precision } | null, famille: { code, nom, prix, image, pret: boolean }[] /* autres produits */ }
 ```
 Adresse : `/configurateur?produit=<code>&m=<modele>&v=<variante>` ; sans `produit` : carte-nfc-pro. `&metier=` `&fond=` `&deco=` (anciens liens de la vitrine, clés de `src/lib/vitrine/carte.ts`) restent compris, ainsi que `localStorage["shw-carte"]` (ancien brouillon).
+`ouvrir=1` (lien d'une fiche) : l'objet s'ouvre comme sur la photo affichée, réglages dans `FICHES` (catalogue.js), une entrée par vue de `GALERIE` (produits.mjs) : toute nouvelle photo de fiche s'ajoute aux deux. Sans `m` ni `v` (aucune vignette touchée), un dessin déjà commencé est gardé.
 
 ### Commande (SERVEUR) — `POST /api/commande`
 Corps JSON = exactement l'`input` de `createPublicOrder` (src/app/b/[slug]/actions.ts). Réponse `{ url }` (Stripe ou page de confirmation) ou `{ erreur }`. Même origine exigée, 64 Ko au plus, appelle `createPublicOrder` sans rien recalculer soi-même. Photos : `POST /api/nfc/render` (corps = cfg, 30/h/IP), suivi `GET /api/nfc/render/<hash>`, images `/api/nfc/render/<hash>/<vue>`. Logo : `POST /api/upload` champ `fichier` -> `{ id }` (2 Mo, PNG/JPG/WebP/SVG).

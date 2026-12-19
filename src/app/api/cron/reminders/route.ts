@@ -3,7 +3,8 @@ import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/mailer";
 import { reviewRequestEmail, rebookingEmail, relancePanierEmail } from "@/lib/emails";
 import { appUrl } from "@/lib/stripe";
-import { annulerEssai, essaiDe, etatSeance } from "@/lib/essai-commande";
+import { essaiDe, etatSeance } from "@/lib/essai-commande";
+import { annulerCommande } from "@/lib/orders";
 import { relanceEligible, RELANCE_MAX_MS, RELANCE_MIN_MS } from "@/lib/relance-panier";
 import { rappelsFinEssai } from "@/lib/abonnement-stripe";
 import { resynchroniserWallet } from "@/lib/google-wallet";
@@ -74,15 +75,21 @@ export async function GET(request: Request) {
   // Expire abandoned online checkouts: pending + unpaid + older than 25h → cancel
   // (la session Stripe expire à 24 h ; le webhook checkout.session.expired annule le paiement).
   // « Reprendre le paiement » ouvre une page plus récente : on attend 25 h après la dernière, sinon on annulerait une commande que le client est en train de payer.
+  // Stripe est interrogé d'abord : payée sans que sa confirmation nous soit parvenue, elle est enregistrée comme payée ; Stripe injoignable, on n'annule rien et on réessaie à l'heure suivante.
+  const limite = new Date(now.getTime() - 25 * 3600_000), fin = Date.now() + 60_000, menage = { annulee: 0, payee: 0, injoignable: 0, impossible: 0 };
   const stale = await db.booking.findMany({
     where: {
       status: "pending", depositPaid: false, depositAmountCents: { gt: 0 },
-      createdAt: { lt: new Date(now.getTime() - 25 * 3600_000) },
-      payments: { none: { createdAt: { gte: new Date(now.getTime() - 25 * 3600_000) } } },
+      createdAt: { lt: limite }, payments: { none: { createdAt: { gte: limite } } },
     },
-    select: { id: true, businessId: true, customerId: true, depositAmountCents: true, avoirUtiliseCents: true },
+    select: { id: true, businessId: true },
   });
-  for (const b of stale) await db.$transaction((tx) => annulerEssai(tx, b, { liens: false })).catch((e) => console.error("[cron] commande non annulée", b.id, e));   // payée entre-temps : on n'y touche pas
+  for (const b of stale) {
+    if (Date.now() > fin) break;                                                // Stripe très lent : la suite au prochain passage
+    const r = await annulerCommande(b.id, b.businessId, { de: ["pending"], si: (x) => !x.depositPaid && x.payments.every((p) => p.createdAt < limite) }).catch((e) => { console.error("[cron] commande non annulée", b.id, e); return "impossible" as const; });
+    menage[r]++;
+    if (r === "payee" || r === "injoignable") console.error(`[cron] commande ${b.id} : ${r === "payee" ? "payée, confirmation de Stripe jamais reçue (vérifier le webhook)" : "Stripe injoignable, non annulée"}`);
+  }
 
   // ── Google review requests: completed in the last 7 days, business has a
   // review URL configured, not already requested for this booking.
@@ -179,6 +186,6 @@ export async function GET(request: Request) {
   const postsGoogle = await publierPostsDus(now).catch((e) => { console.error("[cron] posts google", e); return null; });
 
   return NextResponse.json({
-    ok: true, relancesPanier, postsGoogle, expired: stale.length, reviews, rebookings, rappelsCartes, walletSynchro, parrainages, suivis, collecte, emailsRecuperes, localises, emailsTrouves, campagne, demos,
+    ok: true, relancesPanier, postsGoogle, expired: menage.annulee, payeesRattrapees: menage.payee, stripeInjoignable: menage.injoignable, reviews, rebookings, rappelsCartes, walletSynchro, parrainages, suivis, collecte, emailsRecuperes, localises, emailsTrouves, campagne, demos,
   });
 }

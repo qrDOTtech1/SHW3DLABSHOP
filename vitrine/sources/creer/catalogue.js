@@ -11,6 +11,19 @@ export { configPour, objetProduit } from "@/lib/commande-config";
 export { carteVersCommande, MODELE as METIER_VERS_MODELE, COULEUR as COULEUR_COURTE } from "@/lib/vitrine/carte";
 export { formatCents, formatEuros } from "@/lib/utils";
 export { track } from "@/lib/track";
+/** Ce que montrent les photos des fiches (photos_transparentes.py, photos_souvenir.py, packs.py) : [modèle, fond, relief], par vue de GALERIE (produits.mjs ; clé = son « v= » ou « m= »).
+ *  La première est celle affichée à l'arrivée sur la fiche. « Personnaliser » ouvre l'objet avec ces réglages. */
+export const FICHES = {
+  "presentoir-avis": { avis: ["restaurant", "creme", "bordeaux"], instagram: ["fleuriste", "blanc", "vert-sauge"], rdv: ["coiffure", "noir", "or-soie"], wifi: ["commerce", "blanc", "corail"] },
+  "carte-nfc-pro": { mecanique: ["mecanique", "orange", "gris-anthracite"], coiffure: ["coiffure", "noir", "or-soie"], restaurant: ["restaurant", "creme", "bordeaux"], btp: ["btp", "noir", "jaune-chantier"], fleuriste: ["fleuriste", "blanc", "vert-sauge"], photo: ["photo", "noir", "blanc"] },
+  "carte-bi-tag": { coiffure: ["coiffure", "vert-sapin", "or-soie"] }, "pack-artisan": { btp: ["btp", "jaune-chantier", "noir"] }, "offre-lancement-artisan": { btp: ["btp", "jaune-chantier", "noir"] }, "pack-lancement": { mecanique: ["mecanique", "orange", "gris-anthracite"] },
+  "carte-nfc-essentiel": { tech: ["tech", "bleu", "bleu"] }, "carte-qr": { commerce: ["commerce", "corail", "blanc"] }, "porte-cle-bi-tag": { commerce: ["commerce", "turquoise", "blanc"] },
+  "porte-cle-nfc": { coiffure: ["coiffure", "terracotta-mat", "creme"], btp: ["btp", "jaune-chantier", "noir"], sante: ["sante", "vert-eau", "blanc"], mecanique: ["mecanique", "orange", "gris-anthracite"] },
+  "support-cartes-nfc": { restaurant: ["restaurant", "creme", "bordeaux"], btp: ["btp", "jaune-chantier", "noir"] },
+  "carte-aimantee": { aimant: ["outil_aimant", "blanc", "bleu"] }, "carte-peigne": { peigne: ["outil_peigne", "bleu-nuit", "or-soie"] }, "carte-regle": { regle: ["outil_regle", "jaune-chantier", "noir"] },
+  "carte-jauge": { jauge: ["outil_jauge", "gris", "noir"] }, "carte-pied": { pied: ["outil_pied", "orange", "noir"] }, "carte-denudeur": { denudeur: ["outil_denudeur", "blanc", "bleu"] },
+  "carte-souvenir": { souvenir_chanson: ["souvenir_chanson", "noir", "rouge"], souvenir_mariage: ["souvenir_mariage", "vert-sapin", "creme"], souvenir_naissance: ["souvenir_naissance", "bleu", "blanc"], souvenir_voyage: ["souvenir_voyage", "bleu-nuit", "blanc"] },
+};
 /** Noms montrés au client à la place de ceux de l'atelier (« Segoe UI gras », « NTAG213 », « US 89 × 51 ») ; l'atelier garde les siens. */
 export const ECRITURES = { arial_black: "Très épaisse", impact: "Affiche", comic_gras: "Bande dessinée", script: "À la main, penchée", gabriola: "Calligraphie ancienne", manuscrite: "À la main", verdana_gras: "Large", georgia_gras: "Classique élégante", georgia_italique: "Classique penchée",
   palatino_gras: "Livre ancien", constantia_gras: "Livre, douce", cambria_gras: "Livre, nette", segoe_gras: "Moderne", calibri_gras: "Simple et ronde", candara_gras: "Douce", pacifico: "Pinceau", lobster: "Enseigne", titan: "Grosse et ronde", luckiest: "Dessin animé", bangers: "Super-héros", righteous: "Rétro", bebas: "Haute et étroite", marker: "Feutre", chewy: "Gourmande", bungee: "Grande enseigne" };
