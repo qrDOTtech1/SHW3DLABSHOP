@@ -1,0 +1,242 @@
+{
+ "bitag": {
+  "nom": 76,
+  "lignes": 56,
+  "ligne2": 68,
+  "ligne3": 44
+ },
+ "bitag carre": {
+  "nom": 56,
+  "lignes": 44,
+  "ligne2": 50,
+  "ligne3": 32
+ },
+ "bitag+braille": {
+  "nom": 76,
+  "lignes": 56
+ },
+ "bitag+grattoir": {
+  "nom": 76,
+  "lignes": 56
+ },
+ "bitag+logo": {
+  "nom": 76,
+  "lignes": 56
+ },
+ "bitag+logo large": {
+  "nom": 76,
+  "lignes": 56
+ },
+ "braille": {
+  "nom": 78,
+  "lignes": 78
+ },
+ "cle bouclier": {
+  "nom": 52,
+  "lignes": 78
+ },
+ "cle capsule": {
+  "nom": 90,
+  "lignes": 96
+ },
+ "cle cercle": {
+  "nom": 48,
+  "lignes": 78
+ },
+ "cle etiquette": {
+  "nom": 78,
+  "lignes": 78
+ },
+ "cle goutte": {
+  "nom": 52,
+  "lignes": 78
+ },
+ "cle hexagone": {
+  "nom": 52,
+  "lignes": 78
+ },
+ "cle medaille": {
+  "nom": 48,
+  "lignes": 78
+ },
+ "cle ovale": {
+  "nom": 78,
+  "lignes": 78
+ },
+ "cle rectangle": {
+  "nom": 78,
+  "lignes": 78
+ },
+ "cle+braille": {
+  "nom": 76,
+  "lignes": 78
+ },
+ "cle+logo": {
+  "nom": 76,
+  "lignes": 78
+ },
+ "format carre": {
+  "nom": 56,
+  "lignes": 56
+ },
+ "format cb": {
+  "nom": 78,
+  "lignes": 78
+ },
+ "format jp": {
+  "nom": 78,
+  "lignes": 78
+ },
+ "format us": {
+  "nom": 78,
+  "lignes": 78
+ },
+ "grattoir": {
+  "nom": 78,
+  "lignes": 78
+ },
+ "grattoir+braille": {
+  "nom": 74,
+  "lignes": 63
+ },
+ "led": {
+  "nom": 76,
+  "lignes": 76
+ },
+ "led carre": {
+  "nom": 56,
+  "lignes": 56
+ },
+ "led+braille": {
+  "nom": 76,
+  "lignes": 76
+ },
+ "led+grattoir": {
+  "nom": 76,
+  "lignes": 76
+ },
+ "outil aimant": {
+  "nom": 75,
+  "lignes": 70
+ },
+ "outil aimant+braille": {
+  "nom": 75,
+  "lignes": 70
+ },
+ "outil aimant+grattoir": {
+  "nom": 75,
+  "lignes": 70
+ },
+ "outil aimant+led": {
+  "nom": 75,
+  "lignes": 64
+ },
+ "outil denudeur": {
+  "nom": 73,
+  "lignes": 78
+ },
+ "outil denudeur+braille": {
+  "nom": 73,
+  "lignes": 74
+ },
+ "outil denudeur+grattoir": {
+  "nom": 78,
+  "lignes": 74
+ },
+ "outil jauge": {
+  "nom": 70,
+  "lignes": 70
+ },
+ "outil jauge+braille": {
+  "nom": 58,
+  "lignes": 56
+ },
+ "outil jauge+grattoir": {
+  "nom": 78,
+  "lignes": 66
+ },
+ "outil jauge+led": {
+  "nom": 78,
+  "lignes": 78
+ },
+ "outil peigne": {
+  "nom": 78,
+  "lignes": 78
+ },
+ "outil peigne+braille": {
+  "nom": 78,
+  "lignes": 70
+ },
+ "outil peigne+grattoir": {
+  "nom": 78,
+  "lignes": 70
+ },
+ "outil pied": {
+  "nom": 78,
+  "lignes": 78
+ },
+ "outil pied+braille": {
+  "nom": 78,
+  "lignes": 78
+ },
+ "outil pied+led": {
+  "nom": 78,
+  "lignes": 78
+ },
+ "outil regle": {
+  "nom": 78,
+  "lignes": 78
+ },
+ "outil regle+grattoir": {
+  "nom": 78,
+  "lignes": 78
+ },
+ "outil regle+led": {
+  "nom": 78,
+  "lignes": 78
+ },
+ "pres a6": {
+  "nom": 93,
+  "lignes": 96
+ },
+ "pres a6+logo": {
+  "nom": 93,
+  "lignes": 93
+ },
+ "pres carre": {
+  "nom": 96,
+  "lignes": 96
+ },
+ "pres carre+logo": {
+  "nom": 93,
+  "lignes": 93
+ },
+ "qr": {
+  "nom": 78,
+  "lignes": 78
+ },
+ "std": {
+  "nom": 78,
+  "lignes": 78
+ },
+ "support": {
+  "nom": 78,
+  "lignes": 76
+ },
+ "support carre": {
+  "nom": 52,
+  "lignes": 56
+ },
+ "support cb": {
+  "nom": 74,
+  "lignes": 76
+ },
+ "support jp": {
+  "nom": 78,
+  "lignes": 78
+ },
+ "support us": {
+  "nom": 78,
+  "lignes": 78
+ }
+}

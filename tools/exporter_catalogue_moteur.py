@@ -98,6 +98,18 @@ def main() -> None:
                       "ESPACE_LETTRES": list(getattr(cn, "ESPACE_LETTRES", (0.0, 0.0))),
                       "CAP_CARTE": list(getattr(cn, "CAP_CARTE", (cn.CAP_NOM_MIN, cn.CAP_MIN)))}}
     (RACINE / "src" / "lib" / "nfc-moteur.json").write_text(json.dumps(cat, ensure_ascii=False, indent=1), encoding="utf-8")
+    # largeur REELLE de chaque lettre (milliemes de la hauteur de capitale ; 0 : la police ne sait pas la dessiner). legibilite() s'en
+    # sert pour n'accepter que des textes que le moteur sait loger. Des mesures seulement, jamais le dessin des lettres.
+    from atelier.noyau.marque_pages import _police
+    lettres = [chr(c) for c in range(32, 127)] + [chr(c) for c in range(160, 384)] + list("‘’“”–—…•€")
+    larg = {}
+    for k in cn.polices_permises():
+        chemin = cn._chemin_police(k)
+        jeu, cmap, em = _police(chemin)
+        cap = cn._capitale(chemin)
+        larg[k] = [round(jeu[cmap[ord(c)]].width / cap * 1000) if ord(c) in cmap else (round(em / 3 / cap * 1000) if c.isspace() else 0) for c in lettres]
+    (RACINE / "src" / "lib" / "nfc-largeurs.json").write_text(json.dumps({"lettres": "".join(lettres), "largeurs": larg}, ensure_ascii=False,
+                                                                         separators=(",", ":")), encoding="utf-8")
     print(f"{len(polices)} polices, {len(pictos)} pictogrammes, {len(modeles)} modeles exportes")
 
 

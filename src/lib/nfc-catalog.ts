@@ -3,6 +3,7 @@ import MOTEUR from "@/lib/nfc-moteur.json";            // exporté du moteur 3DL
 import NOMS_CLES from "@/lib/nfc-noms-cles.json";
 import { COULEURS, couleurParId, couleurProche, supplementCouleurs, type Couleur } from "@/lib/nfc-couleurs";
 import { contactSchema, profilSchema, type Profil } from "@/lib/contact";
+import { largeurTexte, lettreInconnue, place, type Place } from "@/lib/nfc-texte";
 
 /**
  * Configurateur de cartes / porte-clés / porte-cartes NFC (ou QR seul). Tout vient du moteur SHW 3DLAB :
@@ -194,45 +195,66 @@ export function lignesImprimees(cfg: NfcConfig): number {
 
 /* ───────────── lisibilité (règles du moteur) ───────────── */
 
-export type Fit = { cap: number; min: number; ok: boolean };
+export type Fit = { cap: number; min: number; ok: boolean; mm: number; place: number };
+export type Champ = "nom" | "ligne2" | "ligne3";
 
-function fit(text: string, largeurDispo: number, capMax: number, min: number, largeurPolice: number, tol: number): Fit {
-  // le moteur ajoute entre les lettres a + b × capitales (ESPACE_LETTRES) : largeur = n × (police × cap + a + b × cap)
-  const [a, b] = (RULES as { ESPACE_LETTRES?: number[] }).ESPACE_LETTRES ?? [0, 0];
-  const n = Math.max(1, text.length);
-  const cap = Math.min(capMax, Math.max(0, largeurDispo - n * a) / (n * (largeurPolice + b)));
-  return { cap, min, ok: cap >= min - tol };
+/** Situations mesurées qui s'appliquent à cette configuration (clés de nfc-places.json). La première est la forme, les autres retirent de la place. */
+function situations(cfg: NfcConfig): string[] {
+  if (cfg.objet === "porte_cle") return [`cle ${cfg.forme}`, ...(cfg.braille ? ["cle+braille"] : []), ...(cfg.logoId ? ["cle+logo"] : [])];
+  if (cfg.objet === "support") return [cfg.format === "eu" ? "support" : `support ${cfg.format}`, ...(cfg.logoId ? ["support+logo"] : [])];
+  if (cfg.objet === "presentoir") return [`pres ${cfg.plaque}`, ...(cfg.logoId ? [`pres ${cfg.plaque}+logo`] : [])];
+  const carre = cfg.format === "carre" && cfg.outil === "aucun" && (cfg.biTag || cfg.lumiere !== "aucune") && !cfg.sansNfc;      // mesurés ensemble
+  const base = cfg.outil !== "aucun" ? `outil ${cfg.outil}` : cfg.biTag && !cfg.sansNfc ? "bitag" : cfg.lumiere !== "aucune" && !cfg.sansNfc ? "led" : "std";
+  const avec = (option: string) => (base === "std" ? option : `${base}+${option}`);
+  return [carre ? `${base} carre` : base, ...(cfg.format !== "eu" && !carre ? [`format ${cfg.format}`] : []), ...(cfg.outil !== "aucun" && cfg.lumiere !== "aucune" ? [`${base}+led`] : []),
+    ...(cfg.grattoir ? [avec("grattoir")] : []), ...(cfg.braille ? [avec("braille")] : []), ...(cfg.grattoir && cfg.braille ? [avec("grattoir+braille")] : []),
+    ...(cfg.logoId ? [`${base}+logo`, `${base}+logo large`] : [])];
 }
 
-export function layoutFor(cfg: NfcConfig) {
-  const { w } = dims(cfg);
-  const lp = POLICES[cfg.police]?.largeur ?? 0.6;
-  const p2 = (MODELES[cfg.modele]?.[cfg.objet] as { police2?: string } | undefined)?.police2;   // lignes 2-3 : police2 du modele
-  const lp2 = (p2 && POLICES[p2]?.largeur) || lp;
-  const facteur: Record<string, number> = { hexagone: 0.95, bouclier: 0.9, cercle: 0.9, medaille: 0.9, goutte: 0.95, ovale: 0.9 };
-  const souv = cfg.objet === "souvenir" ? SOUVENIRS[cleSouvenir(cfg.modele)] : undefined;
-  const textW = souv ? souv.largeur_texte : cfg.objet === "porte_cle" ? (w - 5) * (facteur[cfg.forme] ?? 1) : w - 10;
-  // cartes : tailles minimales propres (CAP_CARTE) ; porte-cles et supports : CAP_NOM_MIN / CAP_MIN
-  const [capNom, capLigne] = cfg.objet === "carte"
-    ? ((RULES as { CAP_CARTE?: number[] }).CAP_CARTE ?? [RULES.CAP_NOM_MIN, RULES.CAP_MIN]) : [RULES.CAP_NOM_MIN, RULES.CAP_MIN];
-  if (souv) {          // une ligne trop longue passe en police étroite (moteur : ETROITE) ; contrôle un peu plus strict que le moteur
-    const large = (t: string, f: number) => f * (1 + 0.3 * ((t.match(/[A-ZÀ-Þ&°]/g)?.length ?? 0) / Math.max(1, t.length)));
-    const ligne = (t: string, min: number, police: string, f: number) => {
-      const a = fit(t, textW, 8, Math.max(min, RULES.POLICE_MIN[police] ?? 0), large(t, f), -0.25);
-      return a.ok ? a : fit(t, textW, 8, Math.max(min, RULES.POLICE_MIN.bebas ?? 0), (POLICES.bebas?.largeur ?? 0.5) * 1.06, -0.1);
-    };
-    const nom = cfg.modele === "souvenir_mariage"      // deux prénoms, deux lignes : le plus long compte
-      ? cfg.nom.split(/\s+(?:&|et|\+)\s+/).reduce((a, b) => (b.length > a.length ? b : a), "") : cfg.nom;
-    return { textW, nom: ligne(nom, RULES.CAP_NOM_MIN, cfg.police, lp), l2: ligne(cfg.ligne2, RULES.CAP_MIN, p2 ?? cfg.police, lp2),
-      l3: ligne(cfg.ligne3, RULES.CAP_MIN, p2 ?? cfg.police, lp2) };
+/** Place (mm) pour les textes : celle de la forme, moins ce que retire chaque option. */
+export function placeTexte(cfg: NfcConfig): Place {
+  const l = situations(cfg), std = place("std")!, depart = place(l[0]) ?? std, p = { ...depart };
+  for (const c of l.slice(1)) {
+    const q = place(c), ref = c.startsWith("format ") ? std : depart;
+    if (q && q.lignes < ref.lignes || cfg.grattoir || cfg.logoId) delete p.ligne2;                     // plus étroit : la ligne 2 perd sa place en plus
+    if (q) for (const x of ["nom", "lignes"] as const) p[x] = Math.max(0, p[x] - Math.max(0, ref[x] - q[x]));
   }
-  const minNom = Math.max(capNom, RULES.POLICE_MIN[cfg.police] ?? 0);
-  return {
-    textW,
-    nom: fit(cfg.nom, textW, cfg.objet === "presentoir" ? 9 : 8, minNom, lp, 0.3),   // tolerance calee sur le moteur (espacement des lettres, 15/12)
-    l2: fit(cfg.ligne2, textW, 5, capLigne, lp2, 0.3),
-    l3: fit(cfg.ligne3, textW, 5, capLigne, lp2, 0.3),
-  };
+  if (cfg.outil !== "aucun" && (RULES.POLICE_MIN[cfg.police] ?? 0) > 6) p.nom = Math.min(p.nom, 66.5);      // écriture haute : moins de place sous l'outil
+  if (cfg.outil !== "aucun" && cfg.format === "us") p.nom = Math.min(p.nom, 73);                 // carte plus basse : le nom ne peut pas descendre
+  if (cfg.outil === "jauge" && cfg.grattoir && cfg.braille) p.nom = Math.min(p.nom, 50);
+  return p;
+}
+
+/** Le moteur sait réduire un texte de 10 % au plus pour sauver une commande (texte_souple) : 10 % rendus sur le nom, 4 % sur les lignes 2 et 3 (tools/verifier_textes_moteur.py). */
+const JEU_NOM = 1.1, JEU = 1.04;
+const PRENOMS = (nom: string) => nom.split(/\s+(?:&|et|\+)\s+/);            // mariage : deux prénoms, deux lignes
+/** Largeur imprimée de chaque texte à sa plus petite taille lisible. Lignes 2 et 3 : police du modèle, ou police étroite pour les deux (comme le moteur). */
+export function layoutFor(cfg: NfcConfig) {
+  const n = lignesImprimees(cfg), d = MODELES[cfg.modele][cfg.objet] as { police2?: string }, p2 = d.police2 ?? "verdana_gras", mini = (k: string) => RULES.POLICE_MIN[k] ?? 0;
+  const souv = cfg.objet === "souvenir" ? SOUVENIRS[cleSouvenir(cfg.modele)] : undefined, carte = cfg.objet === "carte";
+  const mm = (t: string, police: string, cap: number) => largeurTexte(t.trim(), police, cap) ?? Infinity;
+  const noms = cfg.modele === "souvenir_mariage" && PRENOMS(cfg.nom).length > 1 ? PRENOMS(cfg.nom) : [cfg.nom];
+  const capNom = Math.max(RULES.CAP_NOM_MIN, mini(cfg.police)), capLigne = carte ? (RULES as { CAP_CARTE?: number[] }).CAP_CARTE?.[1] ?? 4.5 : Math.max(RULES.CAP_MIN, mini(p2));
+  let nom = Math.max(...noms.map((t) => mm(t, cfg.police, capNom)));
+  const textes = [n >= 2 ? cfg.ligne2 : "", n >= 3 ? cfg.ligne3 : ""], normales = textes.map((t) => mm(t, p2, capLigne)), etroites = textes.map((t) => mm(t, "bebas", mini("bebas")));
+  if (souv) {                                              // chaque ligne du souvenir choisit seule sa police
+    const W = souv.largeur_texte - 0.3; nom = Math.min(nom, Math.max(...noms.map((t) => mm(t, "bebas", Math.max(RULES.CAP_NOM_MIN, mini("bebas"))))));
+    const l = textes.map((_, i) => Math.min(normales[i], etroites[i])), f = (v: number, cap: number): Fit => ({ cap: Math.min(8, (cap * W) / Math.max(v, 0.1)), min: cap, ok: v <= W, mm: v, place: W });
+    return { textW: W, nom: f(nom, capNom), l2: f(l[0], capLigne), l3: f(l[1], capLigne) };
+  }
+  const P = placeTexte(cfg), repli = cfg.objet !== "porte_cle";       // le moteur passe les deux lignes en police étroite
+  const loge = (l: number[]) => Math.max(...l) <= P.lignes || Boolean(P.ligne2 && l[0] <= P.ligne2 && l[1] <= P.ligne3!);
+  const lignes = repli && !loge(normales) ? etroites : normales, deux = loge(lignes);
+  const f = (v: number, cap: number, W: number, jeu = JEU): Fit => ({ cap: Math.min(8, (cap * W) / Math.max(v, 0.1)), min: cap, ok: v <= W * jeu, mm: v, place: W * jeu });
+  return { textW: P.nom, nom: f(nom, capNom, P.nom, JEU_NOM), l2: { ...f(lignes[0], capLigne, P.ligne2 && lignes[1] <= P.ligne3! ? P.ligne2 : P.lignes), ...(deux ? { ok: true } : {}) },
+    l3: { ...f(lignes[1], capLigne, P.lignes), ...(deux ? { ok: true } : {}) } };
+}
+
+/** Combien de lettres retirer pour que ce texte tienne (0 : il tient). */
+export function lettresEnTrop(cfg: NfcConfig, champ: Champ): number {
+  const k = champ === "nom" ? "nom" : champ === "ligne2" ? "l2" : "l3", t = cfg[champ].trim();
+  for (let n = 0; n < t.length; n++) if (layoutFor({ ...cfg, [champ]: t.slice(0, t.length - n).trim() })[k].ok) return n;
+  return t.length;
 }
 
 /** Problèmes bloquants de lisibilité (le moteur refuserait ou imprimerait illisible). */
@@ -240,6 +262,12 @@ export function legibilite(cfg: NfcConfig): string[] {
   if (!modeleCompatible(cfg.objet, cfg.modele)) return ["Ce modèle n'existe pas pour cet objet."];
   const L = layoutFor(cfg), n = lignesImprimees(cfg), out: string[] = [];
   const champs = cfg.objet === "souvenir" ? SOUVENIRS[cleSouvenir(cfg.modele)].champs : null;
+  if (cfg.format === "mini" && (cfg.objet === "carte" || cfg.objet === "support")) return ["Le format mini est trop petit pour des textes lisibles : choisissez un autre format."];
+  const p2 = (MODELES[cfg.modele][cfg.objet] as { police2?: string }).police2 ?? "verdana_gras";
+  for (const [t, police] of [[cfg.nom, cfg.police], [n >= 2 ? cfg.ligne2 : "", p2], [n >= 3 ? cfg.ligne3 : "", p2], ...cfg.noms.map((x) => [x, cfg.police])]) {
+    const x = lettreInconnue(t, police);
+    if (x) return [`Le caractère « ${x} » ne s'imprime pas dans cette écriture : retirez-le ou choisissez une autre écriture.`];
+  }
   if (!L.nom.ok) out.push(champs ? `${champs[0]} : texte trop long pour rester net, raccourcissez-le.`
     : `Le nom est trop long pour rester net : raccourcissez-le ou choisissez une police plus étroite.`);
   const tropLong = cfg.noms.filter((x) => !layoutFor({ ...cfg, nom: x }).nom.ok);
@@ -259,10 +287,13 @@ export function legibilite(cfg: NfcConfig): string[] {
     const { fond, accent } = couleurs(cfg);
     if (contrasteCouleurs(fond.hex, accent.hex) < 2) out.push("Ces deux couleurs sont trop proches pour que le QR code se lise : choisissez une couleur nettement plus claire ou plus foncée.");
   }
-  // deux combinaisons que le moteur ne sait pas loger (tests/fabrication.test.ts) : dites avant l'achat, jamais après
+  // combinaison que le moteur ne sait pas loger (tests/fabrication.test.ts) : dite avant l'achat, jamais après
+  if (cfg.grattoir && ((cfg.outil === "pied" && cfg.format !== "carre") || (cfg.outil === "jauge" && (cfg.format === "us" || (cfg.lumiere !== "aucune" && cfg.format !== "carre"))))) out.push("Avec le bord gratte-givre, la puce n'a plus sa place sur cette carte : retirez le gratte-givre.");
+  if (cfg.outil === "pied" && cfg.lumiere !== "aucune" && cfg.format === "us") out.push("La puce lumineuse ne tient pas sur ce format : choisissez le format Europe.");
+  if (cfg.biTag && cfg.grattoir && cfg.braille && cfg.logoId) out.push("Sur la Bi Tag avec un logo, choisissez le braille ou le bord gratte-givre : les deux ensemble ne tiennent pas.");
+  if (cfg.grattoir && cfg.pastille === "rond30" && ((cfg.outil === "peigne" && cfg.format !== "carre") || (cfg.outil === "regle" && (cfg.format === "us" || cfg.format === "cb")) || (cfg.outil === "denudeur" && cfg.format === "carre"))) out.push("Puce trop grande avec le bord gratte-givre : choisissez une puce de 25 mm.");
+  if (cfg.outil === "jauge" && cfg.braille && cfg.format === "us") out.push("Le braille ne tient pas sur ce format : choisissez le format Europe, ou retirez le braille.");
   if (cfg.outil === "denudeur" && cfg.lumiere !== "aucune" && !cfg.sansNfc) out.push("La puce lumineuse ne tient pas sur la carte dénudeur : choisissez-la sans lumière.");
-  if (cfg.objet === "carte" && cfg.biTag && cfg.grattoir && Math.max(cfg.ligne2.length, cfg.ligne3.length) > 20)
-    out.push("Avec le bord gratte-givre, une ligne de la Bi Tag tient 20 caractères : raccourcissez-la ou retirez le gratte-givre.");
   if (cfg.biTag && !/^https?:\/\/\S{3,}$/.test(cfg.lienVerso)) out.push("Indiquez le lien de la face verso (par exemple votre page d'avis Google).");
   return out;
 }

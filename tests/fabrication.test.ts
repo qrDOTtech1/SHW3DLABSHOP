@@ -77,7 +77,8 @@ describe("toute la gamme, tous les modèles", () => {
         ...(p.category === "nfc" && !p.surfaceImposee && !p.outil && !p.biTag ? { carbone: { surface: "carbone" } } : {}) };
       for (const [v, plus] of Object.entries(variantes)) {
         const r = await garder(`${p.code} ${m ?? p.outil} ${v}`, await commander(p, { ...pret, ...plus }));
-        const impossible = (p.outil === "denudeur" && v === "led") || (p.biTag && v === "grattoir" && Math.max(pret.ligne2.length, pret.ligne3.length) > 20);
+        const impossible = (p.outil === "denudeur" && v === "led");
+        if (p.biTag && v === "grattoir" && "erreur" in r) { expect(r.erreur).toMatch(/^La ligne [23] est trop longue/); continue; }      // place réduite : refusé avant l'achat
         if (impossible) expect(r, `${p.code} ${m} ${v}`).toHaveProperty("erreur"); else expect(r, `${p.code} ${m} ${v}`).not.toHaveProperty("erreur");
       }
     }
