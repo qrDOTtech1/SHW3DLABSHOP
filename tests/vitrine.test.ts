@@ -4,6 +4,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db", () => ({ db: {} }));
 import { couleurParId, supplementCouleurs } from "@/lib/nfc-couleurs";
 import { legibilite, MODELES, nfcConfigSchema, PICTOS, POLICES, VARIANTES } from "@/lib/nfc-catalog";
+import { mentionAbonnement } from "@/lib/mention-abonnement";
 import { carteVersCommande, COULEUR, MODELE, PICTO, POLICE } from "@/lib/vitrine/carte";
 import { adresseReseau, demandeSchema, lireCorps, net, robot, typeFichier } from "@/lib/vitrine/demande";
 import { pointsFiche, schemasFiche, type Fiche } from "@/lib/fiche";
@@ -34,6 +35,19 @@ describe("fiches produit et création de site", () => {
   });
   it("un produit ajouté dans l'admin a une fiche complète, sans photo préparée", () => {
     const h = ecrire("produit", G, { p: F({ code: "nouveau", category: "other", imageUrl: "/x.jpg" }) }); expect(h).toContain('class="photo"'); expect(h).toContain("Commander <b>");
+  });
+  it("abonnement : la base décide, un produit à abonnement ne dit jamais « sans abonnement »", () => {
+    const abo = { sansAbonnement: true, contactMoisInclus: 6, contactAbonnementCents: 290 };          // même cochés tous les deux : le prix l'emporte
+    for (const category of ["nfc", "keychain", "card_holder", "pack", "presentoir", "souvenir"] as const) {
+      const p = F({ code: "x", category, ...abo }), fiche = ecrire("produit", { ...G, produits: [] }, { p });
+      expect(pointsFiche(p).join(" "), category).not.toMatch(/sans abonnement/i);
+      expect(fiche).toMatch(/Fiche modifiable 6 mois inclus, puis 2,90\u00a0€\/mois si vous voulez continuer/); expect(fiche).not.toContain('class="sans"');
+      expect(ecrire("boutique", { cadeauDes: null, produits: [P("x", 100, { category, ...abo })] })).not.toMatch(/class="sans">(Lien modifiable, s|S)ans abonnement/);
+    }
+    expect(mentionAbonnement({ category: "presentoir", sansAbonnement: true })!.texte).toBe("Sans abonnement");
+    expect(mentionAbonnement({ category: "souvenir", sansAbonnement: true, contactMoisInclus: 1200 })!.texte).toBe("Lien modifiable, sans abonnement");
+    expect(mentionAbonnement({ category: "pack", contactMoisInclus: 1200 })).toBeNull();
+    expect(pointsFiche(F({ category: "pack", sansAbonnement: false, contactMoisInclus: 1200 })).join(" ")).not.toMatch(/abonnement/i);
   });
   it("le modèle choisi dans la galerie existe à la commande", () => {
     const g = JSON.parse(readFileSync("vitrine/pages/donnees.json", "utf8")).galerie as Record<string, { choix?: string }[]>;

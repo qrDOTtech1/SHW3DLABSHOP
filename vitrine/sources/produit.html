@@ -12,7 +12,7 @@
 .fil{font-size:1rem;color:var(--doux)}.fil a{display:inline-flex;align-items:center;min-height:44px;text-underline-offset:.25em}.achat h1{font-size:clamp(2.6rem,4.5vw,4.9rem)!important;line-height:.98!important}
 .prix{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .9rem;margin-top:1.1rem}.prix b{font-size:2.5rem;line-height:1;font-weight:780;letter-spacing:-.03em}.prix s{font-size:1.3rem;color:var(--doux)}.prix span{font-weight:650}.prix .sans{align-self:center;padding:.22rem .85rem;border-radius:99px;background:#16907d;color:#fff}[data-theme=clair] .prix .sans{background:#0f6f60}
 .achat .texte{margin-top:1.1rem;font-size:1.18rem;line-height:1.45;max-width:46ch}.places{margin-top:1rem;font-weight:680;padding:.35rem 1rem;border-radius:99px;background:var(--or);color:#190900}.places.non{background:var(--papier2);color:var(--encre)}
-.boutons{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.5rem}.boutons .bt{min-height:58px;font-size:1.12rem;padding-inline:1.8rem}.boutons .bt:not(.vide){background:var(--or);color:#190900}.achat .mini{margin-top:.8rem;color:var(--doux)}
+.boutons{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.5rem}.boutons .bt{min-height:58px;font-size:1.12rem;padding-inline:1.8rem}.boutons .bt:not(.vide){background:var(--or);color:#190900}.achat .abo{margin-top:1rem;max-width:46ch;font-weight:560}.achat .mini{margin-top:.8rem;color:var(--doux)}
 .points{margin-top:1.6rem;width:100%;border-bottom:1px solid var(--trait)}.points li{display:flex;gap:.9rem;padding:.72rem 0;border-top:1px solid var(--trait);line-height:1.4}.points li::before{content:"";flex:none;width:.95rem;height:.5rem;margin-top:.38rem;border:solid var(--or);border-width:0 0 3px 3px;transform:rotate(-45deg)}[data-theme=clair] .points li::before{border-color:#c24400}
 .garanties{display:flex;flex-wrap:wrap;gap:.4rem 1.3rem;margin-top:1.2rem;font-weight:620}
 .etapes{counter-reset:e;display:grid;grid-template-columns:repeat(3,1fr);gap:2rem;margin-top:2.2rem}.etapes li{counter-increment:e;border-top:3px solid var(--or);padding-top:.9rem}.etapes li::before{content:counter(e);font:900 3rem/1 Affiche,Impact,sans-serif}.etapes h3{font-size:1.35rem;margin-top:.3rem;line-height:1.2}.etapes p{color:var(--doux);margin-top:.3rem;font-size:1.08rem;max-width:34ch}
@@ -31,7 +31,7 @@
 <h1 class="affiche">[[fiche_nom]]</h1>
 <p class="prix">[[fiche_tarif]]</p>[[fiche_texte]][[fiche_places]]
 <div class="boutons"><a class="bt" id="acheter" href="[[fiche_lien]]">[[fiche_action]] <b>[[fiche_prix]]</b></a>[[fiche_second]]</div>
-<p class="mini">Vous voyez les photos de votre objet sous tous les angles avant de payer.</p>
+[[fiche_abo]]<p class="mini">Vous voyez les photos de votre objet sous tous les angles avant de payer.</p>
 <ul class="points">[[fiche_points]]</ul>
 <p class="garanties"><span class="fr"><i></i>Fabriqué en France</span><span>Satisfait ou refait</span><span>Livraison offerte en France</span></p></div></article>
 <section class="suite marche"><h2>Comment ça marche</h2><ol class="etapes"><li><h3>Choisissez</h3><p>Un modèle, votre police, vos couleurs.</p></li><li><h3>Visualisez</h3><p>Les photos de votre objet, sous tous les angles.</p></li><li><h3>Recevez</h3><p>Votre pièce fabriquée à la commande, prête à l'emploi.</p></li></ol></section>

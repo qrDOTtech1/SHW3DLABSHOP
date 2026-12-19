@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { productImage } from "@/lib/nfc-catalog";
 import { livraison, RETOURS, SHOP_SLUG, SITE } from "@/lib/seo";
+import { mentionAbonnement } from "@/lib/mention-abonnement";
 import { formatEuros } from "@/lib/utils";
 
 /** Fiche produit : lecture, arguments et données pour Google, communs à l'ancienne et à la nouvelle page. */
@@ -25,16 +26,18 @@ export async function placesOffre(p: Fiche, ville: string) {
 const walletActif = () => Boolean(process.env.GOOGLE_WALLET_ISSUER_ID?.trim() && process.env.GOOGLE_WALLET_SA_JSON?.trim());
 const jours = (p: Fiche) => Math.max(1, Math.round(p.durationMinutes / 1440));
 
-export function pointsFiche(p: Fiche): string[] {
+/** avecPrix : la ligne sur l'abonnement (la nouvelle fiche l'écrit déjà sous le bouton d'achat). */
+export function pointsFiche(p: Fiche, avecPrix = true): string[] {
+  const sans = mentionAbonnement(p)?.sans ? ", sans abonnement" : "";
   return [
     p.biTag ? "Deux puces NFC : un lien par face (contact au recto, avis au verso)" : p.withNfc ? "Puce NFC intégrée et programmée : on approche le téléphone, on touche la notification" : "QR code imprimé : se scanne avec l'appareil photo",
     p.logoClient && "Votre logo en relief",
     p.category === "souvenir" ? "Quatre modèles au choix : notre chanson, mariage, naissance, voyage" : null,
     p.category === "souvenir" ? "Vos textes, la police et deux couleurs au choix (plus de 70 teintes)" : "Textes, police, couleurs et finitions au choix (plus de 70 teintes)",
-    p.category === "souvenir" ? "Lien modifiable depuis votre espace client, sans abonnement" :
-    p.category === "presentoir" ? "Votre lien personnalisé (avis Google, Instagram, prise de rendez-vous ou Wi-Fi), réglé à la commande, sans abonnement"
-      : p.contactMoisInclus && p.contactMoisInclus >= 600 ? "Carte de contact numérique livrée avec l'objet, modifiable sans abonnement"
-      : p.contactMoisInclus ? `Carte de contact numérique livrée avec l'objet, modifiable ${p.contactMoisInclus} mois inclus${p.contactAbonnementCents ? `, puis ${formatEuros(p.contactAbonnementCents)}/mois sans engagement` : ""}` : "Carte de contact numérique livrée avec l'objet, réglée à la commande, sans abonnement",
+    p.category === "souvenir" ? `Lien modifiable depuis votre espace client${sans}` :
+    p.category === "presentoir" ? `Votre lien personnalisé (avis Google, Instagram, prise de rendez-vous ou Wi-Fi), réglé à la commande${sans}`
+      : `Carte de contact numérique livrée avec l'objet${p.contactMoisInclus ? ", modifiable depuis votre espace client" : `, réglée à la commande${sans}`}`,
+    avecPrix && p.contactAbonnementCents ? `${mentionAbonnement(p)!.texte}. ${mentionAbonnement(p)!.precision}` : null,
     // Google Wallet : annoncé seulement quand il est réellement branché (variables posées par Steven sur Railway)
     p.category === "souvenir" && "Le contenu reste chez le service que vous choisissez : s'il y est supprimé, il ne s'ouvre plus",
     walletActif() && p.category !== "presentoir" && p.category !== "souvenir" && "Livrée avec sa version Google Wallet, prête à partager en deux gestes",
@@ -46,7 +49,7 @@ export function pointsFiche(p: Fiche): string[] {
 
 export function metaFiche(p: Fiche) {
   return { titre: `${p.name} — ${formatEuros(p.priceCents)}`, image: productImage(p.category, p.imageUrl, p.code),
-    description: `${p.name} à ${formatEuros(p.priceCents)}${p.sansAbonnement ? ", sans abonnement" : ""} : ${p.description ?? ""}`.slice(0, 158),
+    description: `${p.name} à ${formatEuros(p.priceCents)}${mentionAbonnement(p)?.sans ? ", sans abonnement" : ""} : ${p.description ?? ""}`.slice(0, 158),
     chemin: `/produits/${p.code}`, cachee: Boolean(p.code?.startsWith("offre-")) };   // offre envoyée à la main : jamais dans Google
 }
 

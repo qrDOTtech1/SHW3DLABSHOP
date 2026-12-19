@@ -79,13 +79,14 @@ const CATALOGUE: Article[] = [
     packContents: [{ objet: "carte", quantite: 1, libelle: "1 carte NFC Pro" }, { objet: "porte_cle", quantite: 1, libelle: "1 porte-clé NFC" },
       { objet: "support", quantite: 1, libelle: "1 support de cartes NFC" },
       { objet: "carte", sansNfc: true, quantite: 10, surface: "lisse", libelle: "10 cartes QR" }],
-    description: "Réservée à nos premiers clients : le Pack Artisan complet à 49 € au lieu de 69 €, et la modification de votre carte de contact offerte, sans abonnement." },
+    description: "Réservée à nos premiers clients : le Pack Artisan complet à 49 € au lieu de 69 €, et la modification de votre carte de contact offerte." },
 ];
 
 /** Descriptions d'origine d'avant le 19/12 (« s'ouvre directement ») : le téléphone affiche d'abord une notification à
  *  toucher. Remplacées si l'admin ne les a pas retouchées. */
-const DESCRIPTIONS_SANS_NOTIFICATION: Record<string, string> = {
-  "offre-lancement-artisan": "Réservée à nos premiers clients : le Pack Artisan complet à 49 € au lieu de 69 €, et la modification de votre carte de contact offerte à vie.",
+const DESCRIPTIONS_SANS_NOTIFICATION: Record<string, string | string[]> = {
+  "offre-lancement-artisan": ["Réservée à nos premiers clients : le Pack Artisan complet à 49 € au lieu de 69 €, et la modification de votre carte de contact offerte à vie.",
+    "Réservée à nos premiers clients : le Pack Artisan complet à 49 € au lieu de 69 €, et la modification de votre carte de contact offerte, sans abonnement."],
   "presentoir-avis": "Une plaque debout pour votre comptoir : vos clients approchent leur téléphone (ou scannent le QR) et tombent directement sur votre page d'avis Google. Nom de votre établissement, étoiles en relief, votre logo ; aussi en version Instagram, prise de rendez-vous ou Wi-Fi. Fabriqué en France, sans abonnement.",
   "carte-nfc-essentiel": "Carte une couleur avec puce NFC intégrée et programmée : le téléphone ouvre votre lien d'un geste. QR de secours au dos.",
 };
@@ -108,9 +109,9 @@ const DESCRIPTIONS_TUTOIEMENT: Record<string, string> = {
  *  sont alignées sur la gamme (produits retirés désactivés, produits repris mis à jour). Rien de ce que l'admin a
  *  créé ou modifié n'est touché : on ne compare qu'aux valeurs d'origine exactes. */
 async function alignerVersionPrecedente(businessId: string) {
-  for (const [code, ancienne] of [...Object.entries(DESCRIPTIONS_TUTOIEMENT), ...Object.entries(DESCRIPTIONS_SANS_NOTIFICATION)]) {
+  for (const [code, textes] of [...Object.entries(DESCRIPTIONS_TUTOIEMENT), ...Object.entries(DESCRIPTIONS_SANS_NOTIFICATION)]) {
     const a = CATALOGUE.find((x) => x.code === code);
-    if (a) await db.service.updateMany({ where: { businessId, code, description: ancienne }, data: { description: a.description } });
+    if (a) await db.service.updateMany({ where: { businessId, code, description: { in: [textes].flat() } }, data: { description: a.description } });
   }
   const retires = [
     { code: "carte-nfc", name: "Carte de visite NFC" }, { code: "porte-cle-qr", name: "Porte-clé QR code" },

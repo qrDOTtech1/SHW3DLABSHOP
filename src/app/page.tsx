@@ -16,7 +16,7 @@ const ORDRE: Record<string, number> = { nfc: 0, keychain: 1, card_holder: 2, pre
 const ORDRE_CODES = ["presentoir-avis", "pack-artisan", "carte-nfc-pro", "carte-bi-tag", "pack-lancement", "carte-nfc-essentiel", "porte-cle-nfc", "carte-souvenir", "porte-cle-bi-tag", "carte-aimantee", "carte-peigne", "carte-regle", "carte-jauge", "carte-pied", "carte-denudeur", "carte-qr"];
 
 export const metadata = { alternates: { canonical: "/" },
-  description: "Cartes de visite NFC et QR, porte-clés et présentoirs avis Google, fabriqués en France à votre nom. Sans abonnement obligatoire." };
+  description: "Cartes de visite NFC et QR, porte-clés et présentoirs avis Google, fabriqués en France à votre nom. Abonnement facultatif." };
 
 export default async function Home() {
   const shopSlug = process.env.SHOP_SLUG?.trim() || "shw-3dlab";
@@ -24,7 +24,7 @@ export default async function Home() {
     db.service.findMany({
       where: { isActive: true, business: { slug: shopSlug }, NOT: { code: { startsWith: "offre-" } } }, take: 24,
       select: { id: true, name: true, description: true, category: true, priceCents: true, compareAtCents: true,
-        imageUrl: true, withNfc: true, code: true, biTag: true, sansAbonnement: true },
+        imageUrl: true, withNfc: true, code: true, biTag: true, sansAbonnement: true, contactAbonnementCents: true },
     }),
     db.offer.findMany({ where: { isActive: true, business: { slug: shopSlug } }, orderBy: { sortOrder: "asc" }, select: { id: true, label: true } }),
   ]);
@@ -62,7 +62,7 @@ export default async function Home() {
               <Link href="/pourquoi-shw3d"><Button size="lg" variant="outline" className="text-base">Pourquoi SHW3D</Button></Link>
             </div>
             <p className="mt-4 inline-block rounded-full bg-emerald-600/10 px-3 py-1 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
-              Sans abonnement obligatoire.
+              Abonnement facultatif.
             </p>
             {aPartirDe ? <p className="mt-4 text-sm text-muted-foreground">À partir de <b className="text-foreground">{formatEuros(aPartirDe)}</b></p> : null}
           </div>
@@ -96,7 +96,7 @@ export default async function Home() {
                     className="group relative overflow-hidden rounded-xl border bg-background transition hover:-translate-y-0.5 hover:shadow-lg">
                     {remise > 0 && <span className="absolute left-2 top-2 z-10 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">−{remise} %</span>}
                     {p.biTag && <span className="absolute right-2 top-2 z-10 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">Nouveau</span>}
-                    {p.sansAbonnement && <span className="absolute bottom-2 left-2 z-10 rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">Sans abonnement</span>}
+                    {p.sansAbonnement && !p.contactAbonnementCents && <span className="absolute bottom-2 left-2 z-10 rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">Sans abonnement</span>}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {img ? <img src={img} alt={p.name} className="aspect-[4/3] w-full bg-white object-cover transition group-hover:scale-[1.02]" loading="lazy" />
                       : <div className="aspect-[4/3] w-full bg-muted" />}

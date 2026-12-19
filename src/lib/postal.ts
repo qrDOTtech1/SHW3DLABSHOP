@@ -226,7 +226,7 @@ export function texteMot(o: { responsable: Responsable; metier: string; ville: s
     aide: "(gratuit, sans engagement, valable un an)",
     apres: [
       choix, "",
-      `Vous faites partie des professionnels de ${ville} que nous avons choisis pour recevoir cette carte. Vous pouvez aussi profiter de l'offre réservée à nos premiers clients : le Pack Artisan à 49\u00a0€ au lieu de 69\u00a0€, modifications offertes, sans abonnement. shw3d.pro/offre`, "",
+      `Vous faites partie des professionnels de ${ville} que nous avons choisis pour recevoir cette carte. Vous pouvez aussi profiter de l'offre réservée à nos premiers clients : le Pack Artisan à 49\u00a0€ au lieu de 69\u00a0€, modifications offertes. shw3d.pro/offre`, "",
       o.responsable,
       `SHW3D, ${r.atelier} · ${r.email}`,
     ],

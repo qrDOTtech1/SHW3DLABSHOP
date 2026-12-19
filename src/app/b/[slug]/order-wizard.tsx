@@ -10,6 +10,7 @@ import { defaultConfig, legibilite, MODELES, objetOf, productImage, supplement, 
 import { applyOffers, type OfferLike } from "@/lib/offers";
 import { libellePalier, paliers, prixUnitaire, prochainPalier } from "@/lib/prix";
 import { OBJETS, type NfcObjet } from "@/lib/nfc-catalog";
+import { mentionAbonnement } from "@/lib/mention-abonnement";
 import { track } from "@/lib/track";
 import { X } from "lucide-react";
 import { AdresseInput } from "@/components/adresse-input";
@@ -42,6 +43,8 @@ const CHOIX_CARTE = [
   ["carte-nfc-essentiel", "NFC Essentiel", "Pour démarrer avec le NFC", "Une couleur, puce NFC et QR de secours au dos."],
   ["carte-nfc-pro", "NFC Pro", "La plus complète", "Deux couleurs, votre logo, carte de contact modifiable."],
 ] as const;
+
+const mention = (p: Product) => mentionAbonnement({ category: p.category, sansAbonnement: p.sans_abonnement, contactMoisInclus: p.contact_mois, contactAbonnementCents: p.contact_abonnement });
 
 function objetProduit(p: Product): NfcObjet | null {
   return p.category === "pack" ? "carte" : objetOf(p.category);
@@ -191,7 +194,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                 {remise > 0 && <span className="absolute left-2 top-2 z-10 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">−{remise} %</span>}
                 {!p.with_nfc && objetOf(p.category) && <span className="absolute right-2 top-2 z-10 rounded-full bg-black/75 px-2 py-0.5 text-[11px] font-semibold text-white">QR code</span>}
                 {p.bi_tag && <span className="absolute right-2 top-2 z-10 rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">Bi Tag · 2 liens</span>}
-                {p.sans_abonnement && <span className="absolute bottom-2 left-2 z-10 rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">Sans abonnement</span>}
+                {mention(p)?.sans && <span className="absolute bottom-2 left-2 z-10 rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">Sans abonnement</span>}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {img && <img src={img} alt={p.name} className="aspect-[4/3] w-full bg-white object-cover" loading="lazy" />}
                 <div className="p-3">
@@ -200,13 +203,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                     <span className="text-lg font-bold">{formatCents(p.price_cents)}</span>
                     {remise > 0 && <span className="text-sm text-muted-foreground line-through">{formatCents(p.compare_at_cents!)}</span>}
                   </p>
-                  {p.sans_abonnement && <p className="mt-1 text-xs font-medium text-emerald-600">{p.category === "souvenir" ? "Lien modifiable, sans abonnement" : "Sans abonnement"}</p>}
-                  {p.contact_mois && p.category !== "souvenir" ? (
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {p.contact_mois >= 600 ? "Carte de contact modifiable, sans abonnement"
-                        : <>Carte de contact modifiable : {p.contact_mois} mois offerts{p.contact_abonnement ? `, puis ${formatEuros(p.contact_abonnement)}/mois sans engagement` : ""}</>}
-                    </p>
-                  ) : null}
+                  {mention(p) && <p className={`mt-1 text-xs ${mention(p)!.sans ? "font-medium text-emerald-600" : "text-muted-foreground"}`}>{mention(p)!.texte}</p>}
                   {paliers(p.price_tiers).length > 0 && (
                     <p className="mt-1 text-xs font-semibold text-primary">{paliers(p.price_tiers).map(libellePalier).join(" · ")}</p>
                   )}
@@ -339,6 +336,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                 <p className="pt-1 text-xs text-muted-foreground">
                   Fabriqué à la commande en ~{product.lead_days} jours · {stripeConnected ? "paiement sécurisé" : "paiement à la remise"} · satisfait ou refait
                 </p>
+                {mention(product) && !mention(product)!.sans && <p className="text-xs text-muted-foreground">{mention(product)!.texte}. {mention(product)!.precision}</p>}
                 {policy && <p className="text-xs text-muted-foreground">{policy}</p>}
               </div>
 

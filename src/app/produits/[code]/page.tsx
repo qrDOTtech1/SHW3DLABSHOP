@@ -44,7 +44,7 @@ export default async function PageProduit({ params, searchParams }: { params: Pr
           <p className="mt-3 flex items-baseline gap-3">
             <span className="text-3xl font-bold">{formatEuros(p.priceCents)}</span>
             {p.compareAtCents && p.compareAtCents > p.priceCents && <span className="text-muted-foreground line-through">{formatEuros(p.compareAtCents)}</span>}
-            {p.sansAbonnement && <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white">Sans abonnement</span>}
+            {p.sansAbonnement && !p.contactAbonnementCents && <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white">Sans abonnement</span>}
           </p>
           {p.description && <p className="mt-4 text-lg text-muted-foreground">{p.description}</p>}
           {places !== null && (
