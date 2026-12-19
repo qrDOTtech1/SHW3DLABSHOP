@@ -91,7 +91,7 @@ export async function demanderConfiguration(_prev: unknown, fd: FormData) {
   await sendEmail({ type: "carte_config_demande", to: client.business.email, bookingId: c.b.id,
     ...carteConfigDemandeEmail({ client: client.fullName, email: client.email ?? "", note: String(fd.get("note") ?? "").slice(0, 1000),
       carteUrl: appUrl(`/r/${c.l.code}`), commandeUrl: appUrl(c.b.id ? `/dashboard/bookings/${c.b.id}` : "/dashboard/cartes") }) });
-  return { success: "Demande envoyée : nous configurons votre carte gratuitement et vous prévenons par email." };
+  return { success: "Demande envoyée : nous configurons votre carte et vous prévenons par email." };
 }
 
 /** Carte perdue ou volée : le client la désactive (et la réactive) lui-même, gratuitement. */

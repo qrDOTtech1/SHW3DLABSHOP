@@ -10,7 +10,7 @@ describe("page de paiement au nom de SHW3D", () => {
     create.mockResolvedValue({ id: "cs", url: "u" });
     await creerPaiement(P, { stripeAccount: "acct" });
     const [p, o] = create.mock.calls[0];
-    expect(p.branding_settings.display_name).toBe("SHW3D"); expect(p.payment_intent_data).toEqual({ metadata: { booking_id: "1" }, statement_descriptor_suffix: "SHW3D" });
+    expect(p.branding_settings.display_name).toBe("SHW3D"); expect(p.adaptive_pricing).toEqual({ enabled: false }); expect(p.payment_intent_data).toEqual({ metadata: { booking_id: "1" }, statement_descriptor_suffix: "SHW3D" });
     expect(o).toEqual({ stripeAccount: "acct", apiVersion: "2025-09-30.clover" });
   });
   it("habillage refusé : recommence sans lui, à l'identique d'avant", async () => {

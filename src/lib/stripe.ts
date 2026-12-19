@@ -38,6 +38,8 @@ export async function creerPaiement(params: Seance, options?: Stripe.RequestOpti
   const marque = {
     ...params,
     branding_settings: { display_name: "SHW3D", button_color: "#ff6410", border_style: "rounded", icon: { type: "url", url: "https://shw3d.pro/brand/apple-touch-icon.png" } },
+    // le prix reste en euros : sans ce réglage, Stripe le convertit d'après l'adresse Internet (un client derrière un VPN voyait des hryvnias et des frais de change)
+    ...(params.mode === "payment" ? { adaptive_pricing: { enabled: false } } : {}),
     // relevé bancaire (cartes) : « <préfixe du compte>* SHW3D »
     ...(params.mode === "payment" ? { payment_intent_data: { ...params.payment_intent_data, statement_descriptor_suffix: "SHW3D" } } : {}),
     // cette version facture les nouveaux abonnements autrement par défaut : on garde le fonctionnement actuel

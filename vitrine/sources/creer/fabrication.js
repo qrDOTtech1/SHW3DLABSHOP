@@ -69,7 +69,7 @@ const VIDE = { pk: 0, fe: 0, pla: 0, gl: 1, ox: 0, oy: 0, oz: 0, orz: 0, ax: 0, 
 export function creerFabrication({ racine, scene, produit, calme, Compose, pastille, auChange = () => {} }) {
   const etapes = () => [...racine.querySelectorAll("[data-pas]")].filter((n) => !n.hidden), noeud = (c) => { const n = document.createElement("div"); n.className = c; n.hidden = true; scene.append(n); return n; };
   const coupe = noeud("fab-coupe"), etiquettes = noeud("fab-noms"); etiquettes.setAttribute("aria-hidden", "true"); coupe.setAttribute("role", "img"); coupe.setAttribute("aria-label", "Votre objet ouvert, vu en coupe");
-  let O = null, donnees = null, p = 0, but = 0, brut = 0, brutDoux = 0, actif = false, version = 0, faite = -1, liste = [], rangs = [], E = null, etatVu = null, cle = "", vuPas = "", tOnde = 9, mots = []; const cache = new Map();
+  let O = null, donnees = null, p = 0, but = 0, brut = 0, brutDoux = 0, actif = false, suspendu = false, version = 0, faite = -1, liste = [], rangs = [], E = null, etatVu = null, cle = "", vuPas = "", tOnde = 9, mots = []; const cache = new Map();
 
   /* ---------- où en est la lecture : 0 tout en haut, 1 première étape, 2 deuxième… Chaque étape tient un moment, le temps de lire ---------- */
   const collee = () => getComputedStyle(scene).position === "sticky";
@@ -80,7 +80,7 @@ export function creerFabrication({ racine, scene, produit, calme, Compose, pasti
     return x;
   }
   function suivre() {
-    const x = lire(); if (x === brut) return; brut = x; but = Math.floor(x) + lisse(.2, .84, x % 1); const i = Math.round(but), o = but > .02; liste.forEach((e, k) => e.classList.toggle("ici", k + 1 === i));
+    const x = suspendu ? 0 : lire(); if (x === brut) return; brut = x; but = Math.floor(x) + lisse(.2, .84, x % 1); const i = Math.round(but), o = but > .02; liste.forEach((e, k) => e.classList.toggle("ici", k + 1 === i));
     if (o !== actif) { actif = o; document.body.toggleAttribute("data-fabrique", o); auChange(); } if (O) O.reveiller(); else figer();
   }
 
@@ -262,6 +262,8 @@ export function creerFabrication({ racine, scene, produit, calme, Compose, pasti
   });
   return {
     actif: () => actif,
+    /** Plein écran : l'objet se remonte, quel que soit l'endroit de la page ; en sortant, la lecture reprend où elle était. */
+    suspendre(oui) { if (oui === suspendu) return; suspendu = oui; suivre(); },
     /** Le dessin du client a changé : { recto, verso, couleurs } de composer(), sa configuration, son logo. */
     montrer(plans, cfg, logo) { donnees = { plans, cfg, logo }; version++; ecrire(); const ids = liste.map((n) => n.dataset.pas); donnees.pasOutil = ids.indexOf("outil") + 1 || 99; rangs = plansDeVue(plans.recto.solide ? plans.recto.solide.type : "plat", cfg, ids); brut = -1; suivre(); if (O) O.reveiller(); else figer(); },
     /** La scène 3D est prête ; null : elle a été abandonnée. */

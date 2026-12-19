@@ -8,27 +8,30 @@ const lire = () => { try { return JSON.parse(localStorage.getItem(CLE) || "null"
 /** Photos exactes du moteur : demandées pendant que la personne dessine, pour être prêtes quand elle arrive à l'écran des photos. */
 export function suiviPhotos(E, dire) {
   const g = lire(), connues = new Map(Object.entries(g.c ?? {}).filter(([, x]) => Date.now() - x.t < 20 * HEURE)); let envois = (g.e ?? []).filter((t) => Date.now() - t < HEURE);
-  const R = { etat: "repos", cle: "", vues: [], debut: 0 }; let calme = 0, sonde = 0, tour = 0;
+  const R = { etat: "repos", cle: "", vues: [], debut: 0, reste: "" }; let calme = 0, sonde = 0, tour = 0, enCours = [];   // enCours : photos demandées ici et pas encore faites ; la dernière passe devant les autres
   const garder = () => { try { localStorage.setItem(CLE, JSON.stringify({ c: Object.fromEntries([...connues].slice(-12)), e: envois })); } catch { /* stockage refusé */ } };
-  const poser = (x) => { Object.assign(R, x); dire(R); };
+  const poser = (x) => { Object.assign(R, { reste: "" }, x); dire(R); };
+  const duree = (s) => (!(s > 0) ? "" : s < 75 ? `${Math.max(10, Math.ceil(s / 10) * 10)} secondes` : `${Math.max(2, Math.round(s / 60))} minutes`);
   const pret = (hash, dos) => poser({ etat: "pret", vues: VUES.filter((v) => v !== "dos" || dos).map((v) => ({ id: v, nom: VUE_LABEL[v], src: `/api/nfc/render/${hash}/${v}` })) });
   const etat = async (hash) => (await fetch(`/api/nfc/render/${hash}`, { cache: "no-store" })).json();
   async function suivre(hash, cle, t) {
     if (t !== tour) return;
     try { const s = await etat(hash); if (t !== tour) return;
-      if (s.status === "done") { connues.set(cle, { hash, dos: !!s.dos, fait: 1, t: Date.now() }); garder(); return pret(hash, s.dos); }
+      if (s.status === "done") { connues.set(cle, { hash, dos: !!s.dos, fait: 1, t: Date.now() }); garder(); enCours = enCours.filter((h) => h !== hash); return pret(hash, s.dos); }
       if (s.status === "failed") return poser({ etat: "retard" });
+    const d = duree(s.reste); if (R.etat === "attente" && d !== R.reste) poser({ reste: d });
     } catch { /* réseau coupé un instant : on réessaie */ }
-    const age = Date.now() - R.debut; if (age > 60e3 && R.etat === "attente") poser({ etat: "retard" }); if (age > 12 * 60e3) return;
+    const age = Date.now() - R.debut; if (age > (R.reste ? 150e3 : 60e3) && R.etat === "attente") poser({ etat: "retard" }); if (age > 12 * 60e3) return;
     sonde = setTimeout(suivre, age > 150e3 ? 10e3 : 2500, hash, cle, t);
   }
   async function demander(cfg, cle, t) {
-    const c = connues.get(cle); if (c?.fait) return pret(c.hash, c.dos); if (c) return suivre(c.hash, cle, t);
-    envois = envois.filter((x) => Date.now() - x < HEURE); if (envois.length >= PAR_HEURE) return poser({ etat: "retard" });
+    const c = connues.get(cle); if (c?.fait) return pret(c.hash, c.dos); envois = envois.filter((x) => Date.now() - x < HEURE);
+    if (c && (!enCours.length || enCours.at(-1) === c.hash || envois.length >= PAR_HEURE)) return suivre(c.hash, cle, t);       // revenu à un dessin cédé : on le redemande, il repasse devant
+    if (envois.length >= PAR_HEURE) return poser({ etat: "retard" });
     envois.push(Date.now()); garder();
     try {
-      const r = await fetch("/api/nfc/render", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg) }), j = await r.json().catch(() => ({}));
-      if (r.ok && j.hash && j.status !== "busy") { connues.set(cle, { hash: j.hash, t: Date.now() }); garder(); }
+      const r = await fetch("/api/nfc/render", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...cfg, remplace: enCours.slice(-8) }) }), j = await r.json().catch(() => ({}));
+      if (r.ok && j.hash && j.status !== "busy") { if (j.status !== "done") enCours = [...enCours.filter((h) => h !== j.hash), j.hash]; connues.set(cle, { hash: j.hash, t: Date.now() }); garder(); }
       if (t !== tour) return; if (!r.ok || !j.hash || j.status === "busy" || j.status === "failed") return poser({ etat: "retard" });
       suivre(j.hash, cle, t);
     } catch { if (t === tour) poser({ etat: "retard" }); }

@@ -3,7 +3,7 @@ type L = Record<string, unknown> & { id: string };
 const T: Record<string, L[]> = {}, table = (t: string) => (T[t] ??= []);
 let n = 0;
 const DEFAUTS: Record<string, object> = { booking: { status: "pending", depositPaid: false, depositAmountCents: 0, discountCents: 0, avoirUtiliseCents: 0, trackingNumber: null }, customer: { avoirCents: 0, refusEmails: false, codeParrain: null, jetonEmail: "j" },
-  payment: { status: "pending" }, parrainage: { statut: "en_attente" }, shortLink: { clics: 0, puceEcriteLe: null, walletObjetId: null, stripeSubscriptionId: null, suspendu: false }, emailLog: { status: "sent" } };
+  nfcRender: { status: "pending", attempts: 0, claimedAt: null }, payment: { status: "pending" }, parrainage: { statut: "en_attente" }, shortLink: { clics: 0, puceEcriteLe: null, walletObjetId: null, stripeSubscriptionId: null, suspendu: false }, emailLog: { status: "sent" } };
 /** Relations : [table, est-ce une liste, clé chez moi, clé chez l'autre]. */
 const REL: Record<string, Record<string, [string, boolean, string, string]>> = {
   booking: { customer: ["customer", false, "customerId", "id"], service: ["service", false, "serviceId", "id"], business: ["business", false, "businessId", "id"], payments: ["payment", true, "id", "bookingId"], parrainage: ["parrainage", false, "id", "bookingId"], bookingAddons: ["bookingAddon", true, "id", "bookingId"] },

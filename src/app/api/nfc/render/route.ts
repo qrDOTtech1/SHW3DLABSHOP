@@ -11,10 +11,10 @@ export async function POST(request: Request) {
   if (!rateLimit(`nfc-render:${ip}`, 30, 3600_000)) {
     return NextResponse.json({ error: "Trop de demandes, réessayez plus tard." }, { status: 429 });
   }
-  const parsed = nfcConfigSchema.safeParse(await request.json().catch(() => null));
+  const corps = await request.json().catch(() => null), parsed = nfcConfigSchema.safeParse(corps);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
   if (legibilite(parsed.data).length > 0) return NextResponse.json({ error: "Configuration illisible" }, { status: 400 });
 
-  const r = await enqueueRender(parsed.data, { limitPending: true });
+  const r = await enqueueRender(parsed.data, { limitPending: true, remplace: (Array.isArray(corps.remplace) ? corps.remplace : []).filter((h: unknown) => typeof h === "string" && /^[0-9a-f]{40}$/.test(h)).slice(-8) });
   return NextResponse.json(r);
 }
