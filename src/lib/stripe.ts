@@ -35,11 +35,11 @@ type Seance = Stripe.Checkout.SessionCreateParams;
  * car une erreur ici ferait passer la commande en « paiement à la remise ». Une demande refusée n'a rien créé : pas de doublon.
  */
 export async function creerPaiement(params: Seance, options?: Stripe.RequestOptions): Promise<Stripe.Checkout.Session> {
+  // le prix reste en euros : sans ce réglage, Stripe le convertit d'après l'adresse Internet (un client derrière un VPN voyait des hryvnias et des frais de change)
+  const base = (params.mode === "payment" ? { ...params, adaptive_pricing: { enabled: false } } : params) as Seance;
   const marque = {
-    ...params,
+    ...base,
     branding_settings: { display_name: "SHW3D", button_color: "#ff6410", border_style: "rounded", icon: { type: "url", url: "https://shw3d.pro/brand/apple-touch-icon.png" } },
-    // le prix reste en euros : sans ce réglage, Stripe le convertit d'après l'adresse Internet (un client derrière un VPN voyait des hryvnias et des frais de change)
-    ...(params.mode === "payment" ? { adaptive_pricing: { enabled: false } } : {}),
     // relevé bancaire (cartes) : « <préfixe du compte>* SHW3D »
     ...(params.mode === "payment" ? { payment_intent_data: { ...params.payment_intent_data, statement_descriptor_suffix: "SHW3D" } } : {}),
     // cette version facture les nouveaux abonnements autrement par défaut : on garde le fonctionnement actuel
@@ -50,7 +50,7 @@ export async function creerPaiement(params: Seance, options?: Stripe.RequestOpti
   } catch (e) {
     if ((e as { type?: string }).type !== "StripeInvalidRequestError") throw e;
     console.error("[stripe] habillage SHW3D refusé, page de paiement ordinaire :", (e as Error).message);
-    return stripe.checkout.sessions.create(params, options);
+    return stripe.checkout.sessions.create(base, options);
   }
 }
 

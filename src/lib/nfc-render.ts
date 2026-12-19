@@ -50,7 +50,7 @@ export async function enqueueRender(cfg: NfcConfig, opts: { limitPending?: boole
   return { hash, status: "pending" as const };
 }
 
-/** Le dernier dessin d'un visiteur prend dans la file la place de ses brouillons, qui repartent à la fin : personne d'autre n'attend plus longtemps.
+/** Le dernier dessin d'un visiteur prend dans la file la place de ses brouillons, qui repartent à la fin. (Deux visiteurs au même dessin exact partagent une photo : le second peut attendre un peu plus, cas rare et accepté.)
  *  Les empreintes ne se devinent pas (HMAC) : seul un navigateur qui a demandé une photo peut en céder la place. Un échec ici ne gêne jamais la demande. */
 async function passerDevant(hash: string, remplace: string[] = []) {
   const autres = remplace.filter((h) => h !== hash); if (!autres.length) return;

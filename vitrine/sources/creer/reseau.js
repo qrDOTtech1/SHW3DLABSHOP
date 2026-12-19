@@ -21,7 +21,7 @@ export function suiviPhotos(E, dire) {
       if (s.status === "failed") return poser({ etat: "retard" });
     const d = duree(s.reste); if (R.etat === "attente" && d !== R.reste) poser({ reste: d });
     } catch { /* réseau coupé un instant : on réessaie */ }
-    const age = Date.now() - R.debut; if (age > (R.reste ? 150e3 : 60e3) && R.etat === "attente") poser({ etat: "retard" }); if (age > 12 * 60e3) return;
+    const age = Date.now() - R.debut; if (age > (R.reste ? 12 * 60e3 : 60e3) && R.etat === "attente") poser({ etat: "retard" }); if (age > 12 * 60e3) return;
     sonde = setTimeout(suivre, age > 150e3 ? 10e3 : 2500, hash, cle, t);
   }
   async function demander(cfg, cle, t) {
@@ -32,9 +32,10 @@ export function suiviPhotos(E, dire) {
     try {
       const r = await fetch("/api/nfc/render", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...cfg, remplace: enCours.slice(-8) }) }), j = await r.json().catch(() => ({}));
       if (r.ok && j.hash && j.status !== "busy") { if (j.status !== "done") enCours = [...enCours.filter((h) => h !== j.hash), j.hash]; connues.set(cle, { hash: j.hash, t: Date.now() }); garder(); }
-      if (t !== tour) return; if (!r.ok || !j.hash || j.status === "busy" || j.status === "failed") return poser({ etat: "retard" });
+      if (t !== tour) return; if (c && (!r.ok || !j.hash || j.status === "busy")) return suivre(c.hash, cle, t);       // place pas reprise : la photo déjà demandée arrive quand même
+      if (!r.ok || !j.hash || j.status === "busy" || j.status === "failed") return poser({ etat: "retard" });
       suivre(j.hash, cle, t);
-    } catch { if (t === tour) poser({ etat: "retard" }); }
+    } catch { if (t === tour) { if (c) suivre(c.hash, cle, t); else poser({ etat: "retard" }); } }
   }
   /** À appeler à chaque changement. `presse` : la personne regarde l'écran des photos, on n'attend plus le calme. */
   R.planifier = ({ presse = false, occupe = false } = {}) => {
