@@ -1,3 +1,4 @@
+import { PRIX_SITE } from "@/lib/offre-site";
 import gabarits from "./gabarits.json";
 
 /** Données publiques d'une entreprise : de quoi remplir une démo. Ni logo, ni photo, ni texte repris de son site. */
@@ -37,7 +38,7 @@ export function rendreSite(f: Fiche): string {
   return page({ ...g, html: varier(g.html, f.jeton) }, {
     nom, aVille: e(aVille(joli(f.ville))), telephone: tel(f.telephone), donnees: f.mesure ? ` data-mesure="${adresse}/mesure"` : "",
     avis: `Proposition réalisée par SHW3D pour ${nom}. Ce n'est pas son site officiel.`,
-    fin: `<section class="fin" id="fin"><div class="w"><h2>Ce site peut devenir le vôtre.</h2><p>Les textes, les couleurs et les services se changent. Votre logo, vos photos et votre nom de domaine prennent leur place.</p>
+    fin: `<section class="fin" id="fin"><div class="w"><h2>Ce site peut devenir le vôtre.</h2><p>Les textes, les couleurs et les services se changent. Votre logo, vos photos et votre nom de domaine prennent leur place. ${PRIX_SITE}.</p>
 <form method="post" action="${adresse}"><button class="b" name="reponse" value="interesse">Ça m'intéresse</button> <button class="b x" name="reponse" value="retirer">Supprimer cette page</button></form>
 <small>Page privée, absente des moteurs de recherche${f.expire ? `, supprimée automatiquement le ${e(f.expire)}` : ""}. Elle utilise seulement des informations professionnelles publiques : nom, activité, ville et téléphone. <a href="https://shw3d.pro/legal/confidentialite">Vos données</a></small></div></section>`,
   });
@@ -47,5 +48,5 @@ export function rendreSite(f: Fiche): string {
 export function rendreExemple(metier: string): string | null {
   const g = Object.hasOwn(GABARITS, metier) ? GABARITS[metier] : null;
   return g && page(g, { nom: g.nom, aVille: "à Vincennes", telephone: "0199001234", donnees: "", avis: "Exemple réalisé par SHW3D. Entreprise fictive.",
-    fin: `<section class="fin" id="fin"><div class="w"><h2>Votre métier, votre site.</h2><p>Vos couleurs, vos photos, vos services et votre nom de domaine prennent la place de cet exemple.</p><a class="b" href="mailto:steven@shw3d.pro?subject=Un%20site%20pour%20mon%20entreprise">Nous écrire</a> <a class="b x" href="/exemples-sites">Voir les autres métiers</a></div></section>` });
+    fin: `<section class="fin" id="fin"><div class="w"><h2>Votre métier, votre site.</h2><p>Vos couleurs, vos photos, vos services et votre nom de domaine prennent la place de cet exemple. ${PRIX_SITE}.</p><a class="b" href="/creation-site">Voir l'offre</a> <a class="b x" href="/exemples-sites">Voir les autres métiers</a></div></section>` });
 }

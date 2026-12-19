@@ -29,6 +29,9 @@ export async function register() {
     };
     setTimeout(tick, 2 * 60_000);                  // 2 min apres le demarrage, puis toutes les heures
     setInterval(tick, 60 * 60_000);
+    // Recherche de sites à refaire : toutes les 15 minutes, sans aucun envoi
+    setInterval(() => void fetch(`http://127.0.0.1:${process.env.PORT ?? 3000}/api/cron/demos`, { headers: { Authorization: `Bearer ${process.env.CRON_SECRET}` }, cache: "no-store" })
+      .catch((e) => console.error("[cron démos]", e)), 15 * 60_000);
   }
 
   if (process.env.SENTRY_DSN) {

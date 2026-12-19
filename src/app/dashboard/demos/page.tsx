@@ -77,7 +77,7 @@ export default async function Demos({ searchParams }: { searchParams: Promise<{ 
             <p className="font-semibold">Recherche automatique : {g.actif ? "active" : "coupée"}</p>
             <form action={basculerRecherche}><Button size="sm" variant={g.actif ? "outline" : "default"}>{g.actif ? "Couper" : "Activer"}</Button></form>
           </div>
-          <p className="text-muted-foreground">Prochaine étape : {ici.ville}, {CONTENUS[ici.metier].nom.toLowerCase()}, page {g.page} ({(g.etape + 1).toLocaleString("fr-FR")} sur {NB_ETAPES.toLocaleString("fr-FR")}). Environ une minute par heure.</p>
+          <p className="text-muted-foreground">Prochaine étape : {ici.ville}, {CONTENUS[ici.metier].nom.toLowerCase()}, page {g.page} ({(g.etape + 1).toLocaleString("fr-FR")} sur {NB_ETAPES.toLocaleString("fr-FR")}). Environ une minute tous les quarts d&apos;heure, pause au-delà de 80 démos en attente.</p>
           {g.dernierPassage && <p className="text-muted-foreground">Dernier passage : {jour(g.dernierPassage)}</p>}
           {g.erreur && <p className="text-destructive">{g.erreur}</p>}
         </CardContent></Card>

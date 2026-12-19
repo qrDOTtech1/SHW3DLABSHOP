@@ -6,12 +6,14 @@ import { sendEmail } from "@/lib/mailer";
 import { SITE } from "@/lib/seo";
 import { DELAI_MS, pageSirene } from "@/lib/sirene";
 import { VILLES } from "./villes";
-import { avancer, filtrerEntreprise, NAF_DEMO, type Candidat, type EntrepriseSirene } from "./regles";
+import { avancer, coupleDe, filtrerEntreprise, NAF_DEMO, type Candidat, type EntrepriseSirene } from "./regles";
 import { examiner, nomCommune, type Resultat } from "./trouveur";
 import { aParis, blocagesGeneraux, classerErreur, composerEmail, configEnvoi, FENETRE_SANTE, JOUR_MS, JOURS_RELANCE, JOURS_VALIDITE, prochainEmail, santeEnvois, VALIDATIONS_MANUELLES } from "./envoi";
 
 export const NB_ETAPES = VILLES.length * NAF_DEMO.length;
-export const etapeLisible = (etape: number) => ({ ville: VILLES[Math.floor(etape / NAF_DEMO.length) % VILLES.length].nom, metier: NAF_DEMO[etape % NAF_DEMO.length][1] });
+export const etapeLisible = (etape: number) => { const c = coupleDe(etape, VILLES.length); return { ville: VILLES[c.ville].nom, metier: NAF_DEMO[c.naf][1] }; };
+/** Au-delà de ce stock de démos en attente, la recherche se repose. */
+const STOCK_MAX = 80;
 const dans30Jours = (d: Date) => new Date(d.getTime() + JOURS_VALIDITE * JOUR_MS);
 const echap = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const sansCasse = (email: string) => ({ equals: email, mode: "insensitive" as const });
@@ -125,6 +127,7 @@ async function traiterPage(businessId: string, candidats: Candidat[], limite: nu
 
 /** Un passage de recherche (environ 60 s), repris là où le précédent s'est arrêté. Rien si l'interrupteur est coupé. */
 export async function chercherDemos(businessId: string, budgetMs = 60_000) {
+  if ((await db.demoSite.count({ where: { businessId, statut: { in: ["trouve", "pret"] } } })) >= STOCK_MAX) return null;
   const debut = Date.now(), limite = debut + budgetMs - 20_000;    // une visite en cours peut encore durer une vingtaine de secondes
   const prise = await db.demoReglages.updateMany({
     where: { businessId, actif: true, OR: [{ verrou: null }, { verrou: { lt: new Date(debut - 15 * 60_000) } }] }, data: { verrou: new Date(debut), dernierPassage: new Date(debut) } });
@@ -134,7 +137,7 @@ export async function chercherDemos(businessId: string, budgetMs = 60_000) {
     const g = await db.demoReglages.findUniqueOrThrow({ where: { businessId } });
     let a = { etape: g.etape % NB_ETAPES, page: Math.max(1, g.page), essais: g.essais };
     while (Date.now() < limite) {
-      const ville = VILLES[Math.floor(a.etape / NAF_DEMO.length)], [naf, metier] = NAF_DEMO[a.etape % NAF_DEMO.length];
+      const couple = coupleDe(a.etape, VILLES.length), ville = VILLES[couple.ville], [naf, metier] = NAF_DEMO[couple.naf];
       const rep = await pageSirene({ lat: ville.lat, lon: ville.lon }, 5, naf, a.page);
       if (rep) {
         const vus = new Set<string>();
@@ -261,6 +264,12 @@ export async function envoyerDemos(businessId: string, maintenant = new Date()) 
     }
   }
   return { envoyes, blocages: [] as string[] };
+}
+
+/** Recherche seule, entre deux tâches horaires. Le verrou évite deux passages en même temps. */
+export async function rechercheCron() {
+  const biz = await db.business.findFirst({ orderBy: { createdAt: "asc" }, select: { id: true } });
+  return biz ? chercherDemos(biz.id) : null;
 }
 
 /** Tâche horaire : entretien, envois (coupés par défaut), puis un passage de recherche (coupé par défaut). */

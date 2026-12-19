@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { anneeCopyright, annonceReseau, avancer, choisirContact, defauts, domainesPossibles, emailAcceptable, estReseau, filtrerEntreprise, nomPropre, pageVide, preuveSite, refuseDemarchage, robotsPermet, telephoneDuSite, type EntrepriseSirene } from "@/lib/demo-site/regles";
+import { anneeCopyright, annonceReseau, avancer, choisirContact, coupleDe, defauts, domainesPossibles, emailAcceptable, estReseau, filtrerEntreprise, nomPropre, pageVide, preuveSite, refuseDemarchage, robotsPermet, telephoneDuSite, type EntrepriseSirene } from "@/lib/demo-site/regles";
 import { ipPublique } from "@/lib/demo-site/trouveur";
 import { VILLES } from "@/lib/demo-site/villes";
 
@@ -38,7 +38,7 @@ describe("démos : filtres des entreprises", () => {
   });
 });
 
-const PAGE = (corps: string, tete = '<meta name="viewport" content="width=device-width">') => `<html><head>${tete}</head><body>${corps}</body></html>`;
+const PAGE = (corps: string, tete = '<meta name="viewport" content="width=device-width">') => `<html><head>${tete}</head><title>Plombier à Vannes, dépannage</title><meta name="description" content="x"><body><h1>Plombier</h1>${corps}</body></html>`;
 describe("démos : défauts objectifs", () => {
   it("année : la plus récente, jamais une licence de code ni une année écrite par script", () => {
     expect(anneeCopyright("<p>© Haguenier 2009-2016 - Mentions</p>")).toBe(2016); expect(anneeCopyright("&copy; 2015 - 2026 Dupont")).toBe(2026); expect(anneeCopyright("2019 © Dupont")).toBe(2019);
@@ -104,4 +104,19 @@ describe("démos : parcours et référencement", () => {
     expect(VILLES.length).toBeGreaterThan(900); expect(VILLES.every((v) => v.nom && v.lat > 41 && v.lat < 52 && v.lon > -6 && v.lon < 10)).toBe(true);
   });
   it("absent du plan du site", () => { expect(readFileSync("src/app/sitemap.ts", "utf8")).not.toContain("proposition"); });
+});
+
+describe("petits défauts et parcours", () => {
+  it("un petit défaut isolé ne suffit pas, un cumul oui", () => {
+    const page = (tete: string, corps: string) => `<html><head><meta name="viewport" content="x">${tete}</head><body>${corps}</body></html>`, f = (a: string) => defauts({ sansHttps: false, accueil: a });
+    const bon = '<title>Plombier à Vannes, dépannage</title><meta name="description" content="x">';
+    expect(f(page(bon, '<h1>Plombier</h1> <a href="tel:0297000000">02 97 00 00 00</a>'))).toEqual([]);
+    expect(f(page(bon, "<h1>Plombier</h1> 02 97 00 00 00"))).toEqual([]);
+    expect(f(page("<title>Plombier à Vannes, dépannage</title>", "<h1>Plombier</h1> 02 97 00 00 00"))).toEqual(["Téléphone non cliquable", "Pas de description pour Google"]);
+    expect(f(page("<title>Accueil</title>", "<p>Bonjour</p>"))).toHaveLength(3);
+  });
+  it("le parcours visite chaque couple ville et métier une seule fois, en changeant de ville", () => {
+    const vus = new Set(Array.from({ length: 9880 }, (_, i) => { const c = coupleDe(i, 988); return `${c.ville}-${c.naf}`; })); expect(vus.size).toBe(9880);
+    expect(coupleDe(0, 988).ville).not.toBe(coupleDe(1, 988).ville);
+  });
 });

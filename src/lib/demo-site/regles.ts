@@ -71,14 +71,19 @@ export const nomPropre = (n: string) => casseTitre(n).replace(/(?<![\p{L}'’-])
 const mots = (nom: string) => norm(nom).replace(FORMES, " ").match(/[a-z0-9]+/g) ?? [];
 
 /** Domaines plausibles d'une entreprise, à partir de son enseigne et de son nom. */
-export function domainesPossibles(c: Pick<Candidat, "nom" | "raison">): string[] {
-  const out: string[] = [];
+export function domainesPossibles(c: Pick<Candidat, "nom" | "raison"> & Partial<Pick<Candidat, "codePostal" | "ville">>): string[] {
+  const surs: string[] = [], larges: string[] = [], dep = (c.codePostal ?? "").slice(0, 2), ville = norm(c.ville ?? "").replace(/[^a-z0-9]+/g, "");
   for (const n of [c.nom, c.raison]) {
-    const m = mots(n);
-    if (m.join("").length < 5) continue;
-    for (const s of [m.join(""), m.join("-")]) if (s.length < 50) out.push(`${s}.fr`, `${s}.com`);
+    const m = mots(n), colle = m.join("");
+    if (colle.length < 5) continue;
+    const ajouter = (l: string[], x: string[]) => { for (const b of new Set([x.join(""), x.join("-")])) if (b.length >= 5 && b.length < 50) l.push(`${b}.fr`, `${b}.com`); };
+    ajouter(surs, m);
+    // Noms longs : souvent raccourcis dans l'adresse. Noms courants : souvent suivis du département ou de la ville.
+    if (m.length >= 3) { ajouter(larges, m.slice(0, 2)); ajouter(larges, m.slice(0, -1)); }
+    if (dep) larges.push(`${colle}${dep}.fr`);
+    if (ville && !colle.includes(ville)) larges.push(`${colle}-${ville}.fr`, `${colle}${ville}.fr`);
   }
-  return [...new Set(out)].slice(0, 8);
+  return [...new Set([...surs, ...larges])].slice(0, 18);       // une adresse devinée ne vaut rien sans preuve : SIREN ou nom et commune
 }
 
 // ── Pages lues
@@ -116,6 +121,17 @@ export function anneeCopyright(html: string): number | null {
 /** Trace d'activité depuis 2022 : date, avis, image ou fichier daté. Le site vit, même si son bas de page n'a pas suivi. */
 export const siteVivant = (html: string) => /(?<!\d)(202[2-9]|20[3-9]\d)(?!\d)/.test(html);
 
+/** Petits défauts, gênants pour un client ou pour Google. Un seul ne suffit jamais à retenir un site. */
+export function petitsDefauts(html: string): string[] {
+  const d: string[] = [], code = html.replace(/<!--[\s\S]*?-->/g, "");
+  if (/(?<![\d+])0[1-9](?:[ .-]?\d\d){4}(?!\d)/.test(texteVisible(html)) && !/(tel:|callto:)/i.test(code)) d.push("Téléphone non cliquable");
+  if (!/<meta\b[^>]*name\s*=\s*["']?description/i.test(code)) d.push("Pas de description pour Google");
+  const titre = texteVisible(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(code)?.[1] ?? "").trim();
+  if (titre.length < 12 || /^(accueil|home|bienvenue|index|mon site|untitled|sans titre)\b/i.test(titre)) d.push("Titre de page vague");
+  if (!/<h1\b/i.test(code)) d.push("Pas de titre principal");
+  return d;
+}
+
 /** Défauts objectifs et vérifiables, jamais un avis sur l'apparence. `sansHttps` n'est vrai que si l'échec https est certain. */
 export function defauts(p: { sansHttps: boolean; accueil: string; autres?: string[] }): string[] {
   const d: string[] = [];
@@ -127,8 +143,14 @@ export function defauts(p: { sansHttps: boolean; accueil: string; autres?: strin
   // Une vieille année en bas de page ne suffit pas si le site est adapté au mobile et montre une activité récente
   const vivant = [p.accueil, ...(p.autres ?? [])].some(siteVivant);
   if (annee !== null && !anneeParScript(p.accueil) && annee <= (d.length ? 2021 : 2019) && (d.length || !vivant)) d.push(`Copyright ${annee}`);
+  // Sans défaut majeur : il faut un cumul, téléphone non cliquable et un autre, ou trois petits défauts
+  const petits = petitsDefauts(p.accueil);
+  if (d.length || petits.length >= 3 || (petits.length >= 2 && petits[0] === "Téléphone non cliquable")) d.push(...petits);
   return d;
 }
+
+/** Parcours mélangé : d'une étape à l'autre, on change de ville et de métier, et chaque couple est visité une seule fois. */
+export const coupleDe = (etape: number, villes: number) => { const n = villes * NAF_DEMO.length, k = ((etape % n) * 1237) % n; return { ville: Math.floor(k / NAF_DEMO.length), naf: k % NAF_DEMO.length }; };
 
 const CHIFFRES_SIREN = "(\\d{3}[\\s.]?\\d{3}[\\s.]?\\d{3})";
 

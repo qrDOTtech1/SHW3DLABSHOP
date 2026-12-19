@@ -15,7 +15,7 @@ export default function ExemplesSites() {
       <SiteHeader />
       <section className="mx-auto w-full max-w-6xl px-4 py-12">
         <h1 className="max-w-3xl text-4xl font-black sm:text-5xl">Un site qui montre le métier en action</h1>
-        <p className="mt-4 max-w-2xl text-lg text-muted-foreground">Dix métiers, dix scènes à faire défiler. Les entreprises sont inventées, les gestes sont vrais.</p>
+        <p className="mt-4 max-w-2xl text-lg text-muted-foreground">Dix métiers, dix scènes à faire défiler. Les entreprises sont inventées, les gestes sont vrais. <a href="/creation-site" className="underline">Voir l&apos;offre et le prix</a></p>
         <ul className="mt-10 border-t">
           {Object.entries(CONTENUS).map(([cle, { nom }]) => (
             <li key={cle} className="border-b">

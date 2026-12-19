@@ -27,7 +27,7 @@ export default function CGV() {
       <h2>3. Prix</h2>
       <p>
         Les prix sont indiqués en euros, toutes taxes comprises
-        {L.tva ? "" : " (TVA non applicable, art. 293 B du CGI)"}. Les frais de livraison éventuels sont indiqués avant
+         (TVA non applicable, art. 293 B du CGI). Les frais de livraison éventuels sont indiqués avant
         la validation de la commande.
       </p>
 

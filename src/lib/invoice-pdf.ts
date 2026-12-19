@@ -84,9 +84,8 @@ export function renderInvoicePdf(inv: InvoiceForPdf): PDFKit.PDFDocument {
   }
 
   doc.fontSize(8).fillColor("#888");
-  const legalFooter = inv.business.vatNumber
-    ? `TVA intracommunautaire : ${inv.business.vatNumber}. Pas d'escompte pour paiement anticipé.`
-    : "TVA non applicable, art. 293 B du CGI. Pas d'escompte pour paiement anticipé.";
+  // Sans TVA facturée, la mention de l'article 293 B est obligatoire, même avec un numéro intracommunautaire
+  const legalFooter = [inv.business.vatNumber && `TVA intracommunautaire : ${inv.business.vatNumber}.`, inv.taxRatePercent > 0 ? "" : "TVA non applicable, art. 293 B du CGI.", "Pas d'escompte pour paiement anticipé."].filter(Boolean).join(" ");
   doc.text(legalFooter, 50, 770, { width: 495, align: "center" });
 
   doc.end();
