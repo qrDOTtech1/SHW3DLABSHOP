@@ -1,6 +1,6 @@
 // Page « créer » : les questions, le plein écran, les photos, la livraison et le paiement. Un seul état (etat.js) pour tout ; marche entièrement sans la 3D.
 import * as C from "./catalogue.js";
-import { creerEtat, adapter, normaliserLien, LIEN_VIDE, MOTS_METIER } from "./etat.js";
+import { creerEtat, adapter, normaliserLien, LIEN_VIDE, LIEN_EXEMPLE, MOTS_METIER } from "./etat.js";
 import { suiviPhotos, reduire, enAdresse, depuisAdresse, preparerLogo, envoyer, rechercheAdresse, commander, TYPES_LOGO } from "./reseau.js";
 import * as Compose from "./compose.js";
 import { vectoriser } from "./logo.js";
@@ -60,7 +60,10 @@ const bout = (t, f, cl = "bout", p) => h("button." + cl, { type: "button", oncli
 
 /* ---------- l'objet en petit : chaque style est montré avec les mots du client ---------- */
 let file = Promise.resolve();
+/** Le QR code imprimé contient toujours un lien court de cette longueur : avec un autre lien, sa taille change et l'aperçu pouvait le faire disparaître du dos. */
+const commeImprime = (c) => ({ ...c, lien: LIEN_EXEMPLE, lienVerso: c.biTag ? LIEN_EXEMPLE : c.lienVerso });
 function miniature(img, cfg, garde) {
+  cfg = commeImprime(cfg);
   const cle = JSON.stringify({ ...cfg, contact: 0, lien: 0 }) + (logo?.cle ?? ""); if (img._cle === cle) return; img._cle = cle;
   file = file.then(async () => {
     if (!img.isConnected || img._cle !== cle) { if (img._cle === cle) img._cle = ""; return; }
@@ -368,7 +371,7 @@ document.addEventListener("keydown", (e) => {
 const scene = $("#scene"), plat = $("#plat"), dedans = h("div"); plat.append(dedans); let S3 = null, bouge = false, verso = false, zoom2 = 1, cible = null, dernier = null, tour = 0; window.SHW = window.SHW_SCENE(scene);
 async function peindre() {
   if (!E.cfg) { const src = C.productImage(P.category, P.image_url, P.code); if (!dedans.firstChild && src) dedans.append(h("img", { src, alt: "", style: "width:100%;height:100%;object-fit:contain" })); return; }
-  const t = ++tour, c = JSON.parse(JSON.stringify(E.cfg)), cs = C.couleurs(c), neutre = (x) => /^#(f4f2ee|1d1d1f|ffffff|efe6d2|ecebe6)$/i.test(x.hex); R.style.setProperty("--teinte", neutre(cs.accent) ? cs.fond.hex : cs.accent.hex);
+  const t = ++tour, c = commeImprime(JSON.parse(JSON.stringify(E.cfg))), cs = C.couleurs(c), neutre = (x) => /^#(f4f2ee|1d1d1f|ffffff|efe6d2|ecebe6)$/i.test(x.hex); R.style.setProperty("--teinte", neutre(cs.accent) ? cs.fond.hex : cs.accent.hex);
   plat.setAttribute("aria-label", `${VOTRE} : ${[c.nom, c.ligne2, c.ligne3].filter(Boolean).join(", ")}. ${cs.fond.nom}${c.unicolore ? "" : " et " + cs.accent.nom.toLowerCase()}.`);
   try {
     await Compose.charger(c); if (t !== tour) return; const o = { logo: logoDe(c) };
