@@ -117,6 +117,7 @@ export default async function Demos({ searchParams }: { searchParams: Promise<{ 
                 </p>
               </div>
               {!efface && <p>{d.defauts.join(", ")}. <a href={d.siteActuel} target="_blank" rel="noopener noreferrer nofollow" className="underline">Site actuel</a> confirmé par {d.preuve === "siren" ? "le SIREN" : "le nom et la commune"}. <a href={d.emailPage} target="_blank" rel="noopener noreferrer nofollow" className="underline">Page de l&apos;email</a></p>}
+              {d.mesures.length > 0 && <p className="text-muted-foreground">Visite : {[d.mesures.includes("3d") ? "vue en 3D" : d.mesures.includes("2d") ? "vue en 2D" : "", d.mesures.includes("fin") ? "animation regardée jusqu'au bout" : d.mesures.includes("passe") ? "animation passée" : ""].filter(Boolean).join(", ")}</p>}
               {d.motif && <p className="text-muted-foreground">{d.motif}</p>}
               {d.message && <p className="whitespace-pre-wrap rounded border p-2">{d.message}</p>}
               {d.rappel && <p>À rappeler au <b>{d.rappel}</b></p>}

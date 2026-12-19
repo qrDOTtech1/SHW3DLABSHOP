@@ -1035,6 +1035,7 @@ model DemoSite {
   relanceLe    DateTime? @map("relance_le")
   vuLe         DateTime? @map("vu_le")
   reponseLe    DateTime? @map("reponse_le")
+  mesures      String[]  @default([])                  // 3d | 2d | fin (animation vue) | passe (animation passée) : sans cookie
   expireLe     DateTime  @map("expire_le")             // +30 jours, recalculé à l'envoi
   envois       DemoEnvoi[]
 

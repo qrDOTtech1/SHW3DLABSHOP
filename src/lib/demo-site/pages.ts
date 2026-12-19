@@ -18,11 +18,11 @@ export const pageFermee = () => gabarit("Cette page n'existe plus", "<p>La propo
 export const pageInconnue = () => gabarit("Page introuvable", "<p>Ce lien n'est pas valide.</p>");
 export const pageErreur = () => gabarit("Demande non reconnue", "<p>Revenez à la page précédente et réessayez.</p>");
 
-/** Réponse HTML privée : hors moteurs de recherche, sans cache, sans script, sans fuite du lien vers d'autres sites. */
+/** Réponse HTML privée : hors moteurs de recherche, sans cache, scripts de la boutique seulement, sans fuite du lien vers d'autres sites. */
 export function reponseHtml(html: string, status = 200, formulaires: "'self'" | "'none'" = "'self'") {
   return new Response(html, { status, headers: {
     "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
-    "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; form-action ${formulaires}; base-uri 'none'; frame-ancestors 'none'`,
+    "Content-Security-Policy": `default-src 'none'; script-src 'self'; connect-src 'self'; font-src 'self'; img-src data:; style-src 'unsafe-inline'; form-action ${formulaires}; base-uri 'none'; frame-ancestors 'none'`,
   } });
 }

@@ -20,7 +20,7 @@ export async function GET(request: Request, { params }: Ctx) {
   const equipe = (request.headers.get("cookie") ?? "").includes(`${SESSION_COOKIE}=`);
   if (!d.vuLe && !equipe && vraieVisite({ methode: request.method, entetes: request.headers, envoyeLe: d.envoyeLe, maintenant }))
     await db.demoSite.updateMany({ where: { id: d.id, vuLe: null }, data: { vuLe: maintenant } }).catch(() => null);
-  return reponseHtml(rendreSite({ nom: d.nom, metier: d.metier, ville: d.ville, telephone: d.telephone, jeton: d.jeton, expire: dateExpiration(d.expireLe) }));
+  return reponseHtml(rendreSite({ nom: d.nom, metier: d.metier, ville: d.ville, telephone: d.telephone, jeton: d.jeton, expire: dateExpiration(d.expireLe), mesure: !equipe }));
 }
 
 export async function POST(request: Request, { params }: Ctx) {

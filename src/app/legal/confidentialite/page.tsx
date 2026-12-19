@@ -56,7 +56,8 @@ export default function Confidentialite() {
         cartes de visite NFC et nos services de création de sites, à partir des informations professionnelles publiques
         (base SIRENE de l&apos;Insee, OpenStreetMap, site de l&apos;entreprise, fiche Google de l&apos;établissement).
         Nous pouvons aussi préparer, de notre propre initiative, une page de démonstration privée au nom de
-        l&apos;entreprise, absente des moteurs de recherche et sans son logo ni ses photos. Elle est supprimée au bout
+        l&apos;entreprise, absente des moteurs de recherche et sans son logo ni ses photos. Nous notons sa première visite et si
+        l&apos;animation a été vue, sans cookie. Elle est supprimée au bout
         de 30 jours, ou tout de suite depuis la page elle-même. En cas de refus, nous gardons seulement le numéro SIREN
         et l&apos;adresse email, pour ne plus écrire à cette entreprise. Base légale : notre intérêt
         légitime à faire connaître une offre en rapport avec leur activité. Données utilisées : nom de l&apos;entreprise,

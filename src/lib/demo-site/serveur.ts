@@ -17,7 +17,7 @@ const echap = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").repl
 const sansCasse = (email: string) => ({ equals: email, mode: "insensitive" as const });
 
 /** Tout ce qui est effacé après un refus ou une expiration. Restent le SIREN et l'email, pour ne plus jamais écrire. */
-const EFFACE = { nom: "", metier: "", ville: "", codePostal: "", telephone: "", emailPage: "", siteActuel: "", defauts: [] as string[], preuve: "", motif: "", message: "", rappel: "" };
+const EFFACE = { nom: "", metier: "", ville: "", codePostal: "", telephone: "", emailPage: "", siteActuel: "", defauts: [] as string[], mesures: [] as string[], preuve: "", motif: "", message: "", rappel: "" };
 
 export const reglagesDemo = (businessId: string) => db.demoReglages.upsert({ where: { businessId }, create: { businessId }, update: {} });
 
