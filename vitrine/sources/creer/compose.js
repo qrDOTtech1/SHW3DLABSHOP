@@ -76,6 +76,7 @@ function reglages(cfg, logo) {
   }
   // --- bornes et regles de reglages()
   q.lien ||= LIEN; if (obj === "support" || obj === "presentoir") { q.braille = 0; if (q.nfc_mode === "double") q.nfc_mode = "noyee"; }
+  q.modele_rendu = { logo: q.logo_rendu, motif: q.motif_rendu };          // avant la finition : c'est ce que lit genereux()
   if (q.face_plateau) q.finition = "grave";
   if (q.finition === "grave") { for (const k of ["logo", "texte", "qr", "icone", "motif", "bande"]) q[k + "_rendu"] = "grave"; q.gravure = Math.max(q.gravure, .6); q.motif_profondeur = q.gravure; }
   q.logo_taille = Math.max(q.logo_taille, { picto: q.logo_picto === "monogramme" ? C.logo_min.monogramme : C.logo_min.picto, image: C.logo_min.image }[q.logo] || 0); q.icone_taille = Math.max(q.icone_taille, C.icone_min);
@@ -259,13 +260,15 @@ function points(ps, tol = 0) {
 const ESSAIS = (() => { const l = []; for (let x = -20; x <= 20; x++) for (let y = -12; y <= 12; y++) l.push([x, y]); return l.sort((a, b) => a[0] ** 2 + a[1] ** 2 - b[0] ** 2 - b[1] ** 2); })();
 
 /** Tous les elements poses (repere de leur face), avec les regles du moteur : jamais l'un sur l'autre, jamais hors zone.
+ *  gene : un logo, un texte ou une icone du recto a du bouger ou retrecir (le logo agrandi est alors trop grand).
  *  final : le texte trop long est montre entier, en petit (avec une alerte) au lieu d'etre coupe au bord.
  *  rem : ce qui a ete corrige ; « ! » devant = le moteur refuserait l'objet tel quel. */
 function elements(q, pl, final = false) {
-  const els = [], rem = [], C = G.communs, pres = q.objet === "presentoir", silence = {}, info = {}, libres = (n) => pres && (n === "texte" || n === "logo");     // presentoir : re-empiles ensuite
-  const ecart = (a, b) => (a === "texte" || b === "texte") && ["logo", "icone", "qr"].includes(a === "texte" ? b : a) ? 1.8 : .6, dist = (e, Z) => e.c ||= champ(ensemble(e.parts), [Z.c.x0, Z.c.y0, Z.c.x0 + (Z.c.nx - 1) * Z.c.p, Z.c.y0 + (Z.c.ny - 1) * Z.c.p], .5);
+  const els = [], rem = [], gene = [], C = G.communs, pres = q.objet === "presentoir", silence = {}, info = {}, libres = (n) => pres && (n === "texte" || n === "logo");     // presentoir : re-empiles ensuite
+  const ecart = (a, b) => (a === "texte" || b === "texte") && ["logo", "icone", "qr"].includes(a === "texte" ? b : a) ? 1.8 : .6, calculer = (e, Z) => champ(ensemble(e.parts), [Z.c.x0, Z.c.y0, Z.c.x0 + (Z.c.nx - 1) * Z.c.p, Z.c.y0 + (Z.c.ny - 1) * Z.c.p], .5);
+  const dist = (e, Z) => e.c ||= e.nom === "qr" ? retenir(["qrc", q.lien, q.qr_fenetre, pl.cle, e.face, q.marge, q.cadre, ...boite(ensemble(e.parts)).map((v) => v.toFixed(2))].join("|"), () => calculer(e, Z)) : calculer(e, Z);      // le QR a des centaines de carres et bouge rarement d'un essai a l'autre
   function poser(nom, parts, face, ancre, dx, dy, rendu, h, o = {}) {
-    const Z = pl[face]; if (!Z) return 0; const { c, b: zb } = Z, puce = face === "verso" ? [-pl.puce[0], pl.puce[1]] : pl.puce, mini = o.mini ?? .5; let sx = 0, sy = 0;
+    const Z = pl[face]; if (!Z) return 0; const { c, b: zb } = Z, puce = face === "verso" ? [-pl.puce[0], pl.puce[1]] : pl.puce, mini = o.mini ?? .5, geneur = face === "recto" && nom !== "qr"; let sx = 0, sy = 0, serre = false;
     const dans = (pts, m, x, y, occ) => { for (const [u, v] of pts) if (lire(c, u + x, v + y) < -m) return false; if (occ) for (const [f, e] of occ) for (const [u, v] of pts) if (lire(f, u + x, v + y) > -e) return false; return true; };
     const placer = (g) => {
       const ps = ensemble(g), b = boite(ps), v = "hb".includes(ancre[0]) ? ancre[0] : "c", z = "gd".includes(ancre.at(-1)) ? ancre.at(-1) : "c"; let tx, ty;
@@ -273,7 +276,7 @@ function elements(q, pl, final = false) {
       else {
         tx = { g: zb[0] - b[0], d: zb[2] - b[2], c: (zb[0] + zb[2] - b[0] - b[2]) / 2 }[z] + dx; ty = { h: zb[3] - b[3], b: zb[1] - b[1], c: (zb[1] + zb[3] - b[1] - b[3]) / 2 }[v] + dy;
         if (!dx && !dy) {           // coin arrondi, forme ronde : recule vers le centre jusqu'a tenir
-          const pts = points(ps, .02); if (!dans(pts, .04, tx, ty)) { const g0 = centroide(ps), ux = Z.centre[0] - g0[0] - tx, uy = Z.centre[1] - g0[1] - ty, L = Math.hypot(ux, uy); for (let k = 1; k <= 80 && L > 1e-6; k++) { const m = Math.min(L, .5 * k) / L; if (dans(pts, .04, tx + ux * m, ty + uy * m)) { tx += ux * m; ty += uy * m; break; } if (.5 * k >= L) break; } }
+          const pts = points(ps, .02); if (!dans(pts, .02, tx, ty)) { const g0 = centroide(ps), ux = Z.centre[0] - g0[0] - tx, uy = Z.centre[1] - g0[1] - ty, L = Math.hypot(ux, uy); for (let k = 1; k <= 80 && L > 1e-6; k++) { const m = Math.min(L, .5 * k) / L; if (dans(pts, .02, tx + ux * m, ty + uy * m)) { tx += ux * m; ty += uy * m; break; } if (.5 * k >= L) break; } }
         }
       }
       return bouger(g, (p) => deplacer(p, tx + sx, ty + sy));
@@ -283,19 +286,19 @@ function elements(q, pl, final = false) {
     let occ = voisins(), bon = dans(pts, .3, 0, 0, occ); const t4 = boite(ensemble(p));
     if (!bon && occ.length) {
       const i = nom === "texte" ? els.findIndex((e) => e.face === face && e.nom === "logo") : -1;
-      if (i >= 0) { const e = els[i], [gx, gy] = centroide(ensemble(e.parts)); for (const s of [.9, .8, .7, .6, .5]) { const r = { ...e, parts: bouger(e.parts, (x) => agrandir(x, s, gx, gy)), c: null }, f = dist(r, Z); if (pts.every(([x, y]) => lire(f, x, y) < -1.8)) { els[i] = r; occ = voisins(); bon = dans(pts, .3, 0, 0, occ); rem.push("~logo reduit"); break; } } }      // le texte reste lisible : c'est le logo qui cede
+      if (i >= 0) { const e = els[i], [gx, gy] = centroide(ensemble(e.parts)); for (const s of [.9, .8, .7, .6, .5]) { const r = { ...e, parts: bouger(e.parts, (x) => agrandir(x, s, gx, gy)), c: null }, f = dist(r, Z); if (pts.every(([x, y]) => lire(f, x, y) < -1.77)) { els[i] = r; occ = voisins(); bon = dans(pts, .3, 0, 0, occ); rem.push("logo reduit"); if (geneur) gene.push("logo"); break; } } }      // le texte reste lisible : c'est le logo qui cede
       const large = t4[2] - t4[0] > zb[2] - zb[0] + .7 || t4[3] - t4[1] > zb[3] - zb[1] + .7;          // plus grand que la zone : inutile de chercher une place
-      if (!bon && !large) { const env = points(ensemble(p), .25), t = ESSAIS.find(([x, y]) => dans(env, .3, x, y, occ)); if (t) { [sx, sy] = t; p = placer(parts); bon = true; rem.push("decale " + nom); } }
+      if (!bon && !large) { const env = points(ensemble(p), .25), t = ESSAIS.find(([x, y]) => dans(env, .3, x, y, occ)); if (geneur) gene.push(nom); if (t) { [sx, sy] = t; p = placer(parts); bon = true; rem.push("decale " + nom); } }
     }
     if (!bon && o.fixe) { rem.push("!qr"); return 0; }
     if (!bon) {
       const bas = Math.min(1, Math.max(.5, mini)), tient = (m) => dans(points(ensemble(placer(bouger(parts, (x) => agrandir(x, m)))), .05), .3, 0, 0, occ);
-      if (bas < 1 && tient(bas)) { let lo = bas, hi = 1; for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (tient(m)) lo = m; else hi = m; } k = Math.floor(lo * 100) / 100; }
-      else { if (nom === "texte" && (t4[2] - t4[0]) * bas > zb[2] - zb[0] + .7) rem.push("impossible"); rem.push((mini <= .5 ? "~depasse " : nom === "texte" ? "!grand " : "grand ") + nom); k = bas; if (final && nom === "texte") while (k > .3 && !tient(k)) k -= .04; }
+      if (bas < 1 && tient(bas)) { let lo = bas, hi = 1; for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (tient(m)) lo = m; else hi = m; } k = Math.floor(lo * 100) / 100; if (nom !== "qr") gene.push(nom); }
+      else { if (geneur) gene.push(nom); if (nom === "texte" && (t4[2] - t4[0]) * bas > zb[2] - zb[0] + .7) rem.push("impossible"); serre = true; rem.push((mini <= .5 ? "~depasse " : nom === "texte" ? "!grand " : "grand ") + nom); k = bas; if (final && nom === "texte") while (k > .3 && !tient(k)) k -= .04; }
       if (k < 1) p = placer(bouger(parts, (x) => agrandir(x, k)));
       if (!points(ensemble(p), .05).every(([x, y]) => lire(c, x, y) > -.6)) { const bord = retenir("bord" + pl.cle + face, () => decaler(face === "verso" ? miroir(pl.contour) : pl.plat, -.6)); p = bouger(p, (x) => booleen(x, bord, "inter")).filter((x) => x.polys.length); }
     }
-    if (p.length) els.push({ nom, face, parts: p, rendu: face === "verso" ? "grave" : rendu, acc: q.couleurs === "details", h: face === "verso" ? Math.max(h, C.ep_verso) : h }); return k;
+    if (p.length) els.push({ nom, face, serre, parts: p, rendu: face === "verso" ? "grave" : rendu, acc: q.couleurs === "details", h: face === "verso" ? Math.max(h, C.ep_verso) : h }); return k;
   }
   const H = (r) => r === "relief" ? q.relief : q.gravure, L = dessin(q), T = blocTexte(q);
   if (L) { const parts = [{ zone: q.logo === "image" ? "logo" : "dessin", polys: L }]; poser("logo", parts, q.logo_face, q.logo_pos, q.logo_dx, q.logo_dy, q.logo_rendu, H(q.logo_rendu)); }
@@ -310,16 +313,44 @@ function elements(q, pl, final = false) {
   }
   const I = { aucune: [], recto: [["recto", q.appel]], verso: [[q.objet === "support" ? "recto" : "verso", q.appel]], les_deux: [["recto", q.appel], ["verso", q.appel_verso]] }[q.icone];
   for (const [f, appel] of I) { const v = f === "verso", parts = icone(q, appel, v), cap = parts.cap; poser("icone", parts, f, q.icone_pos === "pastille" && appel && v ? "c" : q.icone_pos, q.icone_dx, q.icone_dy, q.icone_rendu, H(q.icone_rendu), { mini: cap ? (v ? C.cap_verso_min : C.cap_min) / cap : C.icone_min / q.icone_taille }); }
-  if (!pres) for (const t of els.filter((e) => e.nom === "texte")) for (const o of els) if (o.face === t.face && ["logo", "icone", "qr"].includes(o.nom)) { const f = dist(o, pl[o.face]); if (points(ensemble(t.parts), .02).some(([x, y]) => lire(f, x, y) > -1.45)) rem.push("!touche " + o.nom); }
+  if (!pres) for (const t of els.filter((e) => e.nom === "texte")) for (const o of els) if (o.face === t.face && ["logo", "icone", "qr"].includes(o.nom)) { const f = dist(o, pl[o.face]); if (points(ensemble(t.parts), .02).some(([x, y]) => lire(f, x, y) > (o.serre ? -1.53 : -1.45))) rem.push("!touche " + o.nom); }
   if (!pres) els.forEach((a, i) => els.slice(i + 1).forEach((b) => { if (a.face === b.face && a.nom !== "texte" && b.nom !== "texte") { const f = dist(a, pl[a.face]); if (points(ensemble(b.parts), .05).some(([x, y]) => lire(f, x, y) > .3)) rem.push("~chevauche " + b.nom); } }));
   if (q.lumiere !== "aucune") { const Z = pl.recto, f = dist({ parts: [{ polys: ondesLed(q, pl) }] }, Z); for (const e of els) if (e.face === "recto" && points(ensemble(e.parts), .05).some(([x, y]) => lire(f, x, y) > -.8)) rem.push("~traverse " + e.nom); }      // les ondes ne traversent pas un texte
-  return { els, rem, info };
+  if (q.nfc_mode !== "sans" && q.nfc_mode !== "dessous") survol(q, pl, els, (e) => lire(dist(e, pl[e.face]), e.face === "verso" ? -pl.puce[0] : pl.puce[0], pl.puce[1]) > -q.nfc_taille / 2 - q.nfc_jeu - 1, gene);
+  return { els, rem, info, gene };
+}
+/** Gravure au-dessus de la puce : le moteur la rend moins profonde s'il manque de matiere, et le signale. Memes hauteurs que _hauteurs_poche. */
+function survol(q, pl, els, dessus, gene) {
+  const gr = els.filter((e) => e.rendu === "grave" && dessus(e)), moi = gr.filter((e) => e.face === "recto" && e.nom !== "qr"); if (!moi.length) return;
+  const h = q.couche, e = pl.e, n = (v) => Math.ceil(v / h - 1e-6) * h, bas = (v) => Math.floor(v / h + 1e-6) * h, dbl = q.nfc_mode === "double", ep = n(G.communs.ep_min), plaf = Math.max(2 * h, n(q.nfc_plafond)), pmin = dbl ? haut(plaf, h) : haut(Math.max(.4, 2 * h), h), prof = n(q.nfc_epaisseur * (dbl ? 2 : 1) + (dbl ? q.nfc_ecran : 0) + .05);
+  const creux = (l, k) => Math.max(0, ...l.map((x) => surCouches(x.h, h, k))), motif = q.motif !== "aucun" && q.motif_face === "verso" ? surCouches(q.motif_profondeur, h, false) : 0, dh = creux(gr.filter((x) => x.face === "recto"), true), db = Math.max(motif, creux(gr.filter((x) => x.face === "verso"), false));
+  const couv = Math.max(plaf, dh + ep), planch = Math.max(pmin, db ? haut(db + ep, h) : 0); if (e - couv - prof >= planch - 1e-6) return;
+  const reste = dbl ? e - Math.max(pmin, Math.min(planch, e - plaf - prof)) - prof : Math.max(plaf, e - planch - prof), lim = bas(reste - ep), oppose = Math.max(motif, creux(els.filter((x) => x.face === "verso"), false)), max = Math.max(h, bas(e - ep - oppose));
+  for (const x of moi) if (lim < Math.min(surCouches(x.h, h, true), max) - 1e-6) gene.push("puce " + x.nom);
+}
+
+/** Logo du client (logo_genereux du moteur) : les modeles prevoient la place d'un pictogramme, un logo large y serait minuscule.
+ *  Il grandit tant que rien ne bouge autour ; s'il reste petit, il passe en haut de la carte, les textes dessous, sans bande ni motif. */
+function genereux(q, juger) {
+  if (q.logo !== "image") return q; const brut = q.modele_rendu, bande = brut.logo === "grave" && q.bande !== "aucune" && q.bande !== "diagonale", debout = bande && (q.bande === "gauche" || q.bande === "droite"), un = (v) => Math.round(v * 10) / 10;
+  if (bande && !debout) q = { ...q, bande_taille: Math.max(q.bande_taille, 18), logo_dy: 0 }; if (q.motif !== "aucun" && brut.motif === "relief" && q.couleurs === "hauteur") q = { ...q, motif: "aucun" };      // motif de la couleur du logo : il s'y perdrait
+  const b = boite(q.logo_polys), [u, v] = q.logo_polys.cotes || [b[2] - b[0], b[3] - b[1]], l = un(u * q.logo_taille), h = un(v * q.logo_taille), r = l / Math.max(h, .1), base = Math.max(l, h), carte = q.objet === "carte", pres = q.objet === "presentoir"; if (r < 1.25) return q;
+  const but = pres ? Math.min(16 * r, 78) : carte ? Math.min((bande || q.nfc_mode === "double" ? 10 : 12) * r, 60) : Math.min(11 * r, (q.largeur || 60) * .7), cale = (t) => pres && q.plaque !== "a6" ? Math.min(t, 15) : t;
+  const grandir = (p, mini, max = 0) => {
+    for (const k of [1, .85, .7, .6, .5, .4]) { const t = un(but * k); if (t <= mini) break; if (max && t > max) continue; const e = { ...p, logo_taille: cale(t) }, j = juger(e); if (j.refus) continue; if (pres) empiler(e, j.pl, j); if (!j.gene.length && !j.rem.some((x) => /^[!~]/.test(x))) return [e, t]; } return [null, base];
+  };
+  const [p, t] = debout ? [null, base] : grandir(q, base + .5, q.bande === "diagonale" ? 30 : 0);          // bande etroite sur le cote : il n'y grandit pas ; diagonale : jamais croisee
+  if (carte && q.nfc_mode !== "double" && q.lumiere === "aucune" && t < .7 * but) {
+    const haut = { ...q, logo_pos: "h", logo_face: "recto", logo_rendu: q.finition === "grave" ? "grave" : "relief", logo_dx: 0, logo_dy: 0, texte_pos: "b", texte_align: "centre", texte_dx: 0, texte_dy: 0, bande: "aucune", ...(q.motif_face === "recto" ? { motif: "aucun" } : {}) };
+    for (const serre of [{}, { texte_taille: Math.min(q.texte_taille, 5), interligne: Math.min(q.interligne, .55) }]) { const [p2] = grandir({ ...haut, ...serre }, t * 1.2); if (p2) return p2; }
+  }
+  return p || q;
 }
 
 /** Commande trop serree : memes essais que la boutique (fabricable), par petits pas. « ! » : refuse ; « ~ » : faisable mais laid. */
 function ajuster(q) {
   const juger = (p) => { try { const pl = plan(p), r = { q: p, pl, ...elements(p, pl) }; r.mal = r.rem.some((x) => x[0] === "!") ? 2 : r.rem.some((x) => x[0] === "~") ? 1 : 0; return r; } catch (e) { if (!(e instanceof Refus)) throw e; return { q: p, refus: true, rem: ["!refus"], mal: 2 }; } };
-  const un = juger(q); if (!un.mal || !["carte", "porte_cle", "support"].includes(q.objet)) return un;
+  q = genereux(q, juger); const un = juger(q); if (!un.mal || !["carte", "porte_cle", "support"].includes(q.objet)) return un;
   const df = un.rem.filter((x) => x[0] === (un.mal > 1 ? "!" : "~")), logo = q.logo !== "aucun", carte = q.objet === "carte", zero = { logo_dx: 0, logo_dy: 0, texte_dx: 0, texte_dy: 0 }, mini = q.logo === "image" ? G.communs.logo_min.image : q.logo_picto === "monogramme" ? G.communs.logo_min.monogramme : G.communs.logo_min.picto;
   const serre = { texte_taille: Math.min(q.texte_taille, 4.5), interligne: Math.min(q.interligne, .45) }, textes = [{}, { texte_taille: Math.min(q.texte_taille, 5), interligne: Math.min(q.interligne, .6) }, serre, { ...serre, police2: "bebas" }];
   const logos = [{}, ...(logo ? [.85, .7, .55].map((k) => ({ logo_taille: Math.max(mini, Math.round(q.logo_taille * k * 10) / 10) })) : [])], gauche = ["hg", "g", "bg"].map((t) => ({ texte_pos: t, texte_align: "gauche", ...zero })), places = [{}];
@@ -386,7 +417,7 @@ function empiler(q, pl, r) {
   const bas = r.els.filter((e) => e.nom === "icone" || e.nom === "qr"), hb = bas.length ? Math.max(...bas.map((e) => B(e)[3] + (e.nom === "qr" ? 4 * r.info.module : 0))) : pl.bas; let y = y1, e = 4; if (!pile.length) return;
   e += Math.max(0, Math.min((y1 - hb - 2 - pile.reduce((s, x) => s + B(x)[3] - B(x)[1], 0) - 4 * (pile.length - 1)) / (pile.length + 1), 8));
   for (const x of pile) { const c = B(x); x.parts = bouger(x.parts, (p) => deplacer(p, -(c[0] + c[2]) / 2, y - c[3])); y -= c[3] - c[1] + e; }
-  if (bas.length && y + e < hb + 2) r.rem.push("!haut");
+  if (bas.length && y + e < hb + 2) r.rem.push("!haut"); if (B(pile.at(-1))[1] < pl.bas) r.rem.push("!socle");
 }
 
 /* ------------------------------------------------------------------ assemblage */
@@ -445,7 +476,7 @@ function alertes(cfg, q, rem, pl) {
   for (const r of rem) {
     if (r === "!refus") dire("pastille", "Cette forme est trop petite pour la puce choisie. Prenez une puce plus petite ou une autre forme.");
     if (r === "!qr") dire("lien", "Le QR code ne tient pas sur cet objet avec ce lien. Essayez un lien plus court.");
-    if (r === "!haut") dire("nom", "Le haut de la plaque est trop chargé. Enlevez les étoiles ou prenez la grande plaque.");
+    if (r === "!haut" || r === "!socle") dire("nom", "Le haut de la plaque est trop chargé. Enlevez les étoiles ou prenez la grande plaque.");
     if (/^!(grand|touche)/.test(r)) { const poids = (k) => (q[k] || "").length * (k === "nom" ? 1.3 : 1), k = /nom|ligne\d/.exec(r)?.[0] || [...lignes].sort((a, b) => poids(b) - poids(a))[0] || "nom"; dire(k, k === "nom" && cfg.objet !== "souvenir" ? `Ce nom est trop long pour ${carte ? "la carte" : "cet objet"}. Essayez sans le prénom.` : "Ce texte est trop long pour tenir sur la ligne. Raccourcissez-le un peu."); }
   }
   if (pl.brailleLong) dire("brailleTexte", "Ce texte est trop long en braille. Écrivez seulement le prénom."); return o;

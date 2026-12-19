@@ -13,8 +13,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   });
   if (!order || !order.configJson) return NextResponse.json({ error: "not found" }, { status: 404 });
 
-  const { _config, ...reglages } = order.configJson as Record<string, unknown>;
-  void _config;
+  const reglages = Object.fromEntries(Object.entries(order.configJson as object).filter(([k]) => !k.startsWith("_")));   // « _ » : usage interne du site (clé d'essai, empreinte, choix du client)
+  if (!Object.keys(reglages).length) return NextResponse.json({ error: "not found" }, { status: 404 });
   const body = {
     commande: order.id, produit: order.service.name, client: order.customer.fullName,
     quantite: order.quantity, livraison: order.deliveryMethod, date: order.createdAt.toISOString(),

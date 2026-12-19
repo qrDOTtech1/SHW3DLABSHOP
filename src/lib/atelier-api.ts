@@ -21,7 +21,7 @@ export async function serializeOrder(id: string) {
     include: { service: true, customer: true, bookingAddons: true, payments: { where: { status: "succeeded" } } },
   });
   if (!o) return null;
-  const cfg = (o.configJson ?? null) as Record<string, unknown> | null;
+  const brut = (o.configJson ?? null) as Record<string, unknown> | null, cfg = brut && Object.keys(brut).some((k) => !k.startsWith("_")) ? brut : null;   // rien que des clés internes : pas un objet NFC
   let rendu: { hash: string; statut: string } | null = null;
   if (cfg && typeof cfg._renderHash === "string") {
     const r = await db.nfcRender.findUnique({ where: { hash: cfg._renderHash }, select: { status: true } });

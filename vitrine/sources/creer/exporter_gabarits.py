@@ -3,7 +3,7 @@
     python exporter_gabarits.py C:/.../ATELIER-3D        (lecture seule ; lancer avec le python de DAVINBOT-V2)
 
 On n'exporte que des REGLAGES et les dessins faits par nous (formes, pictogrammes, souvenirs). Jamais de contour de
-lettre : les polices Windows ne se publient pas, seules leurs chasses (des mesures) (et la hauteur de chaque lettre) sont reprises pour que l'ecriture
+lettre : les polices Windows ne se publient pas, seules des mesures (chasse, hauteur et largeur de chaque lettre) sont reprises pour que l'ecriture
 libre de remplacement prenne exactement la meme place. Motifs et outils : calcules par motifs.js et compose.js.
 """
 import json
@@ -171,7 +171,7 @@ def communs():
     d["pictos"]["monogramme"] = polys(m, 0.0012, 1000, 0)
     d["lettres"] = "".join(LATIN)
     d["ext"] = {}                                             # lettres d'Europe centrale que la police sait imprimer
-    d["chasses"], d["h_reel"], d["boites"] = {}, {}, {}                        # h_reel : hauteur dessinee du H / hauteur annoncee par la police
+    d["chasses"], d["h_reel"], d["boites"], d["cotes"] = {}, {}, {}, {}      # h_reel : hauteur dessinee du H / hauteur annoncee par la police
     for p in cn.polices_permises():
         chemin = cn._chemin_police(p)
         jeu, cmap, em = _police(chemin)
@@ -180,9 +180,10 @@ def communs():
         a = lambda c: round(jeu[cmap[ord(c)]].width / cap * 1000) if ord(c) in cmap else 0
         d["h_reel"][p] = round(cn._glyphe(jeu, cmap[ord("H")]).bounds[3] / cap, 4)
         d["chasses"][p] = [a(" ") or round(em / 3 / cap * 1000)] + [a(c) for c in LATIN]
-        if "fonts" in str(chemin).lower().replace("\\", "/").split("/")[-2]:      # police Windows : bas et haut de chaque lettre (centiemes)
+        if "fonts" in str(chemin).lower().replace("\\", "/").split("/")[-2]:      # police Windows : bas et haut, puis gauche et droite de chaque lettre (centiemes)
             b = [cn._glyphe(jeu, cmap[ord(c)]).bounds if ord(c) in cmap else (0, 0, 0, 0) for c in LATIN]
             d["boites"][p] = [round(v / cap * 100) for x in b for v in (x[1], x[3])]
+            d["cotes"][p] = [round(v / cap * 100) for x in b for v in (x[0], x[2])]
     return d
 
 

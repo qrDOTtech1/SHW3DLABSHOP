@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createPublicOrder } from "@/app/b/[slug]/actions";
+import { texteNonConfirme } from "@/lib/essai-commande";
 import { rateLimit } from "@/lib/rate-limit";
 import { SHOP_SLUG } from "@/lib/seo";
 import { publicOrderSchema } from "@/lib/validators";
@@ -51,10 +52,13 @@ export async function POST(req: Request) {
     if (!corps || typeof corps !== "object" || Array.isArray(corps)) return non(400, "Commande illisible. Rechargez la page, puis réessayez.");
     const v = publicOrderSchema.safeParse(corps, { errorMap: () => ({ message: SANS }) });          // seulement pour dire l'erreur simplement : l'action revérifie tout
     if (!v.success) return non(400, phrase(v.error.issues[0]));
+    const exemple = v.data.config && texteNonConfirme(v.data.config, v.data.ecrits);
+    if (exemple) return non(400, exemple);
     const r = await createPublicOrder(SHOP_SLUG, corps);
     if ("error" in r && r.error) return non(/^Trop de commandes/.test(r.error) ? 429 : 400, r.error);
     if ("checkoutUrl" in r && r.checkoutUrl) return NextResponse.json({ url: r.checkoutUrl }, { headers: { "Cache-Control": "no-store" } });
-    return NextResponse.json({ url: `/b/${SHOP_SLUG}/confirmed/${r.bookingId}` }, { headers: { "Cache-Control": "no-store" } });
+    // payee : cette clé d'essai a déjà servi à une commande réglée, rien de nouveau n'a été créé
+    return NextResponse.json({ url: `/b/${SHOP_SLUG}/confirmed/${r.bookingId}${r.paye ? "?paid=1" : ""}`, ...(r.paye ? { payee: true } : {}) }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     console.error("[commande]", e);
     return non(500, "La commande n'est pas partie : un souci de notre côté. Réessayez dans une minute, votre dessin est gardé.");

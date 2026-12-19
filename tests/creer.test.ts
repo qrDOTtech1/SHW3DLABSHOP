@@ -16,12 +16,13 @@ const OFFRES = [{ id: "o1", label: "Porte-clé NFC offert dès 99 €", kind: "c
 const ecrit: { pages: string[]; commande?: Record<string, unknown>; liens: unknown[] } = { pages: [], liens: [] };
 vi.mock("@/lib/db", () => {
   const cree = async () => ({ id: "client1" });
-  const tx = { booking: { create: async ({ data }: { data: Record<string, unknown> }) => { ecrit.commande = data; return { id: "commande1", publicCancelToken: "t" }; } }, bookingStatusHistory: { create: cree }, bookingAddon: { createMany: cree } };
+  const tx = { $executeRaw: async () => 1, booking: { create: async ({ data }: { data: Record<string, unknown> }) => { ecrit.commande = data; return { id: "commande1", publicCancelToken: "t" }; } }, bookingStatusHistory: { create: cree }, bookingAddon: { createMany: cree } };
   return { db: { business: { findFirst: async () => ({ id: "b1", name: "SHW3D", slug: "shw-3dlab", email: "a@exemple.fr", cancellationPolicy: "Satisfait ou refait", stripeConnected: false, stripeAccountId: "acct_SECRET" }) },
     service: { findFirst: async ({ where }: { where: { id?: string; code?: string } }) => SERVICES.find((s) => s.id === where.id || s.code === where.code) ?? null, findMany: async () => SERVICES },
     offer: { findMany: async () => OFFRES }, upload: { findUnique: async () => ({ id: "x" }) }, customer: { findFirst: async () => null, create: cree }, event: { create: cree },
     shortLink: { create: async ({ data }: { data: { code: string } }) => { ecrit.liens.push({ ...data, code: "" }); }, update: cree },
     vitrineReglages: { findUnique: async () => ({ pages: ecrit.pages }), upsert: async ({ update }: { update: { pages: string[] } }) => { ecrit.pages = update.pages; } },
+    booking: { findFirst: async () => null },
     $transaction: async (f: (t: unknown) => unknown) => f(tx) } };
 });
 import { createPublicOrder } from "@/app/b/[slug]/actions";
@@ -40,8 +41,8 @@ const G: Gamme = { cadeauDes: 9900, produits: SERVICES.filter((s) => !s.code.sta
 const boutique = { stripe: true, politique: null, offres: OFFRES }, donnees = (s: ServiceVendu, allume: (c: string) => boolean = () => true) => composerCreer(s, SERVICES, boutique, allume);
 const requete = (corps: unknown, h: Record<string, string> = {}) => new Request("http://shw3d.pro/api/commande", { method: "POST", body: typeof corps === "string" ? corps : JSON.stringify(corps),
   headers: { host: "shw3d.pro", origin: "https://shw3d.pro", "content-type": "application/json", "sec-fetch-site": "same-origin", "x-real-ip": ipTest(), ...h } });
-/** Ce qui est enregistré, sans ce qui change à chaque commande (heure, code du lien court). */
-const commande = () => JSON.parse(JSON.stringify({ ...ecrit.commande, startsAt: 0, endsAt: 0, liens: ecrit.liens }).replace(/\/r\/[A-Za-z0-9]+/g, "/r/x").replace(/"_renderHash":"\w+"/g, '"_renderHash":""').replace(/"modifiableJusquau":"[^"]+"/g, '"modifiableJusquau":1'));
+/** Ce qui est enregistré, sans ce qui change à chaque commande (heure, code du lien court, clé d'essai du nouveau parcours). */
+const commande = () => JSON.parse(JSON.stringify({ ...ecrit.commande, startsAt: 0, endsAt: 0, liens: ecrit.liens }).replace(/\/r\/[A-Za-z0-9]+/g, "/r/x").replace(/"_renderHash":"\w+"/g, '"_renderHash":""').replace(/"_essai":\{[^}]*\},?/g, "").replace(/"modifiableJusquau":"[^"]+"/g, '"modifiableJusquau":1'));
 vi.useFakeTimers({ toFake: ["Date"] });            // deux heures entre deux essais : la limite de la boutique (60 commandes par heure) ne gêne pas les tests
 beforeEach(() => { vi.setSystemTime(Date.now() + 2 * 3600_000); ip++; ecrit.commande = undefined; ecrit.liens = []; ecrit.pages = []; });
 
@@ -74,7 +75,7 @@ describe("même commande dans l'ancien et le nouveau parcours", () => {
     const r1 = await createPublicOrder("shw-3dlab", a.corps); expect(r1).toEqual({ bookingId: "commande1" }); const avant = commande(); ecrit.liens = []; ecrit.commande = undefined;
     const r2 = await POST(requete(E.commande())); expect(await r2.json()).toEqual({ url: "/b/shw-3dlab/confirmed/commande1" }); const apres = commande();
     expect(apres).toEqual(avant);
-    expect(toEngineSettings({ ...E.config(), lien: "" })).toEqual(toEngineSettings({ ...a.cfg, noms: a.cfg.noms.slice(0, qte), lien: "" }));
+    expect(toEngineSettings({ ...E.config(), lien: "" })).toEqual(toEngineSettings({ ...a.cfg, noms: qte > 1 ? a.cfg.noms.slice(0, qte) : [], lien: "" }));
     const p = enProduit(s), u = prixUnitaire(p.price_cents, paliers(p.price_tiers), qte) + supplement(a.cfg), off = applyOffers(OFFRES, p.id, qte, u * qte, u);       // calcul affiché par l'ancien écran
     expect(E.prix()).toMatchObject({ unit: u, supp: supplement(a.cfg), total: u * qte - off.discountCents }); expect(E.prix().off.gifts).toEqual(off.gifts); expect(avant.totalPriceCents).toBe(E.prix().total);
   });

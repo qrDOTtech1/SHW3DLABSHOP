@@ -1,9 +1,9 @@
 // Page « créer » : les questions, le plein écran, les photos, la livraison et le paiement. Un seul état (etat.js) pour tout ; marche entièrement sans la 3D.
 import * as C from "./catalogue.js";
-import { creerEtat, adapter, normaliserLien, LIEN_VIDE } from "./etat.js";
+import { creerEtat, adapter, normaliserLien, LIEN_VIDE, MOTS_METIER } from "./etat.js";
 import { suiviPhotos, reduire, enAdresse, depuisAdresse, preparerLogo, envoyer, rechercheAdresse, commander, TYPES_LOGO } from "./reseau.js";
 import * as Compose from "./compose.js";
-import { vectoriser, choisirMethode } from "./logo.js";
+import { vectoriser } from "./logo.js";
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)], R = document.documentElement, euros = C.formatCents, court = C.formatEuros;
 const donnees = JSON.parse($("#donnees").textContent), ouvre = (n) => { try { return window[n]; } catch { return null; } };   // stockage refusé : on continue sans
@@ -30,22 +30,23 @@ const suivre = (type, detail) => C.track(type, { produit: P.id, objet: objet ?? 
 
 /* ---------- ce qui bloque : calculé une fois par changement, dit à côté du champ ---------- */
 let pbs = [], avis = []; const compter = () => { const vus = new Set(); pbs = [...["dessin", "scan", "adresse", "client"].flatMap((q) => E.manque(q)), ...avis].filter((p) => !vus.has(p.champ) && vus.add(p.champ)); };   // avis : remarques du dessin (texte serré, accent absent de l'aperçu), dites sans jamais bloquer
-const ICI = /trop long|illisible|trop grande|couleurs claires|se ressemblent|incomplète/;   // ce qui est faux se dit tout de suite ; ce qui manque, seulement quand on veut continuer
+const ICI = /trop long|illisible|trop grande|couleurs claires|se ressemblent|incomplète|pouvons imprimer|est un exemple|trop longue/;   // ce qui est faux se dit tout de suite ; ce qui manque, seulement quand on veut continuer
 const faute = (champ) => pbs.find((p) => p.champ === champ && (p.avis || E.montrer.has(champ) || (ICI.test(p.texte) && !(/^(p-|email)/.test(champ) && document.activeElement?.dataset.champ === champ))));
 const alerte = (champ, id) => h("span.alerte", { id, "data-alerte": champ, role: "status", maj: (n) => { const p = faute(champ), t = p?.texte ?? ""; if (n._t === t) return; n._t = t; n.classList.toggle("doux", Boolean(p?.avis)); n.replaceChildren(...(p ? [p.texte, p.remede && h("button.bout", { type: "button", onclick: () => p.remede.faire() }, p.remede.texte)].filter(Boolean) : [])); } });
 
 /** Un champ de texte : libellé toujours visible, erreur dessous, touche « Entrée » qui avance. */
-function champ({ id, libelle, aide, lire, ecrire, grand, lignes, fin, ...p }) {
+function champ({ id, libelle, aide, lire, ecrire, grand, lignes, fin, gris, ...p }) {
   const c = unique(), a = unique();
   const n = h(lignes ? "textarea" : "input", { ...(lignes ? { rows: lignes } : { type: "text" }), autocomplete: "off", enterkeyhint: "next", ...p, id: c, "data-champ": id, "aria-describedby": a, oninput: () => ecrire(n.value), onblur: () => { fin?.(n.value); setTimeout(vif); },
-    maj: (x) => { const v = lire() ?? ""; if (x !== document.activeElement && x.value !== v) x.value = v; x.setAttribute("aria-invalid", Boolean(faute(id))); } });
+    maj: (x) => { if (gris) x.placeholder = gris(); const v = lire() ?? ""; if (x !== document.activeElement && x.value !== v) x.value = v; x.setAttribute("aria-invalid", Boolean(faute(id))); } });
   return h("div.ch" + (grand ? ".grand" : ""), null, h("label", { htmlFor: c }, libelle, aide && h("small", null, " " + aide)), n, alerte(id, a));
 }
 const ligne = (k, x) => champ({ id: k, lire: () => E.valeur(k), ecrire: (v) => E.ecrire(k, v), maxlength: k === "nom" ? 40 : 48, spellcheck: false, ...x });
 const reglage = (k, x) => champ({ id: k, lire: () => E.cfg[k], ecrire: (v) => E.mettre(k, v), maxlength: 40, ...x });
+const reponses = (g) => [...g.children].filter((n) => n.matches("[role=radio]"));
 /** Un seul choix parmi plusieurs : flèches au clavier, un bouton écrit par réponse. */
 function choix(nom, items, lire, faire, classe = "choix", bouton = (l) => [l]) {
-  return h("div." + classe.replace(/ /g, "."), { role: "radiogroup", "aria-label": nom, maj: (g) => { const v = String(lire()), l = [...g.children]; l.forEach((b) => { const o = b.dataset.v === v; b.setAttribute("aria-checked", o); b.tabIndex = o ? 0 : -1; }); if (l.length && !l.some((b) => !b.tabIndex)) l[0].tabIndex = 0; } },
+  return h("div." + classe.replace(/ /g, "."), { role: "radiogroup", "aria-label": nom, maj: (g) => { const v = String(lire()), l = reponses(g); l.forEach((b) => { const o = b.dataset.v === v; b.setAttribute("aria-checked", o); b.tabIndex = o ? 0 : -1; }); if (l.length && !l.some((b) => !b.tabIndex)) l[0].tabIndex = 0; } },
     items.map(([v, l, plus]) => h("button", { type: "button", role: "radio", "data-v": v, title: plus?.titre, "aria-label": plus?.dit, style: plus?.style, onclick: () => faire(v) }, bouton(l, plus, v))));
 }
 const avecDetail = (l, p) => [l, p?.sous && h("small", null, p.sous)];
@@ -74,18 +75,19 @@ const faceDe = (zone) => (zone && dernier && !dernier.recto.zones.some((z) => z.
 /* ---------- logo ---------- */
 let logo = null, source = null, etatLogo = "";                          // logo affiché : { id, cle, polys, url, nom }
 const logoDe = (cfg) => (P.logo_client && cfg.logoId ? logo?.polys ?? null : null), cleLogo = () => E.cfg.logoId + E.cfg.logoMethode + E.cfg.logoInverse;
+const large3 = (l) => { const p = l.flat(2); if (!p.length) return false; const e = (i) => { let a = Infinity, b = -Infinity; for (const q of p) { if (q[i] < a) a = q[i]; if (q[i] > b) b = q[i]; } return b - a; }; return e(0) > 2.2 * e(1); };   // plus de deux fois plus large que haut
 async function tracerLogo() {
   if (!source || !E.cfg.logoId) return; const cle = cleLogo(); logo = { ...logo, enCours: cle };
-  try { const r = await vectoriser(source, { methode: E.cfg.logoMethode, inverse: E.cfg.logoInverse }); if (!E.cfg.logoId || cleLogo() !== cle) return; logo = { ...logo, polys: r.polys, cle }; etatLogo = r["avertissement"] || ""; }
+  try { const r = await vectoriser(source, { methode: E.cfg.logoMethode, inverse: E.cfg.logoInverse }); if (!E.cfg.logoId || cleLogo() !== cle) return; logo = { ...logo, polys: r.polys, cle }; etatLogo = [r["avertissement"], large3(r.polys) && "Ce logo est large : sa taille peut changer un peu à l'impression. La photo exacte fait foi."].filter(Boolean).join(" "); }
   catch { logo = { ...logo, polys: null, cle }; etatLogo = "L'aperçu de ce logo n'est pas possible ici, mais nous l'avons bien reçu : vous verrez le résultat sur la photo."; }
   peindre(); vif(); miniatures();
 }
 async function prendreLogo(f) {
   if (!f) return; etatLogo = "Votre logo arrive…"; vif(); const url = URL.createObjectURL(f);
   try {
-    const p = await preparerLogo(f), [id, methode] = await Promise.all([envoyer(p), choisirMethode(p)]); let data = url; try { data = await enAdresse(p.size > 5e5 ? await reduire(p, 700, "image/png") : p); } catch { /* l'aperçu du jour suffit */ }
-    etatLogo = ""; source = p; logo = { id, url, nom: f.name, polys: null, enCours: id + methode + "false" }; E.images[id] = { url: data, nom: f.name };
-    E.modifier("logo", (c) => Object.assign(c, { logoId: id, logoMethode: methode, logoInverse: false })); E.garderImage(id, E.images[id]); suivre("picto", { detail: "logo" }); await tracerLogo();
+    const p = await preparerLogo(f), id = await envoyer(p), tenu = document.activeElement === document.body || document.activeElement?.type === "file"; let data = url; try { data = await enAdresse(p.size > 5e5 ? await reduire(p, 700, "image/png") : p); } catch { /* l'aperçu du jour suffit */ }
+    etatLogo = ""; source = p; logo = { id, url, nom: f.name, polys: null, enCours: id + "autofalse" }; E.images[id] = { url: data, nom: f.name };
+    E.modifier("logo", (c) => Object.assign(c, { logoId: id, logoMethode: "auto", logoInverse: false })); if (tenu) $$(".logo-vu input").find((n) => n.offsetParent)?.focus({ preventScroll: true }); E.garderImage(id, E.images[id]); suivre("picto", { detail: "logo" }); await tracerLogo();
   } catch (e) { etatLogo = e.message; vif(); }
 }
 /** Après un rechargement ou un « Annuler » : l'aperçu du logo se relit sur l'appareil. Le logo, lui, est déjà chez nous. */
@@ -102,8 +104,8 @@ const ecrivez = (t) => h("a", { href: "/services#contact-carte" }, t);
 /* ---------- les blocs : les mêmes servent aux questions, au plein écran et à « Plus de réglages » ---------- */
 const vignette = (cfg, garde) => h("i", null, image(cfg, garde), h("em.coche", null, "Choisi"));
 const B = {
-  nom: () => ligne("nom", { libelle: souvenir ? champsSouvenir()[0] : presentoir ? "Le nom de votre établissement" : "Le nom écrit en grand", grand: true, placeholder: "Ex. : " + C.nomExemple(objet, E.cfg.modele), autocomplete: presentoir ? "organization" : souvenir ? "off" : "name", autocapitalize: "words" }),
-  ligne2: () => E.lignes() >= 2 && ligne("ligne2", { libelle: souvenir ? champsSouvenir()[1] : presentoir ? "La phrase d'invitation" : "Sous votre nom", aide: souvenir || presentoir ? "" : "(facultatif)", placeholder: "Ex. : " + (souvenir ? C.MODELES[E.cfg.modele].exemple.ligne2 : presentoir ? C.VARIANTES[E.cfg.variante].phrase : "Plomberie, dépannage") }),
+  nom: () => ligne("nom", { libelle: souvenir ? champsSouvenir()[0] : presentoir ? "Le nom de votre établissement" : "Le nom écrit en grand", grand: true, gris: () => "Ex. : " + E.nomExemple(), autocomplete: presentoir ? "organization" : souvenir ? "off" : "name", autocapitalize: "words" }),
+  ligne2: () => E.lignes() >= 2 && ligne("ligne2", { libelle: souvenir ? champsSouvenir()[1] : presentoir ? "La phrase d'invitation" : "Sous votre nom", aide: souvenir || presentoir ? "" : "(facultatif)", gris: () => "Ex. : " + (souvenir ? C.MODELES[E.cfg.modele].exemple.ligne2 : presentoir ? C.VARIANTES[E.cfg.variante].phrase : E.lignes() === 2 && P.outil ? "06 12 34 56 78" : E.mots()[0]?.toLowerCase() ?? "plomberie, dépannage") }),
   ligne3: () => E.lignes() >= 3 && ligne("ligne3", { libelle: souvenir ? champsSouvenir()[2] : "Votre numéro ou votre site", aide: souvenir ? "" : "(facultatif)", placeholder: "Ex. : " + (souvenir ? C.MODELES[E.cfg.modele].exemple.ligne3 : "06 12 34 56 78"), autocomplete: souvenir ? "off" : "tel" }),
   appel: () => reglage("appel", { libelle: "La phrase sous le symbole sans contact" }),
   faces: () => [reglage("appelRecto", { libelle: "Phrase de la première face" }), reglage("appelVerso", { libelle: "Phrase de la deuxième face" })],
@@ -112,7 +114,17 @@ const B = {
   qrDevant: () => ouiNon("QR code de secours", "Pour les téléphones sans lecture sans contact.", () => E.cfg.qr, (v) => E.mettre("qr", v)),
   style: () => {
     const l = C.modelesDe(objet).map(([k, m]) => [k, m.nom.split(" · ")[0]]); if (E.modeleOutil) l.unshift([E.modeleOutil, "D'origine"]);
-    return choix(souvenir ? "Le souvenir" : "Le style", l, () => (E.choisi.modele || souvenir || E.cfg.modele === E.modeleOutil ? E.cfg.modele : ""), (k) => { E.modele(k); suivre("modele", { modele: k }); }, "images", (nom, _p, k) => [vignette(() => styleDe(k), C.vignetteModele(objet, k)), h("span", null, nom)]);
+    return choix(souvenir ? "Le souvenir" : "Le style", l, () => (E.choisi.modele || souvenir || E.cfg.modele === E.modeleOutil ? E.cfg.modele : ""), (k) => { E.modele(k); suivre("modele", { modele: k }); }, "images", (nom, _p, k) => [vignette(() => styleDe(k), C.vignetteModele(objet, k)), h("span", null, nom, h("b", { maj: (n) => { const c = styleDe(k); texte(n, E.choisi.couleurs ? "" : plusPrix(C.supplementCouleurs(c.fond, unicolore() ? c.fond : c.accent))); } }))]);
+  },
+  /** Le métier touché donne le style et le dessin ; le mot, lui, ne s'écrit que si on le touche. La proposition s'ouvre sous la vignette choisie, là où est le doigt. */
+  metiers: () => {
+    const g = B.style(), boite = h("div.mots", { role: "group", "aria-label": "Écrire votre métier" }), poser = () => {
+      const l = E.mots(), ecrit = (E.saisi.ligne2 ?? "").trim(), v = reponses(g).find((b) => b.dataset.v === E.cfg.modele), tous = Object.values(MOTS_METIER).flat(), o = l.length > 0 && v && (!ecrit || tous.includes(ecrit)), cle = o && v.dataset.v + ecrit + l; if (boite._c === cle) return; const tenu = boite.contains(document.activeElement); boite._c = cle;
+      if (!o) return boite.remove(); const ouvre = v.nextSibling !== boite; if (ouvre) v.after(boite);
+      const ecrire = (m) => { E.ecrire("ligne2", m); }, libre = (t) => bout(t, () => { const n = cherche("ligne2"); n?.focus({ preventScroll: true }); n?.select(); n?.closest(".ch").scrollIntoView({ block: "center", behavior: calme.matches ? "auto" : "smooth" }); }, "lien");
+      boite.replaceChildren(...(ecrit ? [h("p", { role: "status" }, "Écrit sous votre nom : ", h("b", null, "« " + ecrit + " »")), h("div.rang", null, ...l.filter((m) => m !== ecrit).map((m) => bout("Écrire : " + m, () => ecrire(m))), bout("Ne rien écrire", () => ecrire("")), !plein && libre("Écrire un autre mot"))]
+        : [h("p", null, "Rien n'est écrit sous votre nom. Touchez un mot pour l'ajouter :"), h("div.rang", null, l.map((m) => bout("Écrire : " + m, () => ecrire(m))), !plein && libre("Écrire un autre mot"))])); if (tenu) boite.querySelector("button")?.focus({ preventScroll: true }); if (ouvre && g.contains(document.activeElement)) requestAnimationFrame(() => montrer(boite)); };
+    g._avant = g._maj; g._maj = (n) => { g._avant(n); poser(); }; return g;
   },
   dessins: () => {
     // « monogramme » (appelé « Initiales » dans l'ancien écran) grave en réalité le sigle SHW, pas les initiales du client : montré seulement si une ancienne carte l'a déjà
@@ -150,30 +162,30 @@ const B = {
     }; dessiner(false);
     return h("div.ch", null, h("span.titre", null, k === "accent" ? "La couleur du relief" : unicolore() ? "La couleur" : "La couleur " + DE_LA, h("small", { maj: (n) => { const c = C.couleurParId(E.cfg[k]); texte(n, ` : ${c.nom}${plusPrix(C.FINITIONS[c.finition].supplement)}`); } })), boite);
   },
-  ecriture: () => choix("L'écriture", Object.entries(C.POLICES).map(([k, p]) => [k, p.nom, { dit: p.nom, titre: p.nom }]), () => E.cfg.police, (k) => { E.modifier("police", (c) => { c.police = k; E.choisi.police = true; }); suivre("police", { detail: k }); }, "ecritures", (_l, _p, k) => h("img", { src: `/nfc-apercus/police-${k}.png`, alt: "", loading: "lazy" })),
+  ecriture: () => choix("L'écriture", Object.entries(C.POLICES).map(([k, p]) => [k, C.ECRITURES[k] ?? p.nom, { dit: C.ECRITURES[k] ?? p.nom, titre: C.ECRITURES[k] ?? p.nom }]), () => E.cfg.police, (k) => { E.modifier("police", (c) => { c.police = k; E.choisi.police = true; }); suivre("police", { detail: k }); }, "ecritures", (_l, _p, k) => h("img", { src: `/nfc-apercus/police-${k}.png`, alt: "", loading: "lazy" })),
   forme: () => choix("La forme", Object.entries(C.FORMES).map(([k, f]) => [k, f.nom]), () => E.cfg.forme, (k) => E.mettre("forme", k), "images paires", (nom, _p, k) => [vignette(() => adapter({ ...E.cfg, forme: k }, E.choisi)), h("span", null, nom)]),
-  format: () => choix("La taille", Object.entries(presentoir ? C.PLAQUES : C.FORMATS).map(([k, f]) => [k, f.nom + " mm"]), () => E.cfg[presentoir ? "plaque" : "format"], (k) => E.mettre(presentoir ? "plaque" : "format", k)),
+  format: () => choix("La taille", Object.entries(presentoir ? C.PLAQUES : C.FORMATS).map(([k, f]) => [k, (presentoir ? C.HAUTEURS : C.TAILLES)[k] ?? f.nom + " mm"]), () => E.cfg[presentoir ? "plaque" : "format"], (k) => E.mettre(presentoir ? "plaque" : "format", k)),
   surface: () => choix("La surface", Object.entries(C.SURFACES).filter(([k]) => k !== "carbone" || objet === "carte").map(([k, s]) => [k, s.nom + plusPrix(k === "carbone" && C.SUPPLEMENT_CARBONE), { sous: s.detail }]), () => E.cfg.surface, (k) => E.mettre("surface", k), "choix larges", avecDetail),
   lumiere: () => [choix("La puce lumineuse", [["aucune", "Sans lumière"], ["fine", "Lueur à travers " + LA, { sous: "Elle se voit à travers une couleur claire : " + LA + " passe en blanc." }], ["ajouree", "Ondes ajourées", { sous: "Les ondes sont ouvertes : la lumière passe directement." }]], () => E.cfg.lumiere, (k) => E.mettre("lumiere", k), "choix larges", avecDetail), h("p.aide", null, "Une petite lumière s'allume quand un téléphone s'approche. Sans pile."), alerte("couleurs")],
   braille: () => [ouiNon("Nom en braille", "Offert.", () => E.cfg.braille, (v) => E.mettre("braille", v)), h("div", { maj: (n) => { if (n._v === E.cfg.braille) return; n._v = E.cfg.braille; n.replaceChildren(...(E.cfg.braille ? [reglage("brailleTexte", { libelle: "Texte en braille", aide: "(sinon : votre nom)", maxlength: 30 })] : [])); } })],
-  puce: () => { const id = unique(); return h("div.ch", null, h("label", { htmlFor: id }, "Taille de la puce sans contact"), h("select", { id, onchange: (e) => E.mettre("pastille", e.target.value), maj: (n) => { n.value = E.cfg.pastille; } }, Object.entries(C.PASTILLES).filter(([k]) => k !== "led").map(([k, p]) => h("option", { value: k }, p.nom.replace("Ø", "")))), alerte("pastille")); },
+  puce: () => { const id = unique(); return h("div.ch", null, h("label", { htmlFor: id }, "Taille de la puce sans contact"), h("select", { id, onchange: (e) => E.mettre("pastille", e.target.value), maj: (n) => { n.value = E.cfg.pastille; } }, Object.entries(C.PASTILLES).filter(([k]) => k !== "led").map(([k, p]) => h("option", { value: k }, C.PUCES[k] ?? p.nom))), alerte("pastille")); },
   qrDos: () => ouiNon("QR code au dos", "Pour les téléphones sans lecture sans contact.", () => E.cfg.qr, (v) => E.mettre("qr", v)),
   grattoir: () => ouiNon("Bord gratte-givre" + plusPrix(C.SUPPLEMENT_GRATTOIR), "Un bord biseauté pour le pare-brise.", () => E.cfg.grattoir, (v) => E.mettre("grattoir", v)),
 };
 /** Le même dessin dans un autre style, avec les mots déjà écrits. */
 function styleDe(k) {
   const c = C.applyModele(E.cfg, k), ex = C.MODELES[k].exemple, ecrit = (E.saisi.nom ?? "").trim(); if (E.choisi.couleurs) { c.fond = E.cfg.fond; c.accent = E.cfg.accent; }
-  if (!ecrit) c.nom = C.nomExemple(objet, k); if (souvenir && !ecrit) { c.ligne2 = ex.ligne2; c.ligne3 = ex.ligne3; } else if (!presentoir && !souvenir && E.saisi.ligne2 === undefined && !(E.modeleOutil && ecrit)) c.ligne2 = ex.ligne2; return adapter(c, E.choisi);
+  if (!ecrit) { c.nom = C.nomExemple(objet, k); if (!presentoir && E.saisi.ligne2 === undefined) { c.ligne2 = ex.ligne2; c.ligne3 = ex.ligne3; } } return adapter(c, E.choisi);
 }
-const A = { led: P.option_led && !souvenir && P.with_nfc && !P.bi_tag, braille: P.option_braille && !souvenir && objet !== "support" && !presentoir, grattoir: P.option_grattoir && objet === "carte", surface: !P.surface_imposee && objet && !souvenir, puce: P.with_nfc && objet, qrDos: P.with_nfc && objet === "carte" };
-const nomTaille = () => (objet === "porte_cle" ? C.FORMES[E.cfg.forme].nom : presentoir ? C.PLAQUES[E.cfg.plaque].nom + " mm" : C.FORMATS[E.cfg.format].nom + " mm");
+const A = { led: P.option_led && !souvenir && P.with_nfc && !P.bi_tag, braille: P.option_braille && !souvenir && objet !== "support" && !presentoir, grattoir: P.option_grattoir && objet === "carte", surface: !P.surface_imposee && objet && !souvenir, puce: P.with_nfc && objet, qrDos: P.with_nfc && objet === "carte" && !C.sansQrAuDos(P.outil) };
+const nomTaille = () => (objet === "porte_cle" ? C.FORMES[E.cfg.forme].nom : presentoir ? C.HAUTEURS[E.cfg.plaque] ?? C.PLAQUES[E.cfg.plaque].nom : C.TAILLES[E.cfg.format] ?? C.FORMATS[E.cfg.format].nom);
 /** Les réglages rares : tout est là, rangé, jamais supprimé. */
 const reglages = () => repli("plus", "Plus de réglages", null, () => [
-  repli("sous", "Écriture", () => C.POLICES[E.cfg.police].nom, B.ecriture), presentoir && repli("sous", "Phrase, étoiles, QR code", null, () => [B.appel(), B.etoiles(), B.qrDevant()]),
+  repli("sous", "Écriture", () => C.ECRITURES[E.cfg.police] ?? C.POLICES[E.cfg.police].nom, B.ecriture), presentoir && repli("sous", "Phrase, étoiles, QR code", null, () => [B.appel(), B.etoiles(), B.qrDevant()]),
   !souvenir && repli("sous", objet === "porte_cle" ? "Forme" : presentoir ? "Taille de la plaque" : "Taille", nomTaille, objet === "porte_cle" ? B.forme : B.format),
   A.surface && repli("sous", "Surface", () => C.SURFACES[E.cfg.surface].nom, B.surface), A.led && repli("sous", "Puce lumineuse" + plusPrix(C.SUPPLEMENT_LED), () => ({ aucune: "Non", fine: "Lueur", ajouree: "Ondes ajourées" })[E.cfg.lumiere], B.lumiere),
   (A.braille || A.grattoir || A.qrDos) && repli("sous", "Options", () => [A.braille && E.cfg.braille && "braille", A.grattoir && E.cfg.grattoir && "gratte-givre", A.qrDos && E.cfg.qr && "QR code"].filter(Boolean).join(", ") || "Aucune", () => [A.braille && B.braille(), A.grattoir && B.grattoir(), A.qrDos && B.qrDos()]),
-  A.puce && repli("sous", "Puce sans contact", () => C.PASTILLES[E.cfg.pastille].nom.split(" (")[0].replace("Ø", ""), B.puce), (objet === "porte_cle" || objet === "support") && P.with_nfc && h("p.aide", null, "Pas de QR code sur cet objet : la puce suffit."),
+  A.puce && repli("sous", "Puce sans contact", () => (C.PUCES[E.cfg.pastille] ?? C.PASTILLES[E.cfg.pastille].nom).split(" (")[0], B.puce), (objet === "porte_cle" || objet === "support") && P.with_nfc && h("p.aide", null, "Pas de QR code sur cet objet : la puce suffit."),
 ]);
 
 /* ---------- les questions ---------- */
@@ -186,9 +198,9 @@ const ECRANS = {
   nom: { titre: () => (souvenir ? "Que voulez-vous écrire ?" : presentoir ? "Votre établissement ?" : "Votre nom ?"), champs: ["nom", "ligne2", "ligne3"], corps: () => [B.nom(), (souvenir || presentoir) && B.ligne2(), !presentoir && B.ligne3(), pack && h("p.aide", null, `Vous le dessinez une seule fois : il est décliné sur tout le pack (${(P.pack_contents ?? []).map((x) => x.libelle ?? `${x.quantite} × ${C.OBJETS[x.objet]}`).join(", ")}).`)] },
   faces: { titre: "Que dit chaque face ?", champs: ["appelRecto", "appelVerso"], aide: "Deux puces, deux gestes. Ces phrases conviennent le plus souvent : vous pouvez les garder.", corps: B.faces },
   forme: { titre: "Quelle forme ?", champs: ["pastille", "nom"], corps: () => [alerte("nom"), alerte("pastille"), B.forme()] },
-  metier: { titre: () => (E.modeleOutil ? "Quel style ?" : presentoir ? "Votre activité ?" : "Votre métier ?"), champs: presentoir ? [] : ["ligne2", "nom"], aide: () => (E.modeleOutil ? "Le style d'origine convient très bien. Vous pouvez en prendre un autre." : `Touchez le plus proche : ${LA} se dessine autour de vos mots.`), corps: () => [!presentoir && B.ligne2(), !presentoir && alerte("nom"), auDos(), B.style()] },
-  dessin: { titre: () => (P.logo_client ? "Votre logo ?" : "Quel dessin ?"), aide: () => (P.logo_client ? "Sans supplément. Si vous n'en avez pas, touchez Suivant." : "Il accompagne votre nom."), corps: () => [B.logo(), B.etatLogo(), h("div", { maj: (n) => { const s = !E.cfg.logoId; if (n._s === s) return; n._s = s; n.replaceChildren(...(s ? [P.logo_client && h("h2", null, "Ou un dessin tout prêt"), B.dessins()].flat().filter(Boolean) : [])); vif(); } })] },
-  couleurs: { titre: () => (unicolore() ? "Votre couleur ?" : "Vos couleurs ?"), champs: ["couleurs"], corps: () => [B.paires(), alerte("couleurs"), h("div.rang", null, bout("Surprenez-moi", hasard)), repli("plus", unicolore() ? "Toutes les couleurs" : "Choisir chaque couleur", () => { const { fond, accent } = C.couleurs(E.cfg); return unicolore() ? fond.nom : `${fond.nom} et ${accent.nom.toLowerCase()}`; }, () => [B.teintes("fond"), !unicolore() && B.teintes("accent")])] },
+  metier: { titre: () => (E.modeleOutil ? "Quel style ?" : presentoir ? "Votre activité ?" : "Votre métier ?"), champs: presentoir ? [] : ["ligne2", "nom"], aide: () => (E.modeleOutil ? "Le style d'origine convient très bien. Vous pouvez en prendre un autre." : `Touchez le plus proche : ${LA} se dessine autour de vos mots.`), corps: () => [!presentoir && B.ligne2(), !presentoir && alerte("nom"), auDos(), B.metiers()] },
+  dessin: { titre: () => (P.logo_client ? "Votre logo ?" : "Quel dessin ?"), aide: () => (P.logo_client ? "Votre logo est compris dans le prix. Si vous n'en avez pas, touchez Suivant." : "Il accompagne votre nom."), corps: () => [B.logo(), B.etatLogo(), h("div", { maj: (n) => { const s = !E.cfg.logoId; if (n._s === s) return; n._s = s; n.replaceChildren(...(s ? [P.logo_client && h("h2", null, "Ou un dessin tout prêt"), B.dessins()].flat().filter(Boolean) : [])); vif(); } })] },
+  couleurs: { titre: () => (unicolore() ? "Votre couleur ?" : "Vos couleurs ?"), champs: ["couleurs"], corps: () => [alerte("couleurs"), B.paires(), h("div.rang", null, bout("Surprenez-moi", hasard)), repli("plus", unicolore() ? "Toutes les couleurs" : "Choisir chaque couleur", () => { const { fond, accent } = C.couleurs(E.cfg); return unicolore() ? fond.nom : `${fond.nom} et ${accent.nom.toLowerCase()}`; }, () => [B.teintes("fond"), !unicolore() && B.teintes("accent")])] },
   photos: { titre: () => (!objet ? "Combien ?" : P.with_nfc ? "Et quand on approche un téléphone ?" : "Et quand on vise le QR code ?"), champs: ["lien", "lienVerso", "noms"], corps: ecranPhotos },
   ou: { titre: "Où l'envoyer ?", champs: ["adresse", "rue", "cp", "ville", "pays"], corps: ecranOu },
   vous: { titre: "Et pour finir, vous ?", champs: ["email", "client-nom", "client-tel"], corps: ecranVous },
@@ -200,8 +212,8 @@ let ecran = SUITE[0], photosVues = true;
 /* ---------- photos exactes et scan ---------- */
 const photos = suiviPhotos(E, () => { peindrePhotos(); placer(); vif(); });
 function ecranPhotos() {
-  const instagram = presentoir && E.cfg.variante === "instagram", url = { type: "url", inputmode: "url", maxlength: 300, autocapitalize: "none", spellcheck: false };
-  const lien = () => champ({ id: "lien", libelle: souvenir ? "Le lien de votre chanson, vidéo ou album" : P.bi_tag ? "Lien de la première face" : "Le lien à ouvrir", ...url, lire: () => (E.cfg.lien === LIEN_VIDE ? "" : E.cfg.lien), ecrire: (v) => E.scan({ lien: v }), fin: (v) => E.scan({ lien: normaliserLien(v, instagram) }), placeholder: souvenir ? "Collez ici le lien de partage" : instagram ? "Ex. : @votrecompte" : "Ex. : www.votre-site.fr" });
+  const instagram = presentoir && E.cfg.variante === "instagram", url = { type: "url", inputmode: "url", maxlength: 2000, autocapitalize: "none", spellcheck: false };
+  const lien = () => champ({ id: "lien", libelle: souvenir ? "Le lien de votre chanson, vidéo ou album" : P.bi_tag ? "Lien de la première face" : "Le lien à ouvrir", ...url, lire: () => (E.cfg.lien === LIEN_VIDE ? "" : E.cfg.lien), ecrire: (v) => E.scan({ lien: v }), fin: (v) => E.scan({ lien: normaliserLien(v, instagram) }, true), placeholder: souvenir ? "Collez ici le lien de partage" : instagram ? "Ex. : @votrecompte" : "Ex. : www.votre-site.fr" });
   const selonMode = (n) => {
     const m = E.cfg.contact.mode; if (n._m === m) return; n._m = m;
     n.replaceChildren(...(m === "lien" ? [lien(), presentoir && repli("sous", "Où trouver ce lien ?", null, () => h("p.aide", null, "Avis Google : ouvrez votre fiche d'établissement sur Google, touchez « Demander des avis », puis copiez le lien. Vous ne le trouvez pas ? ", ecrivez("Écrivez-nous"), ", nous vous aidons."))].filter(Boolean)
@@ -209,9 +221,9 @@ function ecranPhotos() {
   };
   return !objet ? quantite() : [
     h("p.aide", null, souvenir ? "Une notification s'affiche, on la touche, et votre souvenir s'ouvre." : P.with_nfc ? "Une notification s'affiche, on la touche, et ceci s'ouvre :" : "On touche le lien qui s'affiche, et ceci s'ouvre :"),
-    !souvenir && choix("Ce qui s'ouvre", [["carte", "Ma page de contact", { sous: P.contact_mois ? "Vous la remplissez quand vous voulez. Ou nous le faisons pour vous, gratuitement." : "Votre nom, votre métier et votre numéro, comme sur la carte." }], ["lien", "Un lien de mon choix", { sous: presentoir ? "Votre page d'avis Google, votre Instagram, vos rendez-vous…" : "Votre site, votre page d'avis Google, votre Instagram…" }]], () => E.cfg.contact.mode, (m) => { E.montrer.delete("lien"); E.scan({ mode: m }); }, "choix larges", avecDetail),
+    !souvenir && choix("Ce qui s'ouvre", [["carte", "Ma page de contact", { sous: P.contact_mois ? "Vous la remplissez quand vous voulez. Ou nous le faisons pour vous, gratuitement." : presentoir ? "Le nom de votre établissement, votre numéro, votre site : remplissez-les ci-dessous." : "Votre nom, votre métier et votre numéro, comme sur " + LA + "." }], ["lien", "Un lien de mon choix", { sous: presentoir ? "Votre page d'avis Google, votre Instagram, vos rendez-vous…" : "Votre site, votre page d'avis Google, votre Instagram…" }]], () => E.cfg.contact.mode, (m) => { E.montrer.delete("lien"); E.scan({ mode: m }); }, "choix larges", avecDetail),
     h("div", { maj: selonMode }), mention(), souvenir && h("p.aide", null, "Le contenu reste chez le service choisi : s'il y est supprimé, il ne s'ouvrira plus. Le lien se change ensuite dans votre espace client."),
-    P.bi_tag && h("div", null, h("h2", null, "Et de l'autre côté ?"), champ({ id: "lienVerso", libelle: "Lien de la deuxième face", aide: "(souvent votre page d'avis Google)", ...url, lire: () => E.cfg.lienVerso, ecrire: (v) => E.scan({ lienVerso: v }), fin: (v) => E.scan({ lienVerso: normaliserLien(v) }), placeholder: "Ex. : g.page/r/votre-code/review" })),
+    P.bi_tag && h("div", null, h("h2", null, "Et de l'autre côté ?"), champ({ id: "lienVerso", libelle: "Lien de la deuxième face", aide: "(souvent votre page d'avis Google)", ...url, lire: () => E.cfg.lienVerso, ecrire: (v) => E.scan({ lienVerso: v }), fin: (v) => E.scan({ lienVerso: normaliserLien(v) }, true), placeholder: "Ex. : g.page/r/votre-code/review" })),
     h("div.rang", null, bout("Essayer sur un téléphone", essayer)),
     h("div.etat", { role: "status", maj: (n) => { const r = photos.etat; if (n._e === r) return; n._e = r; n.className = "etat" + (r === "pret" ? " pret" : ""); n.replaceChildren(...(r === "pret" ? [h("b", null, "Vos photos exactes sont prêtes."), "Touchez une photo pour la voir en grand."] : [h("b", null, r === "attente" ? "Vos photos exactes se préparent." : "La photo prend plus de temps que prévu."), h("div.barre", null, h("i")), "Photo en retard ? Vous pouvez commander : nous vous envoyons la photo avant de fabriquer."])); } }),
     h("h2", null, "Combien ?"), quantite(),
@@ -237,7 +249,7 @@ function quantite() {
   const mettre = (n) => E.changer({ qte: Math.max(1, Math.min(500, n | 0 || 1)) });
   return [h("div.nb", null, h("button", { type: "button", "aria-label": "Un de moins", onclick: () => mettre(E.qte - 1) }, "−"), h("input", { type: "text", inputmode: "numeric", "aria-label": "Quantité", maxlength: 3, oninput: (e) => { const n = parseInt(e.target.value, 10); if (n) mettre(n); }, onblur: () => setTimeout(vif), maj: (n) => { if (n !== document.activeElement) n.value = E.qte; } }), h("button", { type: "button", "aria-label": "Un de plus", onclick: () => mettre(E.qte + 1) }, "+"), h("span", { maj: (n) => texte(n, E.qte > 1 ? `${euros(E.prix().unit)} l'unité` : "") })),
     h("p.aide", { maj: (n) => { const x = E.prix(); texte(n, [x.palier, ...x.off.next].filter(Boolean).join(". ")); n.hidden = !n.textContent; } }),
-    P.noms_multiples && objet && h("div", { maj: (n) => { const o = E.qte > 1; if (n._o === o) return; n._o = o; n.replaceChildren(...(o ? [champ({ id: "noms", libelle: "Un nom par carte", aide: "(facultatif, un par ligne ; sinon le même nom partout)", lignes: 3, maxlength: 2200, enterkeyhint: "enter", lire: () => E.cfg.noms.join("\n"), ecrire: (v) => E.modifier("noms", (c) => { c.noms = v.split("\n").map((x) => x.slice(0, 40)).filter((x) => x.trim()).slice(0, 50); }) })] : [])); } }),
+    P.noms_multiples && objet && h("div", { maj: (n) => { const o = E.qte > 1; if (n._o === o) return; n._o = o; n.replaceChildren(...(o ? [champ({ id: "noms", libelle: "Un nom par carte", aide: "(facultatif, un par ligne ; sinon le même nom partout)", lignes: 3, maxlength: 2200, enterkeyhint: "enter", lire: () => E.cfg.noms.join("\n"), ecrire: (v) => E.scan({ noms: v.split("\n").map((x) => x.slice(0, 40)).filter((x) => x.trim()).slice(0, 50) }) })] : [])); } }),
     P.addons.length > 0 && h("div", null, h("h2", null, "En plus ?"), P.addons.map((a) => ouiNon(a.name, "+" + euros(a.price_cents), () => E.addons.includes(a.id), (v) => E.changer({ addons: v ? [...E.addons, a.id] : E.addons.filter((i) => i !== a.id) }))))];
 }
 
@@ -264,32 +276,49 @@ function adresse() {
 /* ---------- coordonnées, récapitulatif, paiement ---------- */
 function ecranVous() {
   const c = (k, id, libelle, p) => champ({ id, libelle, lire: () => (k === "nom" ? E.nomClient() : k === "tel" ? E.telClient() : E.client[k]), ecrire: (v) => E.changer({ client: { ...E.client, [k]: v } }), ...p });
-  return [c("email", "email", "Votre email", { aide: "(pour la photo et le suivi)", type: "email", inputmode: "email", autocomplete: "email", autocapitalize: "none", spellcheck: false, maxlength: 120 }), c("nom", "client-nom", "Votre nom", { aide: E.livraison === "ship" ? "(sur le colis)" : "", autocomplete: "name", maxlength: 100 }), c("tel", "client-tel", "Votre téléphone", { aide: "(facultatif)", type: "tel", autocomplete: "tel", maxlength: 30, enterkeyhint: "done" }),
+  return [h("div.recap.imprime", { maj: imprimes }), c("email", "email", "Votre email", { aide: "(pour la photo et le suivi)", type: "email", inputmode: "email", autocomplete: "email", autocapitalize: "none", spellcheck: false, maxlength: 120 }), c("nom", "client-nom", "Votre nom", { aide: E.livraison === "ship" ? "(sur le colis)" : "", autocomplete: "name", maxlength: 100 }), c("tel", "client-tel", "Votre téléphone", { aide: "(facultatif)", type: "tel", autocomplete: "tel", maxlength: 30, enterkeyhint: "done" }),
     h("div.recap", { maj: recap }), cadeau(), repli("plus", "Un code ou un message ?", () => E.promo, () => [champ({ id: "promo", libelle: "Code promo ou parrainage", maxlength: 40, autocapitalize: "characters", lire: () => E.promo, ecrire: (v) => E.changer({ promo: v.toUpperCase() }) }), champ({ id: "notes", libelle: "Votre message pour l'atelier", lignes: 3, maxlength: 1000, enterkeyhint: "enter", lire: () => E.notes, ecrire: (v) => E.changer({ notes: v }) })], Boolean(E.promo || E.notes)),
-    mention(), donnees.politique && h("p.aide", null, donnees.politique), donnees.stripe && $("#t-payer").content.cloneNode(true)];
+    mention(), donnees.politique && h("p.aide", null, donnees.politique), donnees.stripe && $("#t-payer").content.cloneNode(true), mentionCgv()];
+}
+const mentionCgv = () => h("p.cgv", null, donnees.stripe ? "En payant, vous acceptez nos " : "En validant, vous acceptez nos ", h("a", { href: "/legal/cgv", target: "_blank", rel: "noopener" }, "conditions de vente"), ".");
+/** Mot pour mot ce qui sera imprimé, face par face : c'est la dernière relecture avant de payer. */
+const NOMS_FACES = { carte: ["Devant", "Au dos"], porte_cle: ["Devant", "Au dos"], support: ["Devant", "Au dos"], presentoir: ["Sur la plaque", "Au dos"], souvenir: ["Devant", "Au dos"] };
+function imprimes(n) {
+  n.hidden = !objet && !E.perso.trim(); if (!objet) return n.replaceChildren(h("h2", null, "Votre demande"), h("p", null, h("b", null, E.perso.trim())));
+  const c = E.cfg, noms = E.noms(), reste = E.qte - noms.length, ecrit = (t) => h("b", null, "«\u00a0" + t + "\u00a0»"), zones = (f) => dernier?.[f].zones ?? (f === "recto" ? ["nom", "ligne2", "ligne3"].slice(0, E.lignes()).map((id) => ({ id })) : []);
+  const face = (f, i) => { const z = zones(f), a = (id) => z.some((x) => x.id === id), t = (k) => (c[k] ?? "").trim(), appel = presentoir ? t("appel") : c.biTag ? t(f === "verso" ? "appelVerso" : "appelRecto") : P.outil ? "Scannez-moi" : "Approchez votre téléphone";
+    const l = [a("nom") && reste > 0 && t("nom") && ecrit(t("nom")), ...["ligne2", "ligne3"].map((k) => a(k) && t(k) && ecrit(t(k))), a("appel") && appel && ecrit(appel), a("dessin") && !c.logoId && c.picto !== "aucun" && `un dessin (${c.picto === "monogramme" ? "sigle SHW" : (C.PICTOS[c.picto] ?? "").toLowerCase()})`,
+      c.logoId && (a("logo") || (i === 0 && !zones("verso").some((x) => x.id === "logo"))) && "votre logo", a("etoiles") && "cinq étoiles", i === 0 && c.braille && `en braille « ${c.brailleTexte.trim() || (noms.length ? "le nom de chacun" : t("nom"))} »`, a("onde") && "le symbole sans contact", a("qr") && "un QR code"].filter(Boolean);
+    return l.length > 0 && h("p", null, NOMS_FACES[objet][i] + " : ", l.flatMap((x, k) => (k ? [", ", x] : [x])), "."); };
+  const doute = [...new Set(avis.filter((x) => /^(nom|ligne)/.test(x.champ)).map((x) => x.texte.trim()))];
+  n.replaceChildren(...[h("h2", null, "Ce qui sera imprimé"), face("recto", 0), noms.length > 0 && h("p", null, (reste > 0 ? `Sur ${noms.length} des ${E.qte} exemplaires, un autre nom : ` : "Un nom par exemplaire : "), noms.flatMap((x, k) => (k ? [", ", ecrit(x)] : [ecrit(x)])), "."), face("verso", 1), ...doute.map((t) => h("p.alerte", null, t)),
+    pack && h("p.aide", null, "Les mêmes mots sont repris sur tout le pack ; sur les plus petits objets, seulement le nom."), bout("Corriger", () => aller(questions.includes("nom") ? "nom" : questions[0]), "lien")].filter(Boolean));
 }
 function recap(n) {
   const x = E.prix(), l = (a, b, cl) => h("div" + (cl ? "." + cl : ""), null, h("span", null, a), h("span", null, b)), c = E.cfg && C.couleurs(E.cfg);
   n.replaceChildren(...[l((E.qte > 1 ? E.qte + " × " : "") + P.name, [x.base < x.avant && h("s", null, euros(x.avant * E.qte)), euros(x.base * E.qte)]),
-    c && h("p.aide", null, [E.cfg.nom, unicolore() ? c.fond.nom : `${c.fond.nom} et ${c.accent.nom.toLowerCase()}`, E.cfg.logoId && "votre logo", E.cfg.contact.mode === "lien" ? "ouvre votre lien" : "ouvre votre page de contact"].filter(Boolean).join(", ") + "."),
-    x.opt > 0 && l("En plus", "+" + euros(x.opt * E.qte)), x.supp > 0 && l("Couleur spéciale et options", "+" + euros(x.supp * E.qte)), x.off.discountCents > 0 && l(x.off.offerLabel, "−" + euros(x.off.discountCents), "gain"), ...x.off.gifts.map((g) => l(g, "offert", "gain")), l("Total", euros(x.total), "tot"),
+    c && h("p.aide", null, [unicolore() ? c.fond.nom : `${c.fond.nom} et ${c.accent.nom.toLowerCase()}`, E.cfg.contact.mode === "lien" ? "ouvre votre lien" : "ouvre votre page de contact"].filter(Boolean).join(", ") + "."),
+    x.opt > 0 && l("En plus", "+" + euros(x.opt * E.qte)), x.supp > 0 && l("Couleur spéciale et options", "+" + euros(x.supp * E.qte)), x.off.discountCents > 0 && l(x.off.offerLabel, "−" + euros(x.off.discountCents), "gain"), ...x.off.gifts.map((g) => l(g, "offert", "gain")), l("Total", euros(x.total), "tot"), E.promo.trim() && h("p.code", { role: "status" }, `Code ${E.promo.trim()} : la réduction est calculée à l'étape suivante, avant de payer.`),
     h("p.aide", null, `Fabrication à la commande, en ${P.lead_days} jour${P.lead_days > 1 ? "s" : ""} environ. ${donnees.stripe ? "Paiement sécurisé" : "Paiement à la remise"}. Satisfait ou refait.`)].filter(Boolean));
 }
 const cadeau = () => h("div", { maj: (n) => { const x = E.prix(), p = x.off.paliersCadeau.find((y) => !y.atteint); n.hidden = !p; if (p) n.replaceChildren(h("p.aide", null, `${p.label} dès ${court(p.minTotalCents)} : encore ${court(p.minTotalCents - x.brut)}.`), h("div.jauge", null, h("i", { style: `width:${Math.min(100, x.brut * 100 / p.minTotalCents)}%` }))); } });
 let envoi = false, refus = "";
 async function payer() {
   if (envoi) return; envoi = true; refus = ""; barre(); E.garder(); suivre("commande_debut", { valeur: E.prix().total });
-  try { const url = await commander(E.commande()); S3?.etape("merci"); setTimeout(() => { location.href = url; }, S3 && !calme.matches ? 350 : 0); }
+  try { const url = await commander(E.commande()); if (/\/confirmed\//.test(url)) E.nouvelEssai();   // commande terminée (payée, ou paiement à la remise) : la prochaine en sera une nouvelle
+    if (/[?&]paid=1/.test(url)) { envoi = false; barre(); return dejaPayee(url); } S3?.etape("merci"); setTimeout(() => { location.href = url; }, S3 && !calme.matches ? 350 : 0); }
   catch (e) { envoi = false; refus = e.message; if (/\bcode\b|parrain/i.test(refus)) $$("#ecran details.plus").forEach((d) => { d.open = true; }); barre(); }
 }
+/** Même dessin déjà réglé : on le dit, et racheter reste possible en un toucher. */
+const dejaPayee = (url) => ouvrirDlg(h("div", null, h("h2", null, "Cette commande est déjà payée"), h("p.aide", null, "Vous n'avez rien à régler de plus. Vous pouvez aussi en commander une autre, identique."), h("div.rang", null, h("a.bout.plein2", { href: url }, "Voir ma commande"), bout("En commander une autre", () => { fermerDlg(); setTimeout(payer, 60); }))));
 addEventListener("pageshow", (e) => { if (e.persisted) { envoi = false; barre(); } });
 
 /* ---------- la barre du prix ---------- */
-const totalN = $("#total"), prixN = h("span.fin2"), detailN = h("span"), alarme = h("p.alerte", { role: "alert" }), retour = bout("Retour", () => reculer(), "bt.vide"), suite = h("button.bt.go", { type: "button", id: "suite", onclick: () => avancer() }), cgv = h("p.cgv", null, donnees.stripe ? "En payant, vous acceptez nos " : "En validant, vous acceptez nos ", h("a", { href: "/legal/cgv", target: "_blank", rel: "noopener" }, "conditions de vente"), ".");
+const totalN = $("#total"), prixN = h("span.fin2"), detailN = h("span"), alarme = h("p.alerte", { role: "alert" }), retour = bout("Retour", () => reculer(), "bt.vide"), suite = h("button.bt.go", { type: "button", id: "suite", onclick: () => avancer() }), cgv = mentionCgv();
 $(".achat .prix").append(detailN, prixN); $("#achat").prepend(alarme); $("#achat").append(retour, suite, cgv);
 function barre() {
   const x = E.prix(), fin = ecran === "vous", c = E.cfg && Object.values(C.couleurs(E.cfg)).find((y) => C.FINITIONS[y.finition].supplement); texte(totalN, court(x.total));
-  texte(detailN, x.supp > 0 ? `dont ${court(x.supp * E.qte)} : ${c ? c.nom.toLowerCase() + (x.supp > C.FINITIONS[c.finition].supplement ? " et options" : "") : "options"}` : E.qte > 1 ? `les ${E.qte}` : ""); texte(prixN, [E.livraison === "ship" ? "livraison offerte en France" : "retrait à l'atelier", ...x.off.gifts].join(", "));
+  texte(detailN, fin ? "" : x.supp > 0 ? `dont ${court(x.supp * E.qte)} : ${c ? c.nom.toLowerCase() + (x.supp > C.FINITIONS[c.finition].supplement ? " et options" : "") : "options"}` : E.qte > 1 ? `les ${E.qte}` : ""); texte(prixN, fin ? "" : [E.livraison === "ship" ? "livraison offerte en France" : "retrait à l'atelier", ...x.off.gifts].join(", "));
   retour.hidden = ecran === SUITE[0]; texte(suite, envoi ? "Un instant…" : fin ? (donnees.stripe ? "Payer" : "Valider ma commande") : ecran === questions.at(-1) && objet ? "Mes photos" : "Suivant"); suite.disabled = envoi; cgv.hidden = !fin; texte(alarme, refus);
 }
 
@@ -311,27 +340,29 @@ function aller(k) { if (k === ecran) return; const s = sensVers(k); empiler({ k 
 function reculer() { if (profondeur > 0) return history.back(); const k = SUITE[Math.max(0, SUITE.indexOf(ecran) - 1)]; history.replaceState({ shw: 1, k, n: 0 }, ""); changer(k, -1); }
 addEventListener("popstate", (e) => { const s = e.state?.shw ? e.state : { k: SUITE[0], n: 0 }; profondeur = s.n; if (!$("#tel").hidden && !s.tel) rangerTel(); if ($("#dlg").open && !s.dlg) $("#dlg").close(); if (Boolean(s.plein) !== plein) basculer(Boolean(s.plein)); if (s.k !== ecran && SUITE.includes(s.k)) changer(s.k, sensVers(s.k)); });
 
+/** Un défaut du dessin qui se règle à une autre question (deux couleurs trop proches choisies en plein écran…) : dit ici, avec le chemin. */
+const ailleurs = () => h("div", { maj: (n) => { const p = pbs.find((x) => !x.avis && ICI.test(x.texte) && SUITE.includes(ecranDe(x.champ)) && etapeDe(ecranDe(x.champ)) === "dessin" && !$("#ecran")?.querySelector(`[data-champ="${x.champ}"],[data-alerte="${x.champ}"]`)), cle = p?.texte ?? ""; if (n._c === cle) return; n._c = cle; n.hidden = !p; n.replaceChildren(...(p ? [h("p.alerte", { role: "status" }, p.texte), bout("Corriger maintenant", () => { E.montrer.add(p.champ); aller(ecranDe(p.champ)); viserChamp(p.champ); })] : [])); } });
 function changer(k, sens = 1, premier) {
   ecran = k; refus = ""; const e = ECRANS[k], et = etapeDe(k), val = (x) => (typeof x === "function" ? x() : x), dessin = et === "dessin" && objet; document.body.dataset.etape = et; document.body.dataset.ecran = k; photosVues = true; verso = false;
-  const titre = h("h2.question", { tabindex: -1 }, val(e.titre)), aide = val(e.aide), n = $("#ecran");
-  n.replaceChildren(h("div.entre", { style: `--sens:${sens}` }, titre, aide && h("p.aide", null, aide), val(e.corps),
+  const titre = h("h2.question", { tabindex: -1 }, val(e.titre).replace(" ?", "\u00a0?")), aide = val(e.aide), n = $("#ecran");
+  n.replaceChildren(h("div.entre", { style: `--sens:${sens}` }, k !== SUITE[0] && bout("Retour", () => reculer(), "lien retour2"), titre, aide && h("p.aide", null, aide), dessin && ailleurs(), val(e.corps),
     dessin && k !== questions.at(-1) && h("div.rang", { maj: (x) => { x.hidden = !(E.saisi.nom ?? "").trim() || E.manque("dessin").length > 0; } }, bout("C'est fini, voir mes photos", () => { if (verifier("photos")) aller("photos"); })),
     dessin && h("div.rang.mobile", null, bout("Modifier en touchant " + LA, () => entrer())), dessin && reglages()));
   const j = ETAPES.findIndex(([x]) => x === et); $("#etapes").replaceChildren(...ETAPES.map(([c, l], i) => h("li", null, h("button" + (i < j ? ".fait" : ""), { type: "button", "aria-current": c === et ? "step" : undefined, onclick: () => { const cible = c === "dessin" ? questions[0] : c === "photos" ? "photos" : "ou"; if (c !== et && (i < j || verifier(cible))) aller(cible); } }, l))));
   compter(); barre(); if (S3) { S3.etape(et); S3.viser(null); S3.face("recto"); } photos.planifier({ presse: et !== "dessin" }); peindrePhotos(); vif(); placer(); peindre();
-  if (premier) return; scrollTo({ top: getComputedStyle(scene).position === "relative" ? scene.offsetHeight : 0, behavior: "instant" }); const vide = { ou: "adresse", vous: "email" }[k] ?? (k === "nom" && !doigt.matches ? "nom" : ""), c = vide ? cherche(vide) : null;
-  if (c?.matches("input") && !c.value) c.focus({ preventScroll: true }); else titre.focus({ preventScroll: true });
+  if (premier) return; scrollTo({ top: $("#creer").offsetTop, behavior: "instant" }); const vide = { ou: "adresse", vous: "email" }[k] ?? (k === "nom" && !doigt.matches ? "nom" : ""), c = vide ? cherche(vide) : null;
+  if (c?.matches("input") && !c.value && c.getBoundingClientRect().bottom < $("#achat").getBoundingClientRect().top) c.focus({ preventScroll: true }); else titre.focus({ preventScroll: true });
 }
 document.addEventListener("keydown", (e) => {
   const g = e.target.closest?.("[role=radiogroup]"), d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-  if (g && d) { e.preventDefault(); const b = [...g.children], n = b[(b.indexOf(e.target.closest("[role=radio]")) + d + b.length) % b.length]; n.focus(); n.click(); return; }
+  if (g && d) { e.preventDefault(); const b = reponses(g), n = b[(b.indexOf(e.target.closest("[role=radio]")) + d + b.length) % b.length]; n.focus(); n.click(); return; }
   if (e.key === "Enter" && e.target.matches?.("input[data-champ]")) { e.preventDefault(); const l = [...e.target.closest("#ecran,.tiroir").querySelectorAll("input[data-champ],textarea[data-champ]")].filter((x) => x.offsetParent), s = l[l.indexOf(e.target) + 1]; if (s) s.focus(); else if (plein) fermerTiroir(); else { e.target.blur(); avancer(); } return; }
   if (e.key === "Escape" && !e.defaultPrevented && !$("#dlg").open) { if (!$("#tel").hidden) { e.preventDefault(); history.back(); } else if (plein) { e.preventDefault(); if (element) fermerTiroir(); else history.back(); } return; }
   if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key) && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); if (e.key.toLowerCase() === "y" || e.shiftKey) E.retablir(); else E.annuler(); }
 });
 
 /* ---------- la scène : 2D tout de suite, 3D si elle est prête ---------- */
-const scene = $("#scene"), plat = $("#plat"), dedans = h("div"); plat.append(dedans); let S3 = null, verso = false, zoom2 = 1, cible = null, dernier = null, tour = 0; window.SHW = window.SHW_SCENE(scene);
+const scene = $("#scene"), plat = $("#plat"), dedans = h("div"); plat.append(dedans); let S3 = null, bouge = false, verso = false, zoom2 = 1, cible = null, dernier = null, tour = 0; window.SHW = window.SHW_SCENE(scene);
 async function peindre() {
   if (!E.cfg) { const src = C.productImage(P.category, P.image_url, P.code); if (!dedans.firstChild && src) dedans.append(h("img", { src, alt: "", style: "width:100%;height:100%;object-fit:contain" })); return; }
   const t = ++tour, c = JSON.parse(JSON.stringify(E.cfg)), cs = C.couleurs(c), neutre = (x) => /^#(f4f2ee|1d1d1f|ffffff|efe6d2|ecebe6)$/i.test(x.hex); R.style.setProperty("--teinte", neutre(cs.accent) ? cs.fond.hex : cs.accent.hex);
@@ -340,23 +371,27 @@ async function peindre() {
     await Compose.charger(c); if (t !== tour) return; const o = { logo: logoDe(c) };
     dernier = { recto: Compose.composer(c, { ...o, face: "recto" }), verso: Compose.composer(c, { ...o, face: "verso" }), couleurs: cs };
     const ecrit = ZONE[document.activeElement?.dataset?.champ]; if (ecrit && etapeDe(ecran) === "dessin" && verso !== (faceDe(ecrit) === "verso")) { verso = !verso; S3?.face(verso ? "verso" : "recto"); }
+    else if (ecrit && bouge && !plein && S3) { S3.viser(null); S3.recentrer(); }      // l'objet a pu rester sur la tranche : on écrit en le voyant de face
     remarquer(c, o);
     if (S3) S3.montrer(dernier); else { dedans.innerHTML = Compose.svg(c, { ...o, face: verso ? "verso" : "recto" }); viser2(); }
+    if (ecran === "vous") vif();
   } catch (e) { console.error("[créer] dessin", e); }
 }
 /** Ce que le dessin signale : dit à côté du texte concerné, avec la solution quand une écriture étroite suffit. L'atelier relit de toute façon la photo. */
 function remarquer(c, o) {
   const lire = (x) => x.recto.alertes.concat(x.verso.alertes), l = (E.saisi.nom ?? "").trim() ? lire(dernier) : [], cle = l.map((x) => x.champ + x.texte).join(); if (remarquer.cle === cle) return; remarquer.cle = cle;
   avis = l.map((x) => ({ champ: x.champ, avis: true, texte: x.texte })); compter(); vif(); const t = tour, a = avis.find((x) => /trop long/.test(x.texte) && /^(nom|ligne)/.test(x.champ)); if (!a || c.police === "bebas") return;
-  setTimeout(async () => { const n = { ...c, police: "bebas" }; try { await Compose.charger(n); if (t !== tour || lire({ recto: Compose.composer(n, { ...o, face: "recto" }), verso: Compose.composer(n, { ...o, face: "verso" }) }).some((x) => x.champ === a.champ && x.bloquant)) return; a.texte += " "; a.remede = { texte: `Prendre une écriture plus étroite (${C.POLICES.bebas.nom})`, faire: () => E.modifier("police", (y) => { y.police = "bebas"; E.choisi.police = true; }) }; vif(); } catch { /* la phrase seule suffit */ } }, 400);
+  setTimeout(async () => { const n = { ...c, police: "bebas" }; try { await Compose.charger(n); if (t !== tour || lire({ recto: Compose.composer(n, { ...o, face: "recto" }), verso: Compose.composer(n, { ...o, face: "verso" }) }).some((x) => x.champ === a.champ && x.bloquant)) return; a.texte += " "; a.remede = { texte: "Prendre une écriture plus étroite", faire: () => E.modifier("police", (y) => { y.police = "bebas"; E.choisi.police = true; }) }; vif(); } catch { /* la phrase seule suffit */ } }, 400);
 }
+let glisse = [0, 0], tire = false;
 /** Sans 3D : agrandir, c'est rapprocher le dessin de l'élément choisi. Zones en mm, coin bas gauche ; dessin en centièmes de mm, Y vers le bas. */
 function viser2() {
   const g = dedans.querySelector("svg"); if (S3 || !dernier || !g) return; const v = g.viewBox.baseVal, z = cible && dernier[verso ? "verso" : "recto"].zones.find((x) => x.id === cible), k = zoom2 * (z ? Math.min(2, Math.max(1.15, .62 * v.width / Math.max(z.w * 100, 800))) : 1), e = Math.min(dedans.clientWidth / v.width, dedans.clientHeight / v.height) * k;
-  const dx = z ? v.x + v.width / 2 - (z.x + z.w / 2) * 100 : 0, dy = z ? v.y + v.height / 2 + (z.y + z.h / 2) * 100 : 0; dedans.style.transform = k === 1 ? "" : `translate(${dx * e}px,${dy * e}px) scale(${k})`;
+  const dx = z ? v.x + v.width / 2 - (z.x + z.w / 2) * 100 : 0, dy = z ? v.y + v.height / 2 + (z.y + z.h / 2) * 100 : 0; const bx = dedans.clientWidth * (k - 1) / 2 + Math.abs(dx * e), by = dedans.clientHeight * (k - 1) / 2 + Math.abs(dy * e); glisse = [Math.max(-bx, Math.min(bx, glisse[0])), Math.max(-by, Math.min(by, glisse[1]))];
+  dedans.style.transform = k === 1 ? "" : `translate(${dx * e + glisse[0]}px,${dy * e + glisse[1]}px) scale(${k})`;
 }
 /** La page dit à l'objet où il y a de la place. */
-let imagePlacer = 0, enteteVu = true; const entete = () => (enteteVu = $("#barre").getBoundingClientRect().bottom > 30);   // sur téléphone l'en-tête part avec la page : l'objet prend sa place
+let imagePlacer = 0, enteteVu = true; const couvert = () => $("#barre").getBoundingClientRect().bottom - Math.max(0, scene.getBoundingClientRect().top) > 30, entete = () => (enteteVu = couvert());   // sur téléphone l'en-tête part avec la page : l'objet prend sa place
 function placer() {
   cancelAnimationFrame(imagePlacer); imagePlacer = requestAnimationFrame(() => {
     const b = scene.getBoundingClientRect(), boite = (s) => { const n = $(s); return n && n.offsetParent !== null && getComputedStyle(n).visibility !== "hidden" ? n.getBoundingClientRect() : null; }; let x0 = 0, x1 = b.width, y0 = 0, y1 = b.height;
@@ -367,15 +402,16 @@ function placer() {
     S3?.cadrer({ x: r.x / b.width, y: r.y / b.height, w: r.w / b.width, h: r.h / b.height });
   });
 }
-const G = { annuler: () => bout("Annuler", E.annuler, "g", { maj: (n) => { n.disabled = !E.peutAnnuler(); } }), retablir: () => bout("Rétablir", E.retablir, "g", { maj: (n) => { n.disabled = !E.peutRetablir(); } }), retourner: () => bout("Retourner", retourner, "g", { maj: (n) => texte(n, verso ? "Voir le devant" : "Retourner") }) };
+const G = { annuler: (d) => bout("Annuler", () => E.annuler(d), "g", { maj: (n) => { n.disabled = !E.peutAnnuler(d); if (d) n.hidden = n.disabled && !E.peutRetablir(d); } }), retablir: (d) => bout("Rétablir", () => E.retablir(d), "g", { maj: (n) => { n.disabled = !E.peutRetablir(d); if (d) n.hidden = n.disabled; } }), retourner: () => bout("Retourner", retourner, "g", { maj: (n) => texte(n, verso ? "Voir le devant" : "Retourner") }) };
 function retourner() { verso = !verso; cible = null; if (S3) { S3.viser(null); S3.face(verso ? "verso" : "recto"); } else peindre(); vif(); placer(); }
 function gestes() {
-  const et = etapeDe(ecran), g = $("#gestes"), pretes = ecran === "photos" && photos.etat === "pret", cle = et + pretes + photosVues; if (g._c === cle || !objet) return; g._c = cle;
-  g.replaceChildren(...(et === "dessin" ? [bout("Modifier en touchant " + LA, () => entrer(), "fort"), G.retourner(), G.annuler(), G.retablir()] : [pretes && bout(photosVues ? "Voir en 3D" : "Voir les photos", () => { photosVues = !photosVues; peindrePhotos(); placer(); }), !(pretes && photosVues) && G.retourner()].filter(Boolean))); $("#attente").hidden = ecran !== "photos" || pretes;
+  const et = etapeDe(ecran), g = $("#gestes"), pretes = ecran === "photos" && photos.etat === "pret", cle = et + pretes + photosVues + bouge; if (g._c === cle || !objet) return; g._c = cle;
+  g.replaceChildren(...(et === "dessin" ? [bout("Modifier en touchant " + LA, () => entrer(), "fort"), bouge && bout("Recentrer", recentrer), G.retourner(), G.annuler(), G.retablir()].filter(Boolean) : [pretes && bout(photosVues ? "Voir en 3D" : "Voir les photos", () => { photosVues = !photosVues; peindrePhotos(); placer(); }), !(pretes && photosVues) && G.retourner(), G.annuler(et), G.retablir(et)].filter(Boolean))); $("#attente").hidden = ecran !== "photos" || pretes;
 }
 let vueId = "trois_quarts";
 function peindrePhotos() {
-  gestes(); const n = $("#photos"), ok = ecran === "photos" && photosVues && photos.etat === "pret" && photos.vues.length > 0; n.hidden = !ok; if (!ok) return; const l = photos.vues, v = l.find((x) => x.id === vueId) ?? l[0], cle = l.map((x) => x.src).join() + v.id; if (n._c === cle) return; n._c = cle;
+  gestes(); const n = $("#photos"), ok = ecran === "photos" && photosVues && photos.etat === "pret" && photos.vues.length > 0; n.hidden = !ok; scene.toggleAttribute("data-photos", ok); S3?.cacher?.(ok); if (!ok) return;   // la photo exacte remplace l'objet dessiné, qui dépasserait derrière
+  const l = photos.vues, v = l.find((x) => x.id === vueId) ?? l[0], cle = l.map((x) => x.src).join() + v.id; if (n._c === cle) return; n._c = cle;
   n.replaceChildren(h("button.grande", { type: "button", "aria-label": `Agrandir la photo : ${v.nom}`, onclick: () => agrandir(v.id) }, h("img", { src: v.src, alt: `${VOTRE}, photo exacte, ${v.nom.toLowerCase()}`, onerror: () => { photosVues = false; peindrePhotos(); placer(); } }), h("span", null, v.nom)),
     choix("Les photos", l.map((x) => [x.id, x.nom, { dit: x.nom, src: x.src }]), () => v.id, (k) => { const tenu = n.contains(document.activeElement); vueId = k; suivre("vue_photo", { detail: k }); peindrePhotos(); if (tenu) $(`#photos [data-v="${k}"]`)?.focus(); }, "mini", (_l, p) => h("img", { src: p.src, alt: "" })));
 }
@@ -392,23 +428,23 @@ const ZONE = { nom: "nom", ligne2: "ligne2", ligne3: "ligne3", dessin: "dessin",
 function elements() {
   const n = E.lignes(), c = souvenir ? champsSouvenir() : null; return [
     ["nom", c?.[0] ?? (presentoir ? "Le nom" : "Votre nom"), B.nom], n >= 2 && ["ligne2", c?.[1] ?? (presentoir ? "La phrase" : "Sous le nom"), B.ligne2], n >= 3 && !presentoir && ["ligne3", c?.[2] ?? "Numéro ou site", B.ligne3],
-    !souvenir && ["dessin", P.logo_client ? "Logo ou dessin" : "Dessin", () => [B.logo(), B.etatLogo(), !E.cfg.logoId && B.dessins()]], ["fond", unicolore() ? "Couleur" : "Couleur " + DE_LA, () => [B.teintes("fond"), alerte("couleurs")]], !unicolore() && ["accent", "Couleur du relief", () => [B.teintes("accent"), alerte("couleurs")]],
-    ["style", souvenir ? "Le souvenir" : "Style", B.style], presentoir && ["usage", "Usage et étoiles", () => [B.etoiles(), B.usage()]], presentoir && ["appel", "Phrase du bas", B.appel], P.bi_tag && ["faces", "Phrases des faces", B.faces], ["police", "Écriture", B.ecriture], !souvenir && ["taille", objet === "porte_cle" ? "Forme" : "Taille", () => [objet === "porte_cle" ? B.forme() : B.format(), alerte("pastille")]],
+    !souvenir && ["dessin", P.logo_client ? "Logo ou dessin" : "Dessin", () => [B.logo(), B.etatLogo(), !E.cfg.logoId && B.dessins()]], ["fond", unicolore() ? "Couleur" : "Couleur " + DE_LA, () => [alerte("couleurs"), B.teintes("fond")]], !unicolore() && ["accent", "Couleur du relief", () => [alerte("couleurs"), B.teintes("accent")]],
+    ["style", souvenir ? "Le souvenir" : "Style", B.metiers], presentoir && ["usage", "Usage et étoiles", () => [B.etoiles(), B.usage()]], presentoir && ["appel", "Phrase du bas", B.appel], P.bi_tag && ["faces", "Phrases des faces", B.faces], ["police", "Écriture", B.ecriture], !souvenir && ["taille", objet === "porte_cle" ? "Forme" : "Taille", () => [objet === "porte_cle" ? B.forme() : B.format(), alerte("pastille")]],
     A.surface && ["surface", "Surface", B.surface], (A.led || A.braille || A.grattoir) && ["options", "Options", () => [A.braille && B.braille(), A.grattoir && B.grattoir(), A.led && h("h2", null, "Puce lumineuse" + plusPrix(C.SUPPLEMENT_LED)), A.led && B.lumiere()]], (A.qrDos || presentoir) && ["qr", "QR code", presentoir ? B.qrDevant : B.qrDos], A.puce && ["puce", "Puce", B.puce]].filter(Boolean);
 }
 function entrer(id) { if (plein || !objet) return; rendre = document.activeElement; plein = true; empiler(); plein = false; basculer(true); if (id) choisirElement(id); }
 function basculer(o) {
-  plein = o; element = null; cible = null; zoom2 = 1; replie = false; const p = $("#plein"); R.toggleAttribute("data-plein", o); p.hidden = !o; for (const n of [$("#barre"), $("#feuille")]) n.inert = o; S3?.plein(o); S3?.reperes(o);
-  if (o) { p.replaceChildren(h("div.vue.dessus", null, bout("Fermer", () => history.back(), "g"), G.annuler(), G.retablir()), h("div.vue.zoom", null, bout("Agrandir", () => zoomer(1.3), "g"), bout("Réduire", () => zoomer(1 / 1.3), "g"), G.retourner(), bout("Recentrer", recentrer, "g")), h("div.tiroir", { role: "region", "aria-label": "Réglage" })); listeElements(); p.querySelector("button").focus({ preventScroll: true }); suivre("zoom", { detail: "plein" }); }
+  plein = o; element = null; cible = null; zoom2 = 1; glisse = [0, 0]; replie = false; const p = $("#plein"); R.toggleAttribute("data-plein", o); p.hidden = !o; for (const n of [$("#barre"), $("#feuille")]) n.inert = o; S3?.plein(o); S3?.reperes(o);
+  if (o) { p.replaceChildren(h("div.vue.dessus", null, bout("Fermer", () => history.back(), "g"), h("strong.prix-plein", { "aria-label": "Prix", maj: (n) => texte(n, court(E.prix().total)) }), G.annuler(), G.retablir()), h("div.vue.zoom", null, bout("Agrandir", () => zoomer(1.3), "g"), bout("Réduire", () => zoomer(1 / 1.3), "g"), G.retourner(), bout("Recentrer", recentrer, "g")), h("div.tiroir", { role: "region", "aria-label": "Réglage" })); listeElements(); p.querySelector("button").focus({ preventScroll: true }); suivre("zoom", { detail: "plein" }); }
   else { p.replaceChildren(); R.style.removeProperty("--tiroir"); S3?.viser(null); S3?.eclairer(null); S3?.recentrer(); if (rendre?.isConnected) rendre.focus({ preventScroll: true }); }
   compter(); vif(); placer();
 }
-const zoomer = (f) => { if (S3) S3.zoom(f); else { zoom2 = Math.min(3, Math.max(1, zoom2 * f)); viser2(); } }, recentrer = () => { zoom2 = 1; cible = null; if (S3) { S3.viser(null); S3.recentrer(); } else viser2(); };
+const zoomer = (f) => { if (S3) S3.zoom(f); else { zoom2 = Math.min(3, Math.max(1, zoom2 * f)); if (zoom2 === 1) glisse = [0, 0]; viser2(); } }, recentrer = () => { zoom2 = 1; glisse = [0, 0]; cible = null; if (S3) { S3.viser(null); S3.recentrer(); } else viser2(); };
 function tiroir(titre, bouton, corps) { $("#plein").classList.toggle("regle", Boolean(element)); const t = $(".tiroir"), c = h("div.corps", null, corps); t.replaceChildren(h("button.poignee", { type: "button", "aria-hidden": "true", tabindex: -1, onclick: () => { if (!t._tire) fermerTiroir(); } }), h("div.titre", null, h("h2", null, titre), bouton), c); tirer(t); vif(); mesurerTiroir(); }
-function listeElements() { element = null; cible = null; tiroir("Que changer ?", bout(replie ? "Montrer la liste" : "Cacher la liste", () => { replie = !replie; listeElements(); }, "lien"), replie ? [] : h("div.choix", null, elements().map(([id, l]) => bout(l, () => choisirElement(id))))); }
+function listeElements() { element = null; cible = null; tiroir("Que changer\u00a0?", bout(replie ? "Montrer la liste" : "Cacher la liste", () => { replie = !replie; listeElements(); }, "lien"), replie ? [] : h("div.choix", null, elements().map(([id, l]) => bout(l, () => choisirElement(id))))); }
 function choisirElement(id) {
   const l = elements(), e = l.find(([k]) => k === id) ?? l.find(([k]) => k === "fond"); element = e[0]; const z = ZONE[element] ?? null;
-  const f = faceDe(z); if (z && verso !== (f === "verso")) { verso = f === "verso"; S3?.face(f); if (!S3) peindre(); } cible = z; tiroir(e[1], bout("Terminé", fermerTiroir, "bout.plein2"), e[2]()); S3?.viser(z); S3?.eclairer(z); placer();
+  const f = faceDe(z); if (z && verso !== (f === "verso")) { verso = f === "verso"; S3?.face(f); if (!S3) peindre(); } cible = z; glisse = [0, 0]; if (!z || !dernier?.[f].zones.some((x) => x.id === z)) zoom2 = 1; tiroir(e[1], bout("Terminé", fermerTiroir, "bout.plein2"), e[2]()); S3?.viser(z); S3?.eclairer(z); placer();
   const c = $(".tiroir .corps [data-champ]"); if (c && /^(nom|ligne|appel|faces)/.test(element)) c.focus({ preventScroll: true });
 }
 function fermerTiroir() { document.activeElement?.blur?.(); S3?.viser(null); S3?.eclairer(null); if (!element) replie = true; listeElements(); placer(); }
@@ -416,14 +452,19 @@ function mesurerTiroir() { const t = $(".tiroir"); if (t) R.style.setProperty("-
 /** Le tiroir se tire vers le bas pour se fermer ; le bouton écrit fait la même chose. */
 function tirer(t) { const p = t.querySelector(".poignee"); let y = null; t._tire = false; p.onpointerdown = (e) => { y = e.clientY; t._tire = false; p.setPointerCapture(e.pointerId); }; p.onpointermove = (e) => { if (y !== null) { const d = Math.max(0, e.clientY - y); if (d > 6) t._tire = true; t.style.translate = `0 ${d}px`; } }; p.onpointerup = p.onpointercancel = (e) => { const d = y === null ? 0 : e.clientY - y; y = null; t.style.translate = ""; if (d > 60) fermerTiroir(); }; }
 const toucher = (zone, f) => { if (f) verso = f === "verso"; const id = VERS[zone] ?? "fond"; if (plein) choisirElement(id); else if (etapeDe(ecran) === "dessin") entrer(id); };
+/* sans 3D, le dessin agrandi se déplace au doigt ; un toucher sans bouger reste un choix */
+{ let a = null; dedans.addEventListener("pointerdown", (e) => { tire = false; a = !S3 && plein ? [e.clientX - glisse[0], e.clientY - glisse[1], e.clientX, e.clientY] : null; }); addEventListener("pointermove", (e) => { if (!a || Math.hypot(e.clientX - a[2], e.clientY - a[3]) < 8 && !tire) return; tire = true; glisse = [e.clientX - a[0], e.clientY - a[1]]; dedans.style.transition = "none"; viser2(); });
+  for (const t of ["pointerup", "pointercancel"]) addEventListener(t, () => { a = null; dedans.style.transition = ""; }); }
 /* sans 3D, le dessin se touche aussi : l'élément sous le doigt, sinon le plus proche */
 dedans.addEventListener("click", (e) => {
-  const s = dedans.querySelector("svg"), m = s?.getScreenCTM(); if (S3 || !dernier || !m) return; const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()), x = q.x / 100, y = -q.y / 100;
+  const s = dedans.querySelector("svg"), m = s?.getScreenCTM(); if (S3 || !dernier || !m || tire) return; const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()), x = q.x / 100, y = -q.y / 100;
   const l = dernier[verso ? "verso" : "recto"].zones.filter((z) => z.id !== "fond" && z.id !== "decor").map((z) => [z.id, Math.hypot(Math.max(0, z.x - x, x - z.x - z.w), Math.max(0, z.y - y, y - z.y - z.h)), z.w * z.h]).filter((z) => z[1] < 5).sort((a, c) => a[1] - c[1] || a[2] - c[2]); toucher(l[0]?.[0] ?? "fond");
 });
 
 /* ---------- l'essai du scan sur un téléphone dessiné ---------- */
+let rendreTel = null;
 function essayer() {
+  rendreTel = document.activeElement?.matches("button") ? document.activeElement : $$("#ecran .bout").find((n) => /^Essayer/.test(n.textContent));
   const t = $("#tel"), c = E.config(), e = C.profilEffectif(c), page = c.contact.mode === "carte", nom = e.nom || "Votre nom", cl = C.contrasteCouleurs(e.couleur, "#ffffff") > 1.7 ? e.couleur : "#1d1d1f", ct = C.contrasteCouleurs(cl, "#ffffff") >= 4.2 ? "#fff" : "#161618", src = (k) => E.images[k]?.url, photo = src(e.photoId) ?? (e.logoId && logo?.url), adr = c.lien === LIEN_VIDE ? "l'adresse que vous donnez" : c.lien.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
   const lignes = [["Téléphone", e.telephone], ["Email", e.email], ["Site internet", e.site.replace(/^https?:\/\//, "")], ["Adresse", e.adresse], ["Avis", e.avis && "Laisser un avis Google"], ["Rendez-vous", e.rdv && "Prendre rendez-vous"], ["Instagram", e.instagram], ["Facebook", e.facebook], ["LinkedIn", e.linkedin], ["TikTok", e.tiktok]].filter(([, v]) => v), ban = () => h("div.ban", { style: src(e.couvertureId) && `background-image:url("${src(e.couvertureId)}")` });
   const boite = h("div", null, h("p.heure", { "aria-hidden": "true" }, "10:24"), h("button.notif", { type: "button", onclick: () => {
@@ -431,20 +472,26 @@ function essayer() {
     h("i", { html: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"><path d="M6 9.2a5 5 0 0 1 0 5.6M10.2 6.6a9.6 9.6 0 0 1 0 10.8M14.4 4a14 14 0 0 1 0 16"/></svg>' }), h("span", null, h("b", null, P.with_nfc ? "Puce détectée" : "QR code lu"), page ? "Toucher pour ouvrir la page" : "Toucher pour ouvrir le lien")));
   t.replaceChildren(h("div", null, h("div.boitier", null, boite), h("div.dessous", null, page && P.contact_mois && !Object.values(c.contact.profil).some((x) => typeof x === "string" && /\S\s\S|@|\d{4}/.test(x)) && h("p", null, "Exemple : votre page est livrée vierge, à remplir quand vous voulez."), bout("Fermer", () => history.back(), "bt")))); t.hidden = false; empiler({ tel: 1 }); $("#creer").inert = $("#barre").inert = true; boite.querySelector(".notif").focus({ preventScroll: true });
 }
-function rangerTel() { $("#tel").hidden = true; $("#creer").inert = $("#barre").inert = false; $("#tel").replaceChildren(); }
+function rangerTel() { $("#tel").hidden = true; $("#creer").inert = $("#barre").inert = false; $("#tel").replaceChildren(); if (rendreTel?.isConnected) rendreTel.focus({ preventScroll: true }); }
 $("#tel").addEventListener("click", (e) => { if (e.target === e.currentTarget) history.back(); });
 
 /* ---------- changer d'objet : le nom et les couleurs suivent ---------- */
 const CARTES = { "carte-qr": "Pour distribuer en nombre. QR code imprimé, sans puce.", "carte-nfc-essentiel": "Pour démarrer avec le sans contact. Une couleur, QR code au dos.", "carte-nfc-pro": "La plus complète. Deux couleurs, votre logo, page de contact modifiable." };
 function autres() {
   const l = [...donnees.famille].sort((a, b) => Boolean(CARTES[b.code]) - Boolean(CARTES[a.code])), tuile = (f) => h("a", { href: f.pret ? "/configurateur?produit=" + encodeURIComponent(f.code) : "/produits/" + encodeURIComponent(f.code) }, h("i", null, f.image && h("img" + (/\.jpe?g$/i.test(f.image) ? ".photo" : ""), { src: f.image, alt: "", loading: "lazy" })), h("span", null, f.nom, h("b", null, " " + court(f.prix)), CARTES[f.code] && h("small", null, CARTES[f.code])));
-  ouvrirDlg(h("div", null, h("h2", null, "Créer un autre objet"), h("p.aide", null, "Votre nom et vos couleurs vous suivent. Ce dessin reste gardé."), h("div.images.famille", null, l.map(tuile)), h("div.rang", null, bout("Fermer", fermerDlg, "bout.plein2"))), true);
+  ouvrirDlg(h("div", null, h("h2", null, "Créer un autre objet"), h("p.aide", null, "Votre nom et vos couleurs vous suivent. Ce dessin reste gardé."), h("div.images.famille", null, l.map(tuile)), h("div.rang.colle", null, bout("Fermer", fermerDlg, "bout.plein2"))), true);
 }
 $("#produit").replaceChildren(h("h1", null, P.name), donnees.famille?.length ? bout("Changer d'objet", autres, "lien") : "");
-if (E.repris) $("#etapes").before(h("p.repris", { id: "repris" }, "Votre dessin vous attendait. ", bout("Repartir de zéro", () => { E.recommencer(); $("#repris").remove(); if (ecran === SUITE[0]) changer(ecran, -1); else aller(SUITE[0]); }, "lien")));
+function repris(quoi) {
+  $("#repris")?.remove(); const apres = (f, suite) => () => { f(); repris(suite); if (ecran === SUITE[0]) changer(ecran, -1); else aller(SUITE[0]); $("#repris button")?.focus({ preventScroll: true }); }; if (!quoi) return;
+  $("#etapes").before(h("p.repris", { id: "repris", role: "status" }, quoi === "efface" ? "Dessin effacé. " : "Votre dessin vous attendait. ", quoi === "efface" ? bout("Le reprendre", apres(E.reprendreAncien, "garde"), "lien") : bout("Repartir de zéro", apres(E.recommencer, "efface"), "lien")));
+}
+if (E.repris) repris("garde"); else if (E.ancien && !(E.saisi.nom ?? "").trim()) repris("efface");
 
 /* ---------- clavier du téléphone : la question et son champ restent à l'écran ---------- */
 const vv = window.visualViewport;
+/** Un bloc qui vient de s'ouvrir sous le doigt ne doit pas rester caché derrière la barre du prix. */
+function montrer(n) { const r = n.getBoundingClientRect(), t = n.closest(".corps"), bas = (t ?? $("#achat")).getBoundingClientRect()[t ? "bottom" : "top"], haut = t ? t.getBoundingClientRect().top : etroit.matches && getComputedStyle(scene).position === "sticky" ? scene.getBoundingClientRect().bottom : 0, d = Math.min(r.bottom - bas + 10, r.top - haut - 10); if (d > 0) (t ?? window).scrollBy({ top: d, behavior: calme.matches ? "auto" : "smooth" }); }
 /** Amène le champ entre l'objet et la barre du prix, jamais dessous. */
 function degager(n) { if (!n?.isConnected || !R.classList.contains("clavier") || plein) return; const r = n.closest(".ch,.nb")?.getBoundingClientRect(), colle = getComputedStyle(scene).position === "sticky", haut = colle ? scene.getBoundingClientRect().bottom : vv.offsetTop, bas = $("#achat").getBoundingClientRect().top; if (r && (r.top < haut + 4 || r.bottom > bas - 4)) scrollBy({ top: r.top - haut - Math.max(6, (bas - haut - r.height) / 2), behavior: "instant" }); }
 document.addEventListener("focusin", (e) => setTimeout(degager, 20, e.target));
@@ -462,7 +509,7 @@ E.abonner((quoi) => {
   if (quoi !== "commande") photos.planifier({ presse: etapeDe(ecran) !== "dessin", occupe: ecritEnCours() });
 });
 addEventListener("pagehide", E.garder); document.addEventListener("visibilitychange", () => { if (document.hidden) E.garder(); });
-new ResizeObserver(placer).observe(scene); new ResizeObserver(() => R.style.setProperty("--achat", $("#achat").offsetHeight + "px")).observe($("#achat")); addEventListener("resize", () => { placer(); if (plein) mesurerTiroir(); }); large.addEventListener("change", placer); addEventListener("scroll", () => { if (getComputedStyle(scene).position === "relative") placer(); else if (etroit.matches && enteteVu !== $("#barre").getBoundingClientRect().bottom > 30) placer(); }, { passive: true });
+new ResizeObserver(placer).observe(scene); new ResizeObserver(() => R.style.setProperty("--achat", $("#achat").offsetHeight + "px")).observe($("#achat")); addEventListener("resize", () => { placer(); if (plein) mesurerTiroir(); }); large.addEventListener("change", placer); addEventListener("scroll", () => { if (etroit.matches && enteteVu !== couvert()) placer(); }, { passive: true });
 // l'adresse ne garde que le produit : un rechargement ne remet pas le modèle du lien par-dessus ce qui a été dessiné
 const propre = new URLSearchParams(); for (const k of ["produit", "2d", "utm_source"]) if (Q.has(k)) propre.set(k, Q.get(k));
 const s0 = history.state?.shw && SUITE.includes(history.state.k) ? history.state.k : SUITE[0], k0 = etapeDe(s0) === "dessin" || !E.manque("dessin").length ? s0 : SUITE[0];
@@ -471,7 +518,7 @@ history.replaceState({ shw: 1, k: k0, n: 0 }, "", location.pathname + (String(pr
   const S = window.SHW; if (!objet) return S.abandon("pas de dessin"); if (S.mode !== "attente") return; S.partir(performance.now());
   try {
     const { creerScene } = await import("./scene.js"), s = await creerScene({ toile: $("#toile"), S, etroit }); if (S.mode === "2d") return; S3 = s;
-    s.surChoix(toucher); s.surVue?.((v) => { if (v?.face && (v.face === "verso") !== verso) { verso = v.face === "verso"; vif(); } }); s.etape(etapeDe(ecran)); if (plein) { s.plein(true); s.reperes(true); } if (dernier) s.montrer(dernier); if (verso) s.face("verso"); dedans.style.transform = ""; placer(); if (S.mode === "attente") S.pret();
+    s.surChoix(toucher); s.surVue?.((v) => { if (Boolean(v?.bouge) !== bouge) { bouge = !bouge; gestes(); placer(); } if (v?.face && (v.face === "verso") !== verso) { verso = v.face === "verso"; vif(); } }); s.etape(etapeDe(ecran)); if (plein) { s.plein(true); s.reperes(true); } if (dernier) s.montrer(dernier); if (verso) s.face("verso"); dedans.style.transform = ""; placer(); if (S.mode === "attente") S.pret();
   } catch (e) { console.error("[créer] 3D", e); S.abandon("erreur 3D"); }
 })();
 window.SHW.quand((m) => { if (m === "2d") { S3 = null; peindre(); placer(); } });

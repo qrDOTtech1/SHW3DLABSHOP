@@ -81,10 +81,13 @@ export function rechercheAdresse(dire) {
   };
 }
 
-/** Envoie la commande ; le serveur revérifie tout et répond par l'adresse du paiement. */
+/** Envoie la commande ; le serveur revérifie tout et répond par l'adresse du paiement. Avec la clé d'essai, l'envoyer deux fois ne fait jamais deux commandes :
+ *  une connexion coupée est donc retentée une fois toute seule. */
 export async function commander(corps) {
-  let r, j; try { r = await fetch("/api/commande", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) }); j = await r.json().catch(() => ({})); }
-  catch { throw Error("La connexion a été coupée. Rien n'a été débité. Réessayez dans un instant."); }
+  const envoi = () => fetch("/api/commande", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps), signal: AbortSignal.timeout?.(75e3) });
+  const lire = async (p) => { const r = await p; try { return await r.json(); } catch (e) { if (r.ok) throw e; return {}; } };                 // coupée au milieu de la réponse : même traitement qu'avant
+  let j; try { j = await lire(envoi()).catch((e) => { if (!corps.essai || e.name === "TimeoutError") throw e; return new Promise((ok) => setTimeout(ok, 1500)).then(() => lire(envoi())); }); }
+  catch { throw Error(`La connexion a été coupée. Rien n'a été débité. Réessayez dans un instant${corps.essai ? " : votre commande ne partira pas deux fois." : "."}`); }
   if (!j.url) throw Error(j.erreur || "La commande n'est pas partie. Rien n'a été débité. Réessayez, ou écrivez-nous.");
   return j.url;
 }

@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/mailer";
 import { reviewRequestEmail, rebookingEmail, relancePanierEmail } from "@/lib/emails";
-import { appUrl, stripe, optionsCompte } from "@/lib/stripe";
+import { appUrl } from "@/lib/stripe";
+import { annulerEssai, essaiDe, etatSeance } from "@/lib/essai-commande";
 import { relanceEligible, RELANCE_MAX_MS, RELANCE_MIN_MS } from "@/lib/relance-panier";
 import { rappelsFinEssai } from "@/lib/abonnement-stripe";
 import { resynchroniserWallet } from "@/lib/google-wallet";
@@ -36,8 +37,8 @@ export async function GET(request: Request) {
     where: {
       status: "pending", depositPaid: false, depositAmountCents: { gt: 0 },
       createdAt: { lte: new Date(now.getTime() - RELANCE_MIN_MS), gte: new Date(now.getTime() - RELANCE_MAX_MS) },
-      payments: { some: { status: "pending", stripeCheckoutSessionId: { not: null } } },
     },
+    orderBy: { createdAt: "desc" },
     include: {
       customer: true, service: true, business: true,
       payments: { where: { status: "pending", stripeCheckoutSessionId: { not: null } }, orderBy: { createdAt: "desc" }, take: 1 },
@@ -45,15 +46,21 @@ export async function GET(request: Request) {
     take: 200,
   });
   for (const b of aRelancer) {
-    const dejaEnvoyee = (await db.emailLog.count({ where: { bookingId: b.id, type: "relance_panier" } })) > 0;
-    if (!relanceEligible({ createdAt: b.createdAt, email: b.customer.email, refusEmails: b.customer.refusEmails, dejaEnvoyee }, now)) continue;
-    const pageProduit = appUrl(`/b/${b.business.slug}?p=${b.serviceId}`);
-    let lien = pageProduit;
+    // même dessin modifié entre deux essais : plusieurs commandes annulées pour une seule clé, une seule relance en tout
+    const cle = essaiDe(b.configJson)?.cle, email0 = b.customer.email ?? "", memePersonne = { businessId: b.businessId, customer: { email: email0 } };
+    const memesEssais = cle ? (await db.booking.findMany({ where: { businessId: b.businessId, configJson: { path: ["_essai", "cle"], equals: cle } }, select: { id: true } })).map((x) => x.id) : [b.id];
+    const dejaEnvoyee = (await db.emailLog.count({ where: { bookingId: { in: memesEssais }, type: "relance_panier" } })) > 0;
+    // commande plus récente (payée, à payer à la remise, ou nouvel essai qui aura sa propre relance), ou paiement reçu depuis pour une autre
+    const repriseDepuis = email0 !== "" && ((await db.booking.count({ where: { ...memePersonne, id: { not: b.id }, status: { not: "cancelled" }, createdAt: { gt: b.createdAt } } })) > 0
+      || (await db.emailLog.count({ where: { businessId: b.businessId, type: "payment_confirmation", recipient: email0, createdAt: { gt: b.createdAt } } })) > 0);
+    if (!relanceEligible({ createdAt: b.createdAt, email: b.customer.email, refusEmails: b.customer.refusEmails, dejaEnvoyee, repriseDepuis }, now)) continue;
+    let lien = appUrl(`/b/${b.business.slug}/confirmed/${b.id}?paid=0`);      // « Reprendre le paiement » : la même commande, jamais une deuxième
     const sessionId = b.payments[0]?.stripeCheckoutSessionId;
     if (sessionId) {
       try {
-        const session = await stripe.checkout.sessions.retrieve(sessionId, undefined, optionsCompte(b.business));
-        if (session.status === "open" && session.url) lien = session.url;
+        const s = await etatSeance(sessionId, b.business);
+        if (s.etat === "payee") continue;                                      // réglée, la confirmation de Stripe est en route
+        if (s.etat === "ouverte") lien = s.url;
       } catch (e) { console.error("[cron] relance panier session", e); }
     }
     const email = relancePanierEmail({
@@ -66,21 +73,16 @@ export async function GET(request: Request) {
 
   // Expire abandoned online checkouts: pending + unpaid + older than 25h → cancel
   // (la session Stripe expire à 24 h ; le webhook checkout.session.expired annule le paiement).
+  // « Reprendre le paiement » ouvre une page plus récente : on attend 25 h après la dernière, sinon on annulerait une commande que le client est en train de payer.
   const stale = await db.booking.findMany({
     where: {
       status: "pending", depositPaid: false, depositAmountCents: { gt: 0 },
       createdAt: { lt: new Date(now.getTime() - 25 * 3600_000) },
+      payments: { none: { createdAt: { gte: new Date(now.getTime() - 25 * 3600_000) } } },
     },
-    select: { id: true, businessId: true },
+    select: { id: true, businessId: true, customerId: true, depositAmountCents: true, avoirUtiliseCents: true },
   });
-  for (const b of stale) {
-    await db.$transaction([
-      db.booking.update({ where: { id: b.id }, data: { status: "cancelled" } }),
-      db.bookingStatusHistory.create({
-        data: { businessId: b.businessId, bookingId: b.id, oldStatus: "pending", newStatus: "cancelled" },
-      }),
-    ]);
-  }
+  for (const b of stale) await db.$transaction((tx) => annulerEssai(tx, b, { liens: false })).catch((e) => console.error("[cron] commande non annulée", b.id, e));   // payée entre-temps : on n'y touche pas
 
   // ── Google review requests: completed in the last 7 days, business has a
   // review URL configured, not already requested for this booking.

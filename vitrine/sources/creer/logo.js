@@ -3,7 +3,7 @@
 //   polys : plus grand cote = 1, centre sur (0, 0), Y vers le haut ; vide si rien d'imprimable (l'avertissement dit quoi faire).
 import { agrandir, aire, aires, boite, booleen, centrer, decaler, suivre } from "./geometrie.js";
 
-const COTE = 900, TAILLE = 16;          // pixels au plus ; mm : taille courante d'un logo sur une carte, pour juger la finesse des traits
+const COTE = 900, GRAND = 3000, TAILLE = 16;          // pixels au plus, comme le moteur ; au-dela de GRAND, le navigateur reduit d'abord ; mm : taille courante d'un logo sur une carte (12 x sa proportion s'il est large), pour juger la finesse des traits
 export async function vectoriser(source, { methode = "auto", inverse = false } = {}) {
   let im; try { im = await pixels(source); } catch { return { polys: [], avertissement: "Cette image ne s'ouvre pas. Essayez un autre fichier : PNG, JPG, WebP ou SVG." }; }
   return depuisPixels(im.data, im.width, im.height, { methode, inverse });
@@ -23,16 +23,20 @@ async function toile(f, cote) {
     const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d", { willReadFrequently: true }); g.imageSmoothingQuality = "high"; g.drawImage(image, 0, 0, w, h); return c;
   } finally { image?.close?.(); if (adresse) URL.revokeObjectURL(adresse); }
 }
-const pixels = async (f) => { const c = await toile(f, COTE); return c.getContext("2d").getImageData(0, 0, c.width, c.height); };
+const pixels = async (f) => { const c = await toile(f, estSvg(f) ? 1400 : GRAND); return reduire(c.getContext("2d").getImageData(0, 0, c.width, c.height)); };      // un SVG part en PNG de 1400 : meme chemin ici
+/** Moyenne par surface (cv2.INTER_AREA) jusqu'a 900 pixels : le contour tombe sur les memes pixels que dans le moteur. */
+export function reduire({ data: d, width: w, height: h }) {
+  const k = COTE / Math.max(w, h); if (k >= 1) return { data: d, width: w, height: h }; const W = Math.max(1, Math.floor(w * k)), H = Math.max(1, Math.floor(h * k));
+  const parts = (n, N) => Array.from({ length: N }, (_, i) => { const a = i * n / N, b = (i + 1) * n / N, o = []; for (let x = Math.floor(a); x < Math.min(n, Math.ceil(b - 1e-9)); x++) o.push([x, (Math.min(b, x + 1) - Math.max(a, x)) * N / n]); return o; });
+  const X = parts(w, W), Y = parts(h, H), t = new Float32Array(W * h * 4), o = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < W; x++) for (const [u, p] of X[x]) for (let c = 0; c < 4; c++) t[(y * W + x) * 4 + c] += d[(y * w + u) * 4 + c] * p;
+  for (let y = 0; y < H; y++) for (const [v, p] of Y[y]) for (let i = 0; i < W * 4; i++) t[y * W * 4 + i] = (v === Y[y][0][0] ? 0 : t[y * W * 4 + i]) + t[v * W * 4 + i] * p;
+  for (let i = 0; i < o.length; i++) o[i] = t[i]; return { data: o, width: W, height: H };
+}
 /** Le moteur d'impression n'ouvre pas les SVG : le logo part en PNG transparent, trace en grand. */
 export async function enPng(f, cote = 1400) { if (!estSvg(f)) return f; const c = await toile(f, cote), b = await new Promise((ok) => c.toBlob(ok, "image/png")); if (!b) throw Error("svg"); return new File([b], (f.name || "logo").replace(/\.svg$/i, "") + ".png", { type: "image/png" }); }
-/** Methode a enregistrer avec ce logo. Un macaron de couleur au dessin blanc, sur fond transparent, deviendrait un rond plein en « auto » (seul le contour compte) : on separe alors les couleurs. */
-export async function choisirMethode(f) { try { const { data, width, height } = await pixels(f); return methodePour(data, width, height); } catch { return "auto"; } }
-export function methodePour(d, w, h) {
-  const n = w * h, plein = (i) => d[i * 4 + 3] > 192, blanc = (i) => Math.min(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) > 222; let vides = 0, pleins = 0, blancs = 0, bord = 0, bordBlanc = 0;
-  for (let y = 3; y < h - 3; y++) for (let x = 3, i = y * w + 3; x < w - 3; x++, i++) { if (!plein(i)) { if (d[i * 4 + 3] < 64) vides++; continue; } const b = blanc(i); pleins++; if (b) blancs++; if ([-3, 3, -3 * w, 3 * w].some((k) => d[(i + k) * 4 + 3] < 64)) { bord++; if (b) bordBlanc++; } }
-  return vides > .05 * n && pleins > .02 * n && blancs > .03 * pleins && blancs < .85 * pleins && bordBlanc < .12 * bord ? "couleurs" : "auto";
-}
+/** Methode a enregistrer avec ce logo : toujours « auto ». Le moteur creuse lui-meme le dessin interieur d'un macaron (teinteInterieure). */
+export const choisirMethode = async () => "auto";
 
 /* ------------------------------------------------------------------ pixels -> masque */
 const mediane = (l) => l.sort((a, b) => a - b)[l.length >> 1] ?? 0;
@@ -46,18 +50,34 @@ function flou(g, w, h, r) {          // moyenne glissante, deux passages : proch
     for (let x = 0; x < w; x++) { let s = 0; for (let y = -r; y <= r; y++) s += b[Math.min(h - 1, Math.max(0, y)) * w + x]; for (let y = 0; y < h; y++) { a[y * w + x] = s / (2 * r + 1); s += b[Math.min(h - 1, y + r + 1) * w + x] - b[Math.max(0, y - r) * w + x]; } }
   } return a;
 }
+/** Flou 3 x 3 du moteur avant le seuil (poids 1 2 1, bord en miroir). */
+function flou3(g, w, h) {
+  const a = new Float32Array(g.length), b = new Float32Array(g.length), X = (x) => x < 0 ? 1 : x >= w ? w - 2 : x, Y = (y) => y < 0 ? 1 : y >= h ? h - 2 : y;
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) a[i] = (Math.round(g[y * w + X(x - 1)]) + 2 * Math.round(g[i]) + Math.round(g[y * w + X(x + 1)])) / 4;
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) b[i] = Math.round((a[Y(y - 1) * w + x] + 2 * a[i] + a[Y(y + 1) * w + x]) / 4); return b;
+}
 function otsu(g) { const n = new Float64Array(256); for (const v of g) n[Math.round(v)]++; let T = g.length, S = 0, a = 0, s = 0, m = -1, k = 127; for (let i = 0; i < 256; i++) S += i * n[i]; for (let i = 0; i < 256; i++) { a += n[i]; s += i * n[i]; if (!a || a === T) continue; const d = s / a - (S - s) / (T - a), v = a * (T - a) * d * d; if (v > m) { m = v; k = i; } } return k; }
+
+/** Logo detoure a deux teintes (dessin blanc dans un macaron noir) : masque de la teinte interieure, laissee en creux. Copie exacte de
+ *  teinte_interieure (image2d.py). null : logo d'un seul tenant (tout blanc, plusieurs couleurs cote a cote, lisere fin autour des lettres). */
+export function teinteInterieure(d, w, h) {
+  if (Math.min(w, h) < 8) return null; const n = w * h, A = (i) => d[i * 4 + 3], plein = (i) => A(i) > 192, vide = (i) => A(i) < 64, L = (i) => .299 * d[i * 4] + .587 * d[i * 4 + 1] + .114 * d[i * 4 + 2], bord = new Uint8Array(n), l = [];
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (plein(i) && ((y > 2 && vide(i - 3 * w)) || (y < h - 3 && vide(i + 3 * w)) || (x > 2 && vide(i - 3)) || (x < w - 3 && vide(i + 3)))) { bord[i] = 1; l.push(L(i)); }
+  if (!l.length) return null; l.sort((a, b) => a - b); const k = l.length >> 1, E = l.length % 2 ? l[k] : (l[k - 1] + l[k]) / 2, autre = new Uint8Array(n); let pleins = 0, dedans = 0, auBord = 0;
+  for (let i = 0; i < n; i++) { const p = plein(i); if (p) pleins++; if (Math.abs(L(i) - E) > 90) { autre[i] = 1; if (p) dedans++; if (bord[i]) auBord++; } }
+  const part = dedans / pleins; return part >= .03 && part <= .65 && auBord < .12 * l.length ? autre : null;
+}
 
 function masque(d, w, h, methode, B) {
   const n = w * h, m = new Uint8Array(n), vide = (i) => d[i * 4 + 3] < 128; let clairs = 0, pleins = 0; for (let i = 0; i < n; i++) { const a = d[i * 4 + 3]; if (a < 64) clairs++; else if (a > 192) pleins++; }
-  const voir = clairs > .001 * n;
-  if (methode === "auto") {          // comme le moteur : detourage si vraie transparence, couleurs si le logo est colore, sinon seuil
+  const voir = clairs > .001 * n, auto = methode === "auto";
+  if (auto) {          // comme le moteur : detourage si vraie transparence, couleurs si le logo est colore, sinon seuil
     if (clairs > .05 * n && pleins > .02 * n) methode = "transparence"; else { const f = [0, 1, 2].map((c) => mediane(B.map((i) => d[i * 4 + c]))), s = []; for (let i = 0; i < n; i += 3) { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2]; if (Math.hypot(r - f[0], g - f[1], b - f[2]) > 40) { const M = Math.max(r, g, b); s.push(M ? 255 * (M - Math.min(r, g, b)) / M : 0); } } methode = s.length && mediane(s) > 70 ? "couleurs" : "seuil"; }
   }
-  if (methode === "transparence" && voir) { for (let i = 0; i < n; i++) m[i] = d[i * 4 + 3] > 128 ? 1 : 0; return m; }
+  if (methode === "transparence" && voir) { const creux = auto ? teinteInterieure(d, w, h) : null; for (let i = 0; i < n; i++) m[i] = d[i * 4 + 3] > 128 && !creux?.[i] ? 1 : 0; return m; }      // « Detourage » choisi a la main : silhouette pleine
   if (methode === "seuil" || methode === "traits") {
     const g = new Float32Array(n); for (let i = 0; i < n; i++) { const a = d[i * 4 + 3] / 255; g[i] = (.299 * d[i * 4] + .587 * d[i * 4 + 1] + .114 * d[i * 4 + 2]) * a + 255 * (1 - a); }
-    if (methode === "seuil") { const t = otsu(g); for (let i = 0; i < n; i++) m[i] = g[i] <= t ? 1 : 0; } else { const u = flou(g, w, h, 1), v = flou(g, w, h, Math.max(5, Math.round(Math.min(w, h) / 80))); for (let i = 0; i < n; i++) m[i] = u[i] < v[i] - 9 ? 1 : 0; }
+    if (methode === "seuil") { const f = flou3(g, w, h), t = otsu(f); for (let i = 0; i < n; i++) m[i] = f[i] < t ? 1 : 0; } else { const u = flou(g, w, h, 1), v = flou(g, w, h, Math.max(5, Math.round(Math.min(w, h) / 80))); for (let i = 0; i < n; i++) m[i] = u[i] < v[i] - 9 ? 1 : 0; }
     if (B.reduce((s, i) => s + m[i], 0) > B.length / 2) for (let i = 0; i < n; i++) m[i] ^= 1; return m;        // le bord de l'image est le fond
   }
   const L = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const c = vide(i) ? [255, 128, 128] : lab(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]); L.set(c, i * 3); }
@@ -74,7 +94,7 @@ export function depuisPixels(d, w, h, { methode = "auto", inverse = false } = {}
   const RIEN = { polys: [], avertissement: "On ne distingue pas de dessin dans cette image. Essayez « Inverser », ou envoyez-nous votre logo : on s'occupe du reste." }; if (w < 8 || h < 8) return RIEN;
   const B = bords(w, h), m = masque(d, w, h, methode, B); if (inverse) for (let i = 0; i < m.length; i++) m[i] ^= 1;
   let x0 = w, y0 = h, x1 = -1, y1 = -1, plein = 0; for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (m[i]) { plein++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } if (plein < 30) return RIEN;
-  const W = x1 - x0 + 1, H = y1 - y0 + 1, k = TAILLE / Math.max(W, H), nx = W + 4, ny = H + 4, t = new Uint8Array(nx * ny); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) t[(ny - 3 - y) * nx + x + 2] = m[(y + y0) * w + x + x0];       // image : Y vers le bas ; carte : Y vers le haut
+  const W = x1 - x0 + 1, H = y1 - y0 + 1, k = (W > 1.25 * H ? Math.min(60, Math.max(TAILLE, 12 * W / H)) : TAILLE) / Math.max(W, H), nx = W + 4, ny = H + 4, t = new Uint8Array(nx * ny); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) t[(ny - 3 - y) * nx + x + 2] = m[(y + y0) * w + x + x0];       // image : Y vers le bas ; carte : Y vers le haut
   const brut = suivre(t, 0, 0, k, nx, ny, .02, Math.min(.03, k * .7)), A = aires(brut); if (!A) return RIEN;
   // traits plus fins que la buse retires, petites fentes bouchees : ce qui reste s'imprime vraiment
   let p = decaler(decaler(brut, -.21, .07), .21, .07); const perdus = p.length && booleen(brut, p, "moins").some((q) => aires([q]) > .12); p = decaler(decaler(p, .12, .07), -.12, .07).filter((q) => Math.abs(aire(q[0])) > .18).map((q) => q.filter((r, i) => !i || Math.abs(aire(r)) > .05)); if (!p.length) return { polys: [], avertissement: "Les traits de ce logo sont trop fins pour être imprimés. Essayez « Silhouette », ou envoyez-nous votre logo : on s'occupe du reste." };
@@ -82,5 +102,6 @@ export function depuisPixels(d, w, h, { methode = "auto", inverse = false } = {}
   if (p.length > 60 || p.reduce((s, q) => s + q.length - 1, 0) > 80) a = "Cette image ressemble à une photo : le résultat sera brouillé. Un logo simple, d'une seule couleur, rendra bien mieux.";
   else if (reste < .85 || perdus) a = "Certains détails de votre logo, petites lettres ou traits très fins, disparaissent à cette taille. Regardez l'aperçu : une version plus simple, sans texte, rend souvent mieux.";
   else if (dense > .97 && p.length === 1 && p[0].length === 1) a = "On ne voit qu'un rectangle plein. Essayez « Inverser » ou une image au fond transparent.";
-  return { polys: agrandir(centrer(p), 1 / Math.max(b[2] - b[0], b[3] - b[1])), avertissement: a };
+  const polys = agrandir(centrer(p), 1 / Math.max(b[2] - b[0], b[3] - b[1])), cote = (v) => (v - 1) / Math.max(W, H); polys.cotes = [cote(W), cote(H)];      // cotes du moteur : il suit le centre des pixels, un pixel de moins ; compose.js en deduit la meme taille de logo
+  return { polys, avertissement: a };
 }

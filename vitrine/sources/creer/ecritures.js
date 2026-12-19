@@ -42,10 +42,11 @@ function lettre(P, c, police, rang) {
   const n = r.map((s) => s.filter((p, i) => { const q = s[(i || s.length) - 1]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-5; })).filter((s) => s.length > 2), grand = n.reduce((m, s) => Math.abs(aire(s)) > Math.abs(m) ? aire(s) : m, 0);
   let polys = imbriquer(grand < 0 ? n.map((s) => s.slice().reverse()) : n); const bt = C.boites[police];
   if (bt && polys.length) {      // meme hauteur que la lettre d'origine : accents, jambages et chiffres tombent a la bonne place
-    const [, b, , t] = boite(polys), B = bt[2 * rang - 2] / 100 / (C.h_reel[police] || 1), T = bt[2 * rang - 1] / 100 / (C.h_reel[police] || 1), r = (u, v) => Math.abs(v) < .06 || Math.abs(u) < .06 ? 1 : Math.max(.6, Math.min(1.5, u / v));
-    if (T > B) { const f = b > .06 ? (y) => B + (y - b) * r(T - B, t - b) : T > 1.02 && t > 1.02 ? (y) => y < 0 ? y * r(B, b) : y > 1 ? 1 + (y - 1) * Math.min(2, (T - 1) / (t - 1)) : y : (y) => y * (y < 0 ? r(B, b) : r(T, t)); polys = polys.map((p) => p.map((s) => s.map(([x, y]) => [x, f(y)]))); }
+    const [, b, , t] = boite(polys), B = bt[2 * rang - 2] / 100 / (C.h_reel[police] || 1), T = bt[2 * rang - 1] / 100 / (C.h_reel[police] || 1), r = (u, v) => Math.abs(v) < .06 ? 1 : Math.max(.6, Math.min(2, u / v)), droit = (y, a, z, A, Z) => A + (y - a) * (Z - A) / (z - a || 1);
+    const haut = T > 1.02 && t > 1.02, Z = haut ? 1 : T, z = haut ? 1 : t, pied = b < -.06 && B < -.06 && T > .2 && !/\d/.test(c);      // haut : accent ou signe au-dessus des capitales ; pied : jambage des deux cotes, la ligne de base ne bouge pas (un chiffre elzevirien, lui, descend d'un bloc)
+    if (T > B) { const f = (y) => haut && y > 1 ? 1 + (y - 1) * Math.min(2, (T - 1) / (t - 1)) : pied ? (y < 0 ? y * r(B, b) : y * r(Z, z)) : droit(y, b, z, B, Z); polys = polys.map((p) => p.map((s) => s.map(([x, y]) => [x, f(y)]))); }
   }
-  P.g.set(c, o = { polys, chasse: (g.advanceWidth || 0) * k, absente: g.index === 0 }); return o;
+  P.g.set(c, o = { polys, b: polys.length && C.cotes?.[police] ? boite(polys) : null, chasse: (g.advanceWidth || 0) * k, absente: g.index === 0 }); return o;
 }
 
 /** Caracteres que l'imprimante ne saura pas dessiner dans cette ecriture. */
@@ -61,6 +62,9 @@ export function ligne(texte, police, h) {
   for (let c of texte) { if (!connue(c)) c = nue(c);
     const i = c.trim() ? C.rang.get(c) : 0, large = ch[i ?? 0] / 1000 * h; if (!i) { x += large + (i === 0 ? esp : 0); continue; }
     const g = lettre(P, c, police, i); if (g.absente) { x += large + esp; continue; }
+    if (g.b) {      // le moteur connait les bords gauche et droit de la lettre d'origine : meme largeur de ligne, donc memes retours a la ligne et memes ecarts
+      const q = C.cotes[police], A = x + q[2 * i - 2] / 100 * h, Z = x + q[2 * i - 1] / 100 * h, l = g.b[2] - g.b[0] || 1, e = h * Math.max(.6, Math.min(1.5, (Z - A) / l / h)), a = (A + Z - l * e) / 2; for (const p of g.polys) out.push(p.map((r) => r.map(([u, v]) => [a + (u - g.b[0]) * e, v * hr]))); x += large + esp; continue;
+    }
     const s = hr * Math.max(.8, Math.min(1.25, large / (g.chasse * hr || 1))), d = x + (large - g.chasse * s) / 2;
     for (const p of g.polys) out.push(p.map((r) => r.map(([u, v]) => [d + u * s, v * hr]))); x += large + esp;
   }

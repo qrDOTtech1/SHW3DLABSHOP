@@ -82,6 +82,10 @@ export const publicOrderSchema = z.object({
   notes: z.string().max(1000).optional().or(z.literal("")),
   addon_ids: z.array(z.string().uuid()).max(10).optional(),
   promo_code: z.string().max(40).optional().or(z.literal("")),
+  // nouveau configurateur : une seule commande non payée par clé (lib/essai-commande). Clé abîmée sur l'appareil : on s'en passe, on ne bloque pas l'achat
+  essai: z.string().uuid().optional().catch(undefined),
+  // nouveau configurateur : lignes réellement écrites ou confirmées par le client (un texte d'exemple jamais confirmé ne s'imprime pas)
+  ecrits: z.array(z.string().max(20)).max(10).optional().catch(undefined),
 }).refine((o) => o.delivery_method !== "ship" || Boolean(o.adresse) || (o.shipping_address ?? "").trim().length >= 8, {
   message: "Indiquez votre adresse de livraison", path: ["shipping_address"],
 });
