@@ -1622,6 +1622,124 @@
    }
   }
  },
+ "souvenirs": {
+  "chanson": {
+   "nom": "Notre chanson",
+   "idee": "Un disque et une barre de lecture : le titre, les prénoms, une date.",
+   "couleurs": [
+    [
+     "Noir",
+     "#1d1d1f"
+    ],
+    [
+     "Rouge",
+     "#d7263d"
+    ]
+   ],
+   "exemple": {
+    "nom": "Notre chanson",
+    "ligne2": "Léa & Tom",
+    "ligne3": "14 février 2021"
+   },
+   "champs": [
+    "Le titre",
+    "Les prénoms",
+    "Une date ou un mot"
+   ],
+   "police": "bebas",
+   "police2": "candara_gras",
+   "largeur": 66.0,
+   "hauteur": 110.0,
+   "largeur_texte": 57.0
+  },
+  "mariage": {
+   "nom": "Mariage",
+   "idee": "Une arche, deux alliances, les prénoms, la date et le lieu.",
+   "couleurs": [
+    [
+     "Vert sapin",
+     "#1f5f3f"
+    ],
+    [
+     "Crème",
+     "#efe6d2"
+    ]
+   ],
+   "exemple": {
+    "nom": "Camille & Louis",
+    "ligne2": "12 juin 2027",
+    "ligne3": "Vannes"
+   },
+   "champs": [
+    "Les deux prénoms",
+    "La date",
+    "Le lieu"
+   ],
+   "police": "lobster",
+   "police2": "candara_gras",
+   "largeur": 72.0,
+   "hauteur": 112.0,
+   "largeur_texte": 56.0
+  },
+  "naissance": {
+   "nom": "Naissance",
+   "idee": "Un nuage à suspendre : lune, étoiles, prénom, date, poids et taille.",
+   "couleurs": [
+    [
+     "Bleu",
+     "#1f6feb"
+    ],
+    [
+     "Blanc",
+     "#f4f2ee"
+    ]
+   ],
+   "exemple": {
+    "nom": "Jules",
+    "ligne2": "14 mars 2027",
+    "ligne3": "3,250 kg · 50 cm"
+   },
+   "champs": [
+    "Le prénom",
+    "La date",
+    "Le poids et la taille"
+   ],
+   "police": "pacifico",
+   "police2": "candara_gras",
+   "largeur": 106.0,
+   "hauteur": 80.0,
+   "largeur_texte": 60.0
+  },
+  "voyage": {
+   "nom": "Voyage",
+   "idee": "Un grand timbre dentelé : montagnes, eau, le lieu et ses coordonnées.",
+   "couleurs": [
+    [
+     "Bleu nuit",
+     "#1f2a44"
+    ],
+    [
+     "Blanc",
+     "#f4f2ee"
+    ]
+   ],
+   "exemple": {
+    "nom": "LAC D'ANNECY",
+    "ligne2": "45,86° N · 6,17° E",
+    "ligne3": "Été 2026"
+   },
+   "champs": [
+    "Le lieu",
+    "Les coordonnées",
+    "Une date ou un mot"
+   ],
+   "police": "bebas",
+   "police2": "segoe_gras",
+   "largeur": 100.0,
+   "hauteur": 76.0,
+   "largeur_texte": 58.0
+  }
+ },
  "formats": {
   "eu": {
    "nom": "Europe 85 × 55",

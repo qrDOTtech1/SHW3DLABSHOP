@@ -10,8 +10,8 @@ import { contactSchema, profilSchema, type Profil } from "@/lib/contact";
  * `toEngineSettings()` produit les réglages que 3DLAB relit tels quels (atelier/boutique/shw3d.py).
  */
 
-export type NfcObjet = "carte" | "porte_cle" | "support" | "presentoir";
-export const OBJETS: Record<NfcObjet, string> = { carte: "Carte de visite", porte_cle: "Porte-clé", support: "Support de cartes", presentoir: "Présentoir avis" };
+export type NfcObjet = "carte" | "porte_cle" | "support" | "presentoir" | "souvenir";
+export const OBJETS: Record<NfcObjet, string> = { carte: "Carte de visite", porte_cle: "Porte-clé", support: "Support de cartes", presentoir: "Présentoir avis", souvenir: "Carte souvenir" };
 
 type DefautObjet = { police: string; logo: string | null; picto: string; forme: string | null; texte_face: string | null;
   texte_lignes: number | null; largeur: number | null; hauteur: number | null; nom_exemple?: string;
@@ -29,7 +29,23 @@ const M = MOTEUR as unknown as {
   regles: { CAP_NOM_MIN: number; CAP_MIN: number; POLICE_MIN: Record<string, number> };
   plaques: Record<string, { nom: string; largeur: number; hauteur: number }>;
   variantes: Record<string, { nom: string; phrase: string; etoiles: boolean }>;
+  souvenirs: Record<string, { nom: string; idee: string; couleurs: [string, string][]; exemple: Modele["exemple"]; champs: string[];
+    police: string; police2: string; largeur: number; hauteur: number; largeur_texte: number }>;
 };
+
+/** Carte souvenir (particuliers) : PRÊTE, PAS EN VENTE (choix des modèles et prix attendus). Ses modèles sont rangés
+ *  avec les autres sous « souvenir_<clé> », mais non énumérables : aucune liste publique de modèles ne les montre. */
+export const SOUVENIRS = M.souvenirs;
+for (const [k, s] of Object.entries(SOUVENIRS)) {
+  Object.defineProperty(M.modeles, `souvenir_${k}`, { enumerable: false, value: { nom: s.nom, idee: s.idee, couleurs: s.couleurs, exemple: s.exemple,
+    souvenir: { police: s.police, police2: s.police2, logo: null, picto: "", forme: null, texte_face: "recto", texte_lignes: 3,
+      largeur: s.largeur, hauteur: s.hauteur, couleurs: "hauteur" } } });
+}
+export const cleSouvenir = (modele: string) => modele.replace(/^souvenir_/, "");
+/** Un modèle ne va qu'avec son objet (une requête fabriquée à la main pourrait les mélanger). */
+export function modeleCompatible(objet: NfcObjet, modele: string): boolean {
+  return (objet === "souvenir") === modele.startsWith("souvenir_");
+}
 
 export const MODELES = M.modeles;
 export const POLICES = M.polices;
@@ -46,13 +62,13 @@ export const APPEL_PRESENTOIR = "Approchez votre téléphone";
 /** Catégorie de produit de la boutique -> objet du moteur. */
 export function objetOf(category: string): NfcObjet | null {
   return category === "nfc" ? "carte" : category === "keychain" ? "porte_cle" : category === "card_holder" ? "support"
-    : category === "presentoir" ? "presentoir" : null;
+    : category === "presentoir" ? "presentoir" : category === "souvenir" ? "souvenir" : null;
 }
 
 /* ───────────── configuration (stockée sur la commande) ───────────── */
 
 export const nfcConfigSchema = z.object({
-  objet: z.enum(["carte", "porte_cle", "support", "presentoir"]),
+  objet: z.enum(["carte", "porte_cle", "support", "presentoir", "souvenir"]),
   modele: z.string().refine((k) => k in MODELES, "Modèle inconnu"),
   nom: z.string().trim().min(1, "Indiquez le nom à imprimer").max(40),
   ligne2: z.string().trim().max(48).default(""),
@@ -116,19 +132,20 @@ export function nomExemple(objet: NfcObjet, modeleKey: string): string {
   return objet === "porte_cle" ? (NOMS_CLES as Record<string, string>)[modeleKey] ?? nom : nom;
 }
 
-export function defaultConfig(objet: NfcObjet, modeleKey = "mecanique", sansNfc = false): NfcConfig {
-  const m = MODELES[modeleKey], d = m[objet], pres = objet === "presentoir";
+export function defaultConfig(objet: NfcObjet, modeleKey = objet === "souvenir" ? "souvenir_chanson" : "mecanique", sansNfc = false): NfcConfig {
+  if (!modeleCompatible(objet, modeleKey)) modeleKey = objet === "souvenir" ? "souvenir_chanson" : "mecanique";
+  const m = MODELES[modeleKey], d = m[objet], pres = objet === "presentoir", souv = objet === "souvenir";
   return {
     objet, modele: modeleKey, nom: nomExemple(objet, modeleKey), ligne2: pres ? VARIANTES.avis.phrase : m.exemple.ligne2,
     ligne3: pres ? "" : m.exemple.ligne3, plaque: "a6", variante: "avis", etoiles: true, appel: APPEL_PRESENTOIR,
     lien: "https://shw3d.pro", police: d.police in POLICES ? d.police : "segoe_gras", picto: pictoDuModele(d),
-    format: "eu", forme: d.forme && d.forme in FORMES ? d.forme : "capsule", pastille: "rond25", qr: sansNfc || pres,
+    format: "eu", forme: d.forme && d.forme in FORMES ? d.forme : "capsule", pastille: "rond25", qr: sansNfc || pres || souv,
     fond: couleurProche(m.couleurs[0][1]).id, accent: couleurProche(m.couleurs[1][1]).id, sansNfc,
     surface: "originale", unicolore: false, noms: [], logoMethode: "auto", logoInverse: false,
     biTag: false, lienVerso: "", appelRecto: "Mon contact", appelVerso: "Laissez un avis",
     outil: "aucun", grattoir: false, braille: false, brailleTexte: "", lumiere: "aucune",
-    contact: { mode: pres ? "lien" : "carte", profil: profilSchema.parse({}) },   // présentoir : la page d'avis
-    ...(pres ? { lien: "" } : {}),
+    contact: { mode: pres || souv ? "lien" : "carte", profil: profilSchema.parse({}) },   // présentoir : la page d'avis
+    ...(pres || souv ? { lien: "" } : {}),
   };
 }
 
@@ -140,6 +157,7 @@ export function applyVariante(cfg: NfcConfig, variante: string): NfcConfig {
 
 /** Nouveau modèle : son design (police, picto, forme, couleurs) ; l'identité saisie par le client est gardée. */
 export function applyModele(cfg: NfcConfig, modeleKey: string): NfcConfig {
+  if (!modeleCompatible(cfg.objet, modeleKey)) return cfg;
   const prev = MODELES[cfg.modele], m = MODELES[modeleKey];
   const untouched = cfg.objet === "presentoir" ? cfg.nom === nomExemple(cfg.objet, cfg.modele)
     : cfg.nom === nomExemple(cfg.objet, cfg.modele) && cfg.ligne2 === prev.exemple.ligne2 && cfg.ligne3 === prev.exemple.ligne3;
@@ -165,6 +183,7 @@ export const SUPPLEMENT_CARBONE = 300;
 export function dims(cfg: NfcConfig) {
   if (cfg.objet === "porte_cle") { const f = FORMES[cfg.forme]; return { w: f.largeur, h: f.hauteur }; }
   if (cfg.objet === "presentoir") { const p = PLAQUES[cfg.plaque] ?? PLAQUES.a6; return { w: p.largeur, h: p.hauteur }; }
+  if (cfg.objet === "souvenir") { const s = SOUVENIRS[cleSouvenir(cfg.modele)]; return { w: s.largeur, h: s.hauteur }; }
   const f = FORMATS[cfg.format]; return { w: f.largeur, h: f.hauteur };
 }
 
@@ -191,10 +210,22 @@ export function layoutFor(cfg: NfcConfig) {
   const p2 = (MODELES[cfg.modele]?.[cfg.objet] as { police2?: string } | undefined)?.police2;   // lignes 2-3 : police2 du modele
   const lp2 = (p2 && POLICES[p2]?.largeur) || lp;
   const facteur: Record<string, number> = { hexagone: 0.95, bouclier: 0.9, cercle: 0.9, medaille: 0.9, goutte: 0.95, ovale: 0.9 };
-  const textW = cfg.objet === "porte_cle" ? (w - 5) * (facteur[cfg.forme] ?? 1) : w - 10;
+  const souv = cfg.objet === "souvenir" ? SOUVENIRS[cleSouvenir(cfg.modele)] : undefined;
+  const textW = souv ? souv.largeur_texte : cfg.objet === "porte_cle" ? (w - 5) * (facteur[cfg.forme] ?? 1) : w - 10;
   // cartes : tailles minimales propres (CAP_CARTE) ; porte-cles et supports : CAP_NOM_MIN / CAP_MIN
   const [capNom, capLigne] = cfg.objet === "carte"
     ? ((RULES as { CAP_CARTE?: number[] }).CAP_CARTE ?? [RULES.CAP_NOM_MIN, RULES.CAP_MIN]) : [RULES.CAP_NOM_MIN, RULES.CAP_MIN];
+  if (souv) {          // une ligne trop longue passe en police étroite (moteur : ETROITE) ; contrôle un peu plus strict que le moteur
+    const large = (t: string, f: number) => f * (1 + 0.3 * ((t.match(/[A-ZÀ-Þ&°]/g)?.length ?? 0) / Math.max(1, t.length)));
+    const ligne = (t: string, min: number, police: string, f: number) => {
+      const a = fit(t, textW, 8, Math.max(min, RULES.POLICE_MIN[police] ?? 0), large(t, f), -0.25);
+      return a.ok ? a : fit(t, textW, 8, Math.max(min, RULES.POLICE_MIN.bebas ?? 0), (POLICES.bebas?.largeur ?? 0.5) * 1.06, -0.1);
+    };
+    const nom = cfg.modele === "souvenir_mariage"      // deux prénoms, deux lignes : le plus long compte
+      ? cfg.nom.split(/\s+(?:&|et|\+)\s+/).reduce((a, b) => (b.length > a.length ? b : a), "") : cfg.nom;
+    return { textW, nom: ligne(nom, RULES.CAP_NOM_MIN, cfg.police, lp), l2: ligne(cfg.ligne2, RULES.CAP_MIN, p2 ?? cfg.police, lp2),
+      l3: ligne(cfg.ligne3, RULES.CAP_MIN, p2 ?? cfg.police, lp2) };
+  }
   const minNom = Math.max(capNom, RULES.POLICE_MIN[cfg.police] ?? 0);
   return {
     textW,
@@ -206,6 +237,7 @@ export function layoutFor(cfg: NfcConfig) {
 
 /** Problèmes bloquants de lisibilité (le moteur refuserait ou imprimerait illisible). */
 export function legibilite(cfg: NfcConfig): string[] {
+  if (!modeleCompatible(cfg.objet, cfg.modele)) return ["Ce modèle n'existe pas pour cet objet."];
   const L = layoutFor(cfg), n = lignesImprimees(cfg), out: string[] = [];
   if (!L.nom.ok) out.push(`Le nom est trop long pour rester net : raccourcissez-le ou choisissez une police plus étroite.`);
   const tropLong = cfg.noms.filter((x) => !layoutFor({ ...cfg, nom: x }).nom.ok);
@@ -218,10 +250,10 @@ export function legibilite(cfg: NfcConfig): string[] {
     const h = couleurs(cfg).fond.hex.replace("#", ""), [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
     if (0.299 * r + 0.587 * g + 0.114 * b < 170) out.push("La lueur traverse le filament : choisissez un fond blanc ou clair, ou les ondes ajourées.");
   }
-  if (cfg.objet === "presentoir" && cfg.contact.mode === "lien" && !/^https?:\/\/\S{3,}$/.test(cfg.lien))
+  if ((cfg.objet === "presentoir" || cfg.objet === "souvenir") && cfg.contact.mode === "lien" && !/^https?:\/\/\S{3,}$/.test(cfg.lien))
     out.push(LIEN_MANQUANT);
   if (!qrPossible(cfg)) out.push(QR_TROP_PETIT);
-  if ((cfg.qr || cfg.sansNfc || cfg.objet === "presentoir") && !cfg.unicolore) {   // QR : contraste suffisant pour se lire
+  if ((cfg.qr || cfg.sansNfc || cfg.objet === "presentoir" || cfg.objet === "souvenir") && !cfg.unicolore) {   // QR : contraste suffisant pour se lire
     const { fond, accent } = couleurs(cfg);
     if (contrasteCouleurs(fond.hex, accent.hex) < 2) out.push("Ces deux couleurs sont trop proches pour que le QR code se lise : choisissez une couleur nettement plus claire ou plus foncée.");
   }
@@ -275,6 +307,7 @@ export function summarize(cfg: NfcConfig): string {
   const { fond, accent } = couleurs(cfg), n = lignesImprimees(cfg);
   const support = cfg.objet === "porte_cle" ? `Porte-clé ${FORMES[cfg.forme].nom}`
     : cfg.objet === "presentoir" ? `Présentoir ${VARIANTES[cfg.variante].nom} ${PLAQUES[cfg.plaque].nom}${cfg.etoiles ? " étoiles" : ""}`
+    : cfg.objet === "souvenir" ? OBJETS.souvenir
     : `${OBJETS[cfg.objet]} ${FORMATS[cfg.format].nom}`;
   return [
     `${support} ${cfg.sansNfc ? "QR" : "NFC"} — modèle ${MODELES[cfg.modele].nom}`, `Nom : ${cfg.nom}`,
@@ -317,7 +350,11 @@ export function toEngineSettings(cfg: NfcConfig) {
     ...(cfg.logoId ? { logo: "image", logo_picto: "", logo_upload: cfg.logoId, logo_methode: cfg.logoMethode,
       logo_inverser: cfg.logoInverse ? 1 : 0 } : {}),
   };
-  if (cfg.objet === "presentoir") {
+  if (cfg.objet === "souvenir") {
+    const { w, h } = dims(cfg);              // recto propre au modèle : ni logo, ni surface, ni options de carte
+    Object.assign(base, { souvenir: cleSouvenir(cfg.modele), largeur: w, hauteur: h, qr: 1, sans_nfc: false, unicolore: false,
+      finition: "modele", logo: "aucun", logo_picto: "" });
+  } else if (cfg.objet === "presentoir") {
     const f = PLAQUES[cfg.plaque];
     Object.assign(base, { plaque: cfg.plaque, variante: cfg.variante, etoiles: cfg.etoiles ? 1 : 0, appel: cfg.appel,
       largeur: f.largeur, hauteur: f.hauteur, qr: cfg.qr ? 1 : 0 });
@@ -343,6 +380,7 @@ export const VUE_LABEL: Record<Vue, string> = {
 /** Photo de la bibliothèque si la configuration a le design du modèle (textes, police, forme… et couleurs du modèle,
  *  normales ou inversées), sinon null (il faut le rendu exact). */
 export function libraryPhotos(cfg: NfcConfig): Partial<Record<Vue, string>> | null {
+  if (cfg.objet === "souvenir") return null;        // pas de photos de bibliothèque avant la mise en vente
   const d = defaultConfig(cfg.objet, cfg.modele, cfg.sansNfc);
   const memeDesign = d.nom === cfg.nom && d.ligne2 === cfg.ligne2 && d.ligne3 === cfg.ligne3 && d.picto === cfg.picto
     && d.police === cfg.police && (cfg.objet !== "porte_cle" || d.forme === cfg.forme) && cfg.format === "eu"
@@ -372,6 +410,12 @@ export function vignetteConfig(cfg: NfcConfig, vue: "trois_quarts" | "face" = "t
   if (cfg.objet === "presentoir" && cfg.variante !== "avis" && cfg.variante in VARIANTES)
     return `/nfc-photos/presentoir-${cfg.modele}-v${cfg.variante}-${vue}.jpg`;
   return vignetteModele(cfg.objet, cfg.modele).replace("trois_quarts", vue);
+}
+
+/** Modèles proposés dans le configurateur de cet objet. */
+export function modelesDe(objet: NfcObjet): [string, Modele][] {
+  if (objet === "souvenir") return Object.keys(SOUVENIRS).map((k) => [`souvenir_${k}`, MODELES[`souvenir_${k}`]]);
+  return Object.entries(MODELES).filter(([k]) => !MODELES_SPECIAUX.includes(k));
 }
 
 /** Photo du modèle pour une vignette (choix du modèle), quelle que soit la configuration. */

@@ -4,7 +4,7 @@ import { Input, Label, Textarea } from "@/components/ui";
 import { track } from "@/lib/track";
 import {
   FORMATS, FORMES, METHODES_LOGO, MODELES, PASTILLES, PICTOS, POLICES, SUPPLEMENT_CARBONE, SURFACES, VUES, VUE_LABEL, applyModele, couleurs, legibilite,
-  LIEN_MANQUANT, PLAQUES, VARIANTES, applyVariante, libraryPhotos, lignesImprimees, vignetteConfig, profilEffectif, vignetteModele, type NfcConfig, type Vue, MODELES_SPECIAUX, SUPPLEMENT_GRATTOIR, SUPPLEMENT_LED } from "@/lib/nfc-catalog";
+  LIEN_MANQUANT, PLAQUES, SOUVENIRS, cleSouvenir, modelesDe, VARIANTES, applyVariante, libraryPhotos, lignesImprimees, vignetteConfig, profilEffectif, vignetteModele, type NfcConfig, type Vue, SUPPLEMENT_GRATTOIR, SUPPLEMENT_LED } from "@/lib/nfc-catalog";
 import { COULEURS, FINITIONS, pastilleCss, type Finition } from "@/lib/nfc-couleurs";
 import { formatCents } from "@/lib/utils";
 import { CarteContact } from "@/components/carte-contact";
@@ -338,6 +338,7 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
   const { fond, accent } = couleurs(value);
   const estCle = value.objet === "porte_cle";
   const estPres = value.objet === "presentoir";
+  const champs = value.objet === "souvenir" ? SOUVENIRS[cleSouvenir(value.modele)]?.champs : undefined;   // carte souvenir
   const iOnglet = ONGLETS.findIndex(([k]) => k === onglet);
   const aller = (o: Onglet) => { setOnglet(o); track("onglet", { detail: o }); };
   const [images, setImages] = React.useState<{ logo?: string | null; photo?: string | null; couverture?: string | null }>({});
@@ -363,7 +364,7 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
         <div className="space-y-5 py-5">
           {onglet === "modele" && (
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {Object.entries(MODELES).filter(([k]) => !MODELES_SPECIAUX.includes(k)).map(([k, m]) => (
+              {modelesDe(value.objet).map(([k, m]) => (
                 <button key={k} type="button" title={m.nom}
                   onClick={() => { onChange(applyModele(value, k)); track("modele", { modele: k, objet: value.objet }); }}
                   className={`overflow-hidden rounded-md border bg-white text-left transition hover:opacity-100 ${value.modele === k ? "border-primary ring-2 ring-primary" : "opacity-85"}`}>
@@ -384,11 +385,11 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
                   <p className="text-xs text-muted-foreground">Aucun logo de marque n&apos;est imprimé (Google, Instagram…) : des étoiles et votre texte, en relief.</p>
                 </div>
               )}
-              <div className="space-y-1.5"><Label>{estPres ? "Nom de l'établissement" : "Nom"}</Label>
+              <div className="space-y-1.5"><Label>{champs?.[0] ?? (estPres ? "Nom de l'établissement" : "Nom")}</Label>
                 <Input value={value.nom} maxLength={40} onChange={(e) => set("nom", e.target.value)} className="h-11 text-base" /></div>
-              {n >= 2 && <div className="space-y-1.5"><Label>{estPres ? "Phrase d'invitation" : "Métier ou titre"}</Label>
+              {n >= 2 && <div className="space-y-1.5"><Label>{champs?.[1] ?? (estPres ? "Phrase d'invitation" : "Métier ou titre")}</Label>
                 <Input value={value.ligne2} maxLength={48} onChange={(e) => set("ligne2", e.target.value)} /></div>}
-              {n >= 3 && <div className="space-y-1.5"><Label>Téléphone ou site</Label>
+              {n >= 3 && <div className="space-y-1.5"><Label>{champs?.[2] ?? "Téléphone ou site"}</Label>
                 <Input value={value.ligne3} maxLength={48} onChange={(e) => set("ligne3", e.target.value)} /></div>}
               {estPres && (
                 <>
@@ -433,7 +434,7 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
                 </div>
               )}
 
-              {!value.logoId && (
+              {!value.logoId && !champs && (
                 <div className="space-y-2"><Label>Pictogramme</Label>
                   <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
                     {Object.entries(PICTOS).map(([k, nom]) => (
@@ -449,15 +450,15 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
                 </div>
               )}
 
-              <div className="space-y-2"><Label>{estCle ? "Forme" : estPres ? "Taille de la plaque" : "Format"}</Label>
+              {!champs && <div className="space-y-2"><Label>{estCle ? "Forme" : estPres ? "Taille de la plaque" : "Format"}</Label>
                 <div>{estPres
                   ? <Pastilles items={Object.entries(PLAQUES).map(([k, p]) => [k, p.nom] as [string, string])} valeur={value.plaque} onChange={(k) => set("plaque", k)} />
                   : estCle
                   ? <Pastilles items={Object.entries(FORMES).map(([k, f]) => [k, f.nom] as [string, string])} valeur={value.forme} onChange={(k) => set("forme", k)} />
                   : <Pastilles items={Object.entries(FORMATS).map(([k, f]) => [k, f.nom] as [string, string])} valeur={value.format} onChange={(k) => set("format", k)} />}</div>
-              </div>
+              </div>}
 
-              {!options.surfaceImposee && (
+              {!options.surfaceImposee && !champs && (
                 <div className="space-y-2"><Label>Surface</Label>
                   <div><Pastilles valeur={value.surface} onChange={(k) => set("surface", k)}
                     items={(Object.keys(SURFACES) as (keyof typeof SURFACES)[]).filter((k) => k !== "carbone" || value.objet === "carte")
@@ -466,7 +467,7 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
                 </div>
               )}
 
-              {options.led && !value.sansNfc && !value.biTag && (
+              {options.led && !champs && !value.sansNfc && !value.biTag && (
                 <div className="space-y-2"><Label>Puce lumineuse <span className="font-normal text-muted-foreground">+{formatCents(SUPPLEMENT_LED)}</span></Label>
                   <div><Pastilles valeur={value.lumiere} onChange={(k) => onChange({ ...value, lumiere: k, ...(k === "fine" ? { fond: "blanc" } : {}) })}
                     items={[["aucune", "Sans"], ["fine", "Lueur à travers la carte"], ["ajouree", "Ondes ajourées"]]} /></div>
@@ -482,7 +483,7 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
                 </label>
               )}
 
-              {options.braille && value.objet !== "support" && !estPres && (
+              {options.braille && !champs && value.objet !== "support" && !estPres && (
                 <div className="space-y-2">
                   <label className="flex items-center gap-2 text-sm font-medium">
                     <input type="checkbox" checked={value.braille} onChange={(e) => set("braille", e.target.checked)} />
@@ -544,12 +545,14 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
                   </div>
                 </div>
               )}
-              <Pastilles valeur={value.contact.mode} onChange={(m) => onChange({ ...value, contact: { ...value.contact, mode: m } })}
-                items={[["carte", "Ma carte de contact"], ["lien", "Un lien"]]} />
+              {!champs && <Pastilles valeur={value.contact.mode} onChange={(m) => onChange({ ...value, contact: { ...value.contact, mode: m } })}
+                items={[["carte", "Ma carte de contact"], ["lien", "Un lien"]]} />}
               {value.contact.mode === "lien" ? (
                 <div className="space-y-1.5"><Label>Lien ouvert au scan</Label>
                   <Input type="url" value={value.lien} maxLength={300} placeholder="https://votre-site.fr" onChange={(e) => set("lien", e.target.value)} />
-                  <p className="text-xs text-muted-foreground">{estPres
+                  <p className="text-xs text-muted-foreground">{champs
+                    ? "Musique, playlist, vidéo, album photo ou message : collez le lien de partage. À l'approche du téléphone, une notification s'affiche, on la touche et le souvenir s'ouvre. Le contenu dépend du service choisi : s'il y est supprimé, il ne s'ouvrira plus. Le lien se change ensuite depuis votre espace client."
+                    : estPres
                     ? "Votre page d'avis Google (Google Business Profile > « Demander des avis »), votre Instagram ou votre prise de rendez-vous."
                     : "Site, page d'avis Google, Instagram…"}</p></div>
               ) : (

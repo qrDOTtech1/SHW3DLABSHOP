@@ -84,7 +84,10 @@ def main() -> None:
                 par_objet[objet]["nom_exemple"] = (m.get("exemple_presentoir") or {}).get("nom") or m["exemple"]["nom"]
         modeles[k] = {"nom": m["nom"], "idee": m["idee"], "couleurs": m["couleurs"],
                       "exemple": {x: m["exemple"][x] for x in ("nom", "ligne2", "ligne3")}, **par_objet}
-    cat = {"polices": polices, "pictos": pictos, "modeles": modeles,
+    souvenirs = {k: {"nom": m["nom"], "idee": m["idee"], "couleurs": m["couleurs"], "exemple": m["exemple"], "champs": list(m["champs"]),
+                     "police": m["police"], "police2": m["police2"], "largeur": m["dims"][0], "hauteur": m["dims"][1], "largeur_texte": m["largeur_texte"]}
+                 for k, m in cn.SOUV.MODELES.items()}       # carte souvenir : prete, pas encore en vente
+    cat = {"polices": polices, "pictos": pictos, "modeles": modeles, "souvenirs": souvenirs,
            "formats": {k: {"nom": v[0], "largeur": v[1], "hauteur": v[2], "coins": v[3]} for k, v in cn.FORMATS.items() if v[1]},
            "formes": {k: {"nom": v[0], "largeur": v[1], "hauteur": v[2], "anneau": v[3], "anneau_type": v[4]} for k, v in cn.FORMES.items()
                       if k != "contour_logo"},
