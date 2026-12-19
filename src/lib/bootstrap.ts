@@ -6,7 +6,7 @@ const JOUR = 1440;
 /** Catalogue de base = la gamme SHW3D (code stable -> produit). Un produit manquant est créé ; un produit existant
  *  n'est JAMAIS modifié (prix, textes et activation se règlent ensuite dans le back-office). Prix en centimes. */
 type Article = {
-  code: string; name: string; category: "nfc" | "keychain" | "card_holder" | "presentoir" | "pack"; withNfc: boolean; priceCents: number;
+  code: string; name: string; category: "nfc" | "keychain" | "card_holder" | "presentoir" | "souvenir" | "pack"; withNfc: boolean; priceCents: number;
   compareAtCents?: number; description: string; priceTiers?: { min: number; unitCents: number; lot?: boolean }[];
   couleursMax?: number; surfaceImposee?: string; logoClient?: boolean; nomsMultiples?: boolean; sansAbonnement?: boolean;
   contactMoisInclus?: number; contactAbonnementCents?: number; biTag?: boolean; inactif?: boolean; outil?: string;
@@ -56,6 +56,11 @@ const CATALOGUE: Article[] = [
   { code: "presentoir-avis", name: "Présentoir avis Google NFC", category: "presentoir", withNfc: true, priceCents: PRIX_PRESENTOIR_PROPOSE,
     sansAbonnement: true, logoClient: true,
     description: "Une plaque debout pour votre comptoir : vos clients approchent leur téléphone, touchent la notification (ou scannent le QR) et arrivent sur votre page d'avis Google. Nom de votre établissement, étoiles en relief, votre logo ; aussi en version Instagram, prise de rendez-vous ou Wi-Fi. Fabriqué en France, sans abonnement." },
+  // carte souvenir (particuliers) : 19 €, prix de Steven du 19/12/2026. Créée inactive, activée après contrôle complet.
+  // contactMoisInclus 1200 : le lien ouvert au scan reste modifiable dans l'espace client, sans abonnement.
+  { code: "carte-souvenir", name: "Carte souvenir", category: "souvenir", withNfc: true, priceCents: 1900, sansAbonnement: true,
+    contactMoisInclus: 1200, inactif: true,
+    description: "Un cadeau à garder : on approche son téléphone, on touche la notification et votre souvenir s'ouvre. Une chanson, une vidéo, un album photo ou un message, avec le lien de votre choix. Quatre modèles : notre chanson, mariage, naissance, voyage. QR code au dos." },
   { code: "support-cartes-nfc", contactMoisInclus: 3, contactAbonnementCents: 290, name: "Support de cartes NFC", category: "card_holder", withNfc: true, priceCents: 2900,
     description: "Pour le bureau ou le comptoir : vos cartes de visite à portée de main, et une tablette NFC où le client pose son téléphone pour ouvrir votre lien." },
   { code: "pack-lancement", contactMoisInclus: 3, contactAbonnementCents: 290, name: "Pack Lancement", category: "pack", withNfc: true, priceCents: 3900, compareAtCents: 7400, logoClient: true,

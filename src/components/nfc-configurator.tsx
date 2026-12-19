@@ -4,7 +4,7 @@ import { Input, Label, Textarea } from "@/components/ui";
 import { track } from "@/lib/track";
 import {
   FORMATS, FORMES, METHODES_LOGO, MODELES, PASTILLES, PICTOS, POLICES, SUPPLEMENT_CARBONE, SURFACES, VUES, VUE_LABEL, applyModele, couleurs, legibilite,
-  LIEN_MANQUANT, PLAQUES, SOUVENIRS, cleSouvenir, modelesDe, VARIANTES, applyVariante, libraryPhotos, lignesImprimees, vignetteConfig, profilEffectif, vignetteModele, type NfcConfig, type Vue, SUPPLEMENT_GRATTOIR, SUPPLEMENT_LED } from "@/lib/nfc-catalog";
+  LIEN_MANQUANT, LIEN_SOUVENIR, PLAQUES, SOUVENIRS, cleSouvenir, modelesDe, VARIANTES, applyVariante, libraryPhotos, lignesImprimees, vignetteConfig, profilEffectif, vignetteModele, type NfcConfig, type Vue, SUPPLEMENT_GRATTOIR, SUPPLEMENT_LED } from "@/lib/nfc-catalog";
 import { COULEURS, FINITIONS, pastilleCss, type Finition } from "@/lib/nfc-couleurs";
 import { formatCents } from "@/lib/utils";
 import { CarteContact } from "@/components/carte-contact";
@@ -350,7 +350,7 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
       <div className={`${onglet === "scan" ? "hidden lg:block" : "sticky top-0 z-10"} -mx-4 bg-background px-4 pb-2 lg:sticky lg:top-2 lg:mx-0 lg:self-start lg:px-0`}>
         {/* le lien manquant (présentoir) n'empêche pas la photo : un lien d'exemple dessine le QR en attendant */}
         <Photos cfg={value.lien ? value : { ...value, lien: "https://shw3d.pro/r/exemple" }}
-          valide={problemes.filter((p) => p !== LIEN_MANQUANT).length === 0} />
+          valide={problemes.filter((p) => p !== LIEN_MANQUANT && p !== LIEN_SOUVENIR).length === 0} />
       </div>
 
       <div className="min-w-0">

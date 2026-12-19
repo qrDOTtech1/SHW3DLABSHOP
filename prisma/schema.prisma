@@ -28,6 +28,7 @@ enum ServiceCategory {
   custom
   card_holder
   presentoir
+  souvenir
   pack
 }
 

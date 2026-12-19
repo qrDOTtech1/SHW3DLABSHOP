@@ -102,7 +102,7 @@ export async function createPublicOrder(slug: string, input: unknown) {
     // lien court shw3d.pro/r/… : c'est lui qui est imprimé (QR) et écrit dans la puce ; la destination se change à vie
     // la carte de contact numérique (ou le lien choisi) s'ouvre au scan ; modifiable N mois selon le produit
     {
-      const carte = d.config.contact.mode === "carte";
+      const carte = d.config.contact.mode === "carte" && expectedObjet !== "souvenir";   // souvenir : toujours le lien choisi
       if (!carte && !/^https?:\/\/\S+$/.test(d.config.lien)) return { error: "Indiquez le lien à ouvrir (https://…), ou choisissez la carte de contact." };
       const mois = service.contactMoisInclus;
       try {

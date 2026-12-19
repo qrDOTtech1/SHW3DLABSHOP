@@ -24,13 +24,14 @@ export type Product = {
 };
 
 const FAMILLES = [["tout", "Tout"], ["cartes", "Cartes"], ["bitag", "Bi Tag"], ["porte_cle", "Porte-clés"], ["outils", "Cartes-outils"],
-  ["presentoirs", "Présentoirs"], ["packs", "Packs"]] as const;
+  ["presentoirs", "Présentoirs"], ["souvenirs", "Pour offrir"], ["packs", "Packs"]] as const;
 type Famille = (typeof FAMILLES)[number][0];
 function familleDe(p: Product): Famille {
   if (p.bi_tag) return "bitag";
   if (p.outil) return "outils";
   if (p.category === "pack") return "packs";
   if (p.category === "keychain") return "porte_cle";
+  if (p.category === "souvenir") return "souvenirs";
   if (p.category === "card_holder" || p.category === "presentoir") return "presentoirs";
   return "cartes";
 }
@@ -181,8 +182,8 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
                     <span className="text-lg font-bold">{formatCents(p.price_cents)}</span>
                     {remise > 0 && <span className="text-sm text-muted-foreground line-through">{formatCents(p.compare_at_cents!)}</span>}
                   </p>
-                  {p.sans_abonnement && <p className="mt-1 text-xs font-medium text-emerald-600">Sans abonnement : fonctionne à vie</p>}
-                  {p.contact_mois ? (
+                  {p.sans_abonnement && <p className="mt-1 text-xs font-medium text-emerald-600">{p.category === "souvenir" ? "Lien modifiable, sans abonnement" : "Sans abonnement : fonctionne à vie"}</p>}
+                  {p.contact_mois && p.category !== "souvenir" ? (
                     <p className="mt-1 text-xs text-muted-foreground">
                       {p.contact_mois >= 600 ? "Carte de contact modifiable, offerte à vie"
                         : <>Carte de contact modifiable : {p.contact_mois} mois offerts{p.contact_abonnement ? `, puis ${formatEuros(p.contact_abonnement)}/mois sans engagement` : ""}</>}

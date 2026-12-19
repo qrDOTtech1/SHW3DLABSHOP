@@ -33,8 +33,8 @@ const M = MOTEUR as unknown as {
     police: string; police2: string; largeur: number; hauteur: number; largeur_texte: number }>;
 };
 
-/** Carte souvenir (particuliers) : PRÊTE, PAS EN VENTE (choix des modèles et prix attendus). Ses modèles sont rangés
- *  avec les autres sous « souvenir_<clé> », mais non énumérables : aucune liste publique de modèles ne les montre. */
+/** Carte souvenir (particuliers). Ses modèles sont rangés avec les autres sous « souvenir_<clé> », mais non énumérables :
+ *  les listes de modèles métier (cartes, porte-clés...) ne les montrent pas ; voir modelesDe(). */
 export const SOUVENIRS = M.souvenirs;
 for (const [k, s] of Object.entries(SOUVENIRS)) {
   Object.defineProperty(M.modeles, `souvenir_${k}`, { enumerable: false, value: { nom: s.nom, idee: s.idee, couleurs: s.couleurs, exemple: s.exemple,
@@ -239,19 +239,21 @@ export function layoutFor(cfg: NfcConfig) {
 export function legibilite(cfg: NfcConfig): string[] {
   if (!modeleCompatible(cfg.objet, cfg.modele)) return ["Ce modèle n'existe pas pour cet objet."];
   const L = layoutFor(cfg), n = lignesImprimees(cfg), out: string[] = [];
-  if (!L.nom.ok) out.push(`Le nom est trop long pour rester net : raccourcissez-le ou choisissez une police plus étroite.`);
+  const champs = cfg.objet === "souvenir" ? SOUVENIRS[cleSouvenir(cfg.modele)].champs : null;
+  if (!L.nom.ok) out.push(champs ? `${champs[0]} : texte trop long pour rester net, raccourcissez-le.`
+    : `Le nom est trop long pour rester net : raccourcissez-le ou choisissez une police plus étroite.`);
   const tropLong = cfg.noms.filter((x) => !layoutFor({ ...cfg, nom: x }).nom.ok);
   if (tropLong.length) out.push(`Nom trop long pour rester net : ${tropLong.slice(0, 3).join(", ")}.`);
-  if (n >= 2 && cfg.ligne2 && !L.l2.ok) out.push("La ligne 2 est trop longue.");
-  if (n >= 3 && cfg.ligne3 && !L.l3.ok) out.push("La ligne 3 est trop longue.");
+  if (n >= 2 && cfg.ligne2 && !L.l2.ok) out.push(champs ? `${champs[1]} : texte trop long pour rester net, raccourcissez-le.` : "La ligne 2 est trop longue.");
+  if (n >= 3 && cfg.ligne3 && !L.l3.ok) out.push(champs ? `${champs[2]} : texte trop long pour rester net, raccourcissez-le.` : "La ligne 3 est trop longue.");
   const p = PASTILLES[cfg.pastille], { w, h } = dims(cfg);
   if (!cfg.sansNfc && p.taille + 6 > Math.min(w, h)) out.push("Puce trop grande pour cette forme : choisissez-en une plus petite.");
   if (cfg.lumiere === "fine") {          // la lueur traverse 0,4 mm de filament : il faut un fond clair
     const h = couleurs(cfg).fond.hex.replace("#", ""), [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
     if (0.299 * r + 0.587 * g + 0.114 * b < 170) out.push("La lueur traverse le filament : choisissez un fond blanc ou clair, ou les ondes ajourées.");
   }
-  if ((cfg.objet === "presentoir" || cfg.objet === "souvenir") && cfg.contact.mode === "lien" && !/^https?:\/\/\S{3,}$/.test(cfg.lien))
-    out.push(LIEN_MANQUANT);
+  if ((cfg.objet === "souvenir" || (cfg.objet === "presentoir" && cfg.contact.mode === "lien")) && !/^https?:\/\/\S{3,}$/.test(cfg.lien))
+    out.push(cfg.objet === "souvenir" ? LIEN_SOUVENIR : LIEN_MANQUANT);
   if (!qrPossible(cfg)) out.push(QR_TROP_PETIT);
   if ((cfg.qr || cfg.sansNfc || cfg.objet === "presentoir" || cfg.objet === "souvenir") && !cfg.unicolore) {   // QR : contraste suffisant pour se lire
     const { fond, accent } = couleurs(cfg);
@@ -288,6 +290,7 @@ export const ATELIER_AMS = "hugo";
 /** Le QR tient-il sur cet objet ? (calculé par le moteur, réglages par défaut : catalogue « qr_tient ».) Porte-clés et
  *  supports : souvent trop petits ; avec la puce NFC, le QR n'est alors pas demandé (la puce suffit). */
 export const LIEN_MANQUANT = "Indiquez le lien qui s'ouvre au scan (votre page d'avis Google, votre Instagram, votre prise de rendez-vous…).";
+export const LIEN_SOUVENIR = "Indiquez le lien qui s'ouvre au scan (une chanson, une vidéo, un album photo, un message…).";
 export const QR_TROP_PETIT = "Trop petit pour un QR lisible : la puce NFC suffit. Choisissez la version NFC, ou une carte pour le QR.";
 export function qrPossible(cfg: NfcConfig): boolean {
   if (cfg.objet !== "porte_cle" && cfg.objet !== "support") return true;
@@ -298,6 +301,7 @@ export function qrPossible(cfg: NfcConfig): boolean {
 /* ───────────── prix, résumé, export moteur ───────────── */
 
 export function supplement(cfg: NfcConfig): number {
+  if (cfg.objet === "souvenir") return supplementCouleurs(cfg.fond, cfg.accent);       // ni surface, ni option : jamais facturées
   return supplementCouleurs(cfg.fond, cfg.unicolore ? cfg.fond : cfg.accent) + (cfg.surface === "carbone" ? SUPPLEMENT_CARBONE : 0)
     + (cfg.lumiere !== "aucune" && !cfg.sansNfc ? SUPPLEMENT_LED : 0)
     + (cfg.grattoir && cfg.objet === "carte" ? SUPPLEMENT_GRATTOIR : 0);
@@ -380,7 +384,6 @@ export const VUE_LABEL: Record<Vue, string> = {
 /** Photo de la bibliothèque si la configuration a le design du modèle (textes, police, forme… et couleurs du modèle,
  *  normales ou inversées), sinon null (il faut le rendu exact). */
 export function libraryPhotos(cfg: NfcConfig): Partial<Record<Vue, string>> | null {
-  if (cfg.objet === "souvenir") return null;        // pas de photos de bibliothèque avant la mise en vente
   const d = defaultConfig(cfg.objet, cfg.modele, cfg.sansNfc);
   const memeDesign = d.nom === cfg.nom && d.ligne2 === cfg.ligne2 && d.ligne3 === cfg.ligne3 && d.picto === cfg.picto
     && d.police === cfg.police && (cfg.objet !== "porte_cle" || d.forme === cfg.forme) && cfg.format === "eu"
@@ -394,7 +397,7 @@ export function libraryPhotos(cfg: NfcConfig): Partial<Record<Vue, string>> | nu
     return { trois_quarts: `${b}-trois_quarts.jpg`, face: `${b}-face.jpg` };
   }
   if (!memeDesign) return null;
-  const base = `/nfc-photos/${cfg.objet}-${cfg.modele}`;
+  const base = `/nfc-photos/${cfg.objet}-${cleSouvenir(cfg.modele)}`;
   if (cfg.fond === d.fond && cfg.accent === d.accent) return Object.fromEntries(VUES.filter((v) => v !== "dos").map((v) => [v, `${base}-${v}.jpg`]));
   if (cfg.fond === d.accent && cfg.accent === d.fond) return { trois_quarts: `${base}-inv-trois_quarts.jpg`, face: `${base}-inv-face.jpg` };
   return null;
@@ -420,7 +423,7 @@ export function modelesDe(objet: NfcObjet): [string, Modele][] {
 
 /** Photo du modèle pour une vignette (choix du modèle), quelle que soit la configuration. */
 export function vignetteModele(objet: NfcObjet, modele: string): string {
-  return `/nfc-photos/${objet}-${modele}-trois_quarts.jpg`;
+  return `/nfc-photos/${objet}-${cleSouvenir(modele)}-${objet === "souvenir" ? "dessus" : "trois_quarts"}.jpg`;   // souvenir : le dessin se lit de face
 }
 
 /** Image d'un produit : celle de l'atelier, sinon la photo moteur des produits configurables. */
@@ -428,7 +431,7 @@ export function vignetteModele(objet: NfcObjet, modele: string): string {
 const PHOTO_PRODUIT: Record<string, string> = {
   "carte-nfc-pro": "carte-avocat-trois_quarts", "carte-nfc-essentiel": "carte-tech-trois_quarts",
   "carte-qr": "carte-commerce-dessus", "porte-cle-nfc": "porte_cle-coiffure-trois_quarts",
-  "presentoir-avis": "presentoir-restaurant-trois_quarts", "support-cartes-nfc": "support-restaurant-trois_quarts", "pack-lancement": "carte-mecanique-situation",
+  "presentoir-avis": "presentoir-restaurant-trois_quarts", "carte-souvenir": "souvenir-chanson-situation", "support-cartes-nfc": "support-restaurant-trois_quarts", "pack-lancement": "carte-mecanique-situation",
   "pack-artisan": "carte-btp-situation", "carte-bi-tag": "bitag-carte-verso", "porte-cle-bi-tag": "bitag-porte-cle-verso",
   "carte-aimantee": "carte-outil_aimant-trois_quarts", "carte-regle": "carte-outil_regle-trois_quarts",
   "carte-peigne": "carte-outil_peigne-trois_quarts", "carte-jauge": "carte-outil_jauge-trois_quarts",
@@ -440,7 +443,7 @@ export function productImage(category: string, imageUrl: string | null, code?: s
   if (code && PHOTO_PRODUIT[code]) return `/nfc-photos/${PHOTO_PRODUIT[code]}.jpg`;
   if (category === "pack") return "/nfc-photos/carte-mecanique-situation.jpg";
   const o = objetOf(category);
-  return o ? vignetteModele(o, o === "support" ? "tech" : o === "porte_cle" ? "mecanique" : o === "presentoir" ? "restaurant" : "avocat") : null;
+  return o ? vignetteModele(o, o === "support" ? "tech" : o === "porte_cle" ? "mecanique" : o === "presentoir" ? "restaurant" : o === "souvenir" ? "souvenir_chanson" : "avocat") : null;
 }
 
 /** Carte de contact effective : les champs vides reprennent les textes, la couleur et le logo de l'objet. */

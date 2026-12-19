@@ -20,7 +20,7 @@ import traceback
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
-OBJETS = ("carte", "porte_cle", "support", "presentoir")
+OBJETS = ("carte", "porte_cle", "support", "presentoir", "souvenir")
 VUES = ("trois_quarts", "face", "dessus", "detail", "situation", "dos")   # rendus a la demande
 VUES_BIB = ("trois_quarts", "face", "dessus", "detail", "situation")       # bibliotheque (photos du modele)
 VUES_INV = ("trois_quarts", "face")                  # couleurs inversees : les 2 vues principales suffisent
@@ -50,6 +50,17 @@ def bibliotheque(args) -> None:
     noms_cles = json.loads((ICI.parent / "src" / "lib" / "nfc-noms-cles.json").read_text(encoding="utf-8"))
     n = 0
     for objet in ((args.objet,) if args.objet else OBJETS):
+        if objet == "souvenir":                            # carte souvenir : ses propres modeles
+            for cle, m in cn.SOUV.MODELES.items():
+                cols = [c[1] for c in m["couleurs"]]
+                for prefixe, c, vues in (("", cols, VUES_BIB), ("inv-", cols[::-1], VUES_INV)):
+                    if not args.force and all((out / f"souvenir-{cle}-{prefixe}{v}.jpg").exists() for v in vues):
+                        continue
+                    q = {"objet": "souvenir", "souvenir": cle, "lien": "https://shw3d.pro/r/ab12cde", "qr_clair": B.qr_clair_de(*c)}
+                    for v, data in photos(cn, RB, B, q, c, vues).items():
+                        (out / f"souvenir-{cle}-{prefixe}{v}.jpg").write_bytes(data); n += 1
+                print(f"[biblio] souvenir/{cle} ok", flush=True)
+            continue
         for cle, m in mo.MODELES.items():
             cible = [out / f"{objet}-{cle}-{v}.jpg" for v in VUES_BIB] + [out / f"{objet}-{cle}-inv-{v}.jpg" for v in VUES_INV]
             if not args.force and all(f.exists() for f in cible):

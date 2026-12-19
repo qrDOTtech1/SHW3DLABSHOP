@@ -37,6 +37,7 @@ export function ServiceForm({ service, onDone }: { service?: Service; onDone?: (
             <option value="keychain">Porte-clés</option>
             <option value="card_holder">Supports de cartes</option>
             <option value="presentoir">Présentoirs avis</option>
+            <option value="souvenir">Cartes souvenir</option>
             <option value="bookmark">Marque-pages</option>
             <option value="token_clip">Clips jetons</option>
             <option value="custom">Pièce sur mesure</option>
