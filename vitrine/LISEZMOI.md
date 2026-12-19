@@ -11,3 +11,5 @@ Construire : `npm ci` dans ce dossier, puis `npm run site`. Vérifier : `npx vit
 Un prix ne s'écrit jamais en chiffres dans une page : `{{p:code-produit}}`. Un produit ajouté dans l'admin apparaît tout seul dans la boutique.
 
 Fiches produit : textes, prix et données Google viennent de `src/lib/fiche.ts` (commun à l'ancienne page). Photos, légendes, couleurs et modèle ouvert à la commande : `GALERIE` dans `sources/produits.mjs` ; un produit absent de cette liste garde sa photo habituelle. Photos refaites en grand avec `photos_transparentes.py`, `photos_souvenir.py` et `packs.py`. Captures des dix sites : `sources/ecrans/`.
+
+Guides et outil gratuit : textes dans `src/lib/guides.ts`, page écrite par `src/lib/vitrine/texte.ts` dans l'habillage `sources/texte.html`. L'outil « lien et QR code d'avis Google » est dans `sources/outil-avis.html` et `outil-avis.js` ; la lecture du lien est dans `lien-avis.mjs` (`tests/guides.test.ts`). Ces pages ne passent pas par Admin > Vitrine. Sous Windows, les sources doivent être en fins de ligne LF avant de construire, sinon « non remplacé {{bouton… ».
