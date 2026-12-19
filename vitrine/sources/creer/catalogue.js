@@ -14,13 +14,14 @@ export { track } from "@/lib/track";
 /** Ce que montrent les photos des fiches (photos_transparentes.py, photos_souvenir.py, packs.py) : [modèle, fond, relief], par vue de GALERIE (produits.mjs ; clé = son « v= » ou « m= »).
  *  La première est celle affichée à l'arrivée sur la fiche. « Personnaliser » ouvre l'objet avec ces réglages. */
 export const FICHES = {
-  "presentoir-avis": { avis: ["restaurant", "creme", "bordeaux"], instagram: ["fleuriste", "blanc", "vert-sauge"], rdv: ["coiffure", "noir", "or-soie"], wifi: ["commerce", "blanc", "corail"] },
-  "carte-nfc-pro": { mecanique: ["mecanique", "orange", "gris-anthracite"], coiffure: ["coiffure", "noir", "or-soie"], restaurant: ["restaurant", "creme", "bordeaux"], btp: ["btp", "noir", "jaune-chantier"], fleuriste: ["fleuriste", "blanc", "vert-sauge"], photo: ["photo", "noir", "blanc"] },
-  "carte-bi-tag": { coiffure: ["coiffure", "vert-sapin", "or-soie"] }, "pack-artisan": { btp: ["btp", "jaune-chantier", "noir"] }, "offre-lancement-artisan": { btp: ["btp", "jaune-chantier", "noir"] }, "pack-lancement": { mecanique: ["mecanique", "orange", "gris-anthracite"] },
+  // jamais un départ plus cher que le prix affiché sur la fiche : l'or soie (+3 €) des photos devient sable mat, et reste proposé aux couleurs
+  "presentoir-avis": { avis: ["restaurant", "creme", "bordeaux"], instagram: ["fleuriste", "blanc", "vert-sauge"], rdv: ["coiffure", "noir", "sable-mat"], wifi: ["commerce", "blanc", "corail"] },
+  "carte-nfc-pro": { mecanique: ["mecanique", "orange", "gris-anthracite"], coiffure: ["coiffure", "noir", "sable-mat"], restaurant: ["restaurant", "creme", "bordeaux"], btp: ["btp", "noir", "jaune-chantier"], fleuriste: ["fleuriste", "blanc", "vert-sauge"], photo: ["photo", "noir", "blanc"] },
+  "carte-bi-tag": { coiffure: ["coiffure", "vert-sapin", "sable-mat"] }, "pack-artisan": { btp: ["btp", "jaune-chantier", "noir"] }, "offre-lancement-artisan": { btp: ["btp", "jaune-chantier", "noir"] }, "pack-lancement": { mecanique: ["mecanique", "orange", "gris-anthracite"] },
   "carte-nfc-essentiel": { tech: ["tech", "bleu", "bleu"] }, "carte-qr": { commerce: ["commerce", "corail", "blanc"] }, "porte-cle-bi-tag": { commerce: ["commerce", "turquoise", "blanc"] },
   "porte-cle-nfc": { coiffure: ["coiffure", "terracotta-mat", "creme"], btp: ["btp", "jaune-chantier", "noir"], sante: ["sante", "vert-eau", "blanc"], mecanique: ["mecanique", "orange", "gris-anthracite"] },
   "support-cartes-nfc": { restaurant: ["restaurant", "creme", "bordeaux"], btp: ["btp", "jaune-chantier", "noir"] },
-  "carte-aimantee": { aimant: ["outil_aimant", "blanc", "bleu"] }, "carte-peigne": { peigne: ["outil_peigne", "bleu-nuit", "or-soie"] }, "carte-regle": { regle: ["outil_regle", "jaune-chantier", "noir"] },
+  "carte-aimantee": { aimant: ["outil_aimant", "blanc", "bleu"] }, "carte-peigne": { peigne: ["outil_peigne", "bleu-nuit", "sable-mat"] }, "carte-regle": { regle: ["outil_regle", "jaune-chantier", "noir"] },
   "carte-jauge": { jauge: ["outil_jauge", "gris", "noir"] }, "carte-pied": { pied: ["outil_pied", "orange", "noir"] }, "carte-denudeur": { denudeur: ["outil_denudeur", "blanc", "bleu"] },
   "carte-souvenir": { souvenir_chanson: ["souvenir_chanson", "noir", "rouge"], souvenir_mariage: ["souvenir_mariage", "vert-sapin", "creme"], souvenir_naissance: ["souvenir_naissance", "bleu", "blanc"], souvenir_voyage: ["souvenir_voyage", "bleu-nuit", "blanc"] },
 };

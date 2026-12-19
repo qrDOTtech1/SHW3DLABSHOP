@@ -1,3 +1,4 @@
+import { supplementCouleurs } from "@/lib/nfc-couleurs";
 import { existsSync, readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
@@ -175,5 +176,10 @@ describe("données écrites dans la page", () => {
       if (s.code === "carte-nfc-pro") { const av = ecrire("configurateur", G); for (const r of [/<title>[^<]*<\/title>/, /<meta name="description"[^>]*>/, /<link rel="canonical"[^>]*>/]) expect(r.exec(h)![0]).toBe(r.exec(av)![0]); expect(/<h1[^>]*>([^<]*)/.exec(h)![1]).toBe(/<h1[^>]*>([^<]*)/.exec(av)![1]); expect(h).toContain(META.configurateur.titre.replace(/&/g, "&amp;")); expect(h).not.toContain("noindex"); }
       else expect(h).toContain(`<link rel="canonical" href="https://shw3d.pro/produits/${s.code}">`);
     }
+  });
+  it("« Personnaliser » ouvre toujours au prix affiché sur la fiche", () => {
+    const src = readFileSync("vitrine/sources/creer/catalogue.js", "utf8"), bloc = src.slice(src.indexOf('"presentoir-avis": { avis'));
+    const trios = [...bloc.matchAll(/\[\s*"[a-z_]+",\s*"([a-z-]+)",\s*"([a-z-]+)"\s*\]/g)]; expect(trios.length).toBeGreaterThan(20);
+    for (const [tout, f, a] of trios) expect(supplementCouleurs(f, a), tout).toBe(0);
   });
 });
