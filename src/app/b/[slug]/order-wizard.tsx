@@ -56,7 +56,7 @@ function configPour(p: Product, avant: NfcConfig | null, modeleDefaut = "mecaniq
   if (p.outil && o === "carte") modeleDefaut = `outil_${p.outil}`;                 // carte-outil : son modèle
   else if (avant && avant.modele.startsWith("outil_")) avant = null;
   const base = avant && avant.objet === o && avant.modele === (p.outil ? `outil_${p.outil}` : avant.modele) ? { ...avant, qr: !p.with_nfc ? true : avant.qr }
-    : { ...defaultConfig(o, avant?.modele ?? modeleDefaut, !p.with_nfc), qr: o === "carte" };   // cartes NFC : QR de secours au dos
+    : { ...defaultConfig(o, avant?.modele ?? modeleDefaut, !p.with_nfc), qr: !p.with_nfc || (o === "carte" && !["jauge", "pied"].includes(p.outil ?? "")) || o === "presentoir" || o === "souvenir" };   // QR de secours (promis sur la fiche) ; jauge et pied à coulisse : pas la place au dos, la puce suffit
   return {
     ...base, sansNfc: !p.with_nfc, unicolore: p.couleurs_max <= 1, biTag: Boolean(p.bi_tag) && p.with_nfc,
     outil: (p.outil && o === "carte" ? p.outil : "aucun") as NfcConfig["outil"],
