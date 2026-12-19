@@ -50,7 +50,7 @@ export function pointsFiche(p: Fiche, avecPrix = true): string[] {
 /** Titre pour Google : les mots que les gens tapent. Le nom du produit, lui, reste celui de la base. */
 const TITRES: Record<string, string> = {
   "carte-nfc-essentiel": "Carte de visite NFC simple", "carte-qr": "Carte de visite QR code en relief", "carte-aimantee": "Carte de visite aimantée, NFC", "carte-denudeur": "Carte de visite électricien, dénudeur",
-  "carte-peigne": "Carte de visite barbier, peigne", "carte-jauge": "Carte de visite jauge de perçage", "carte-pied": "Carte de visite pied à coulisse", "carte-regle": "Carte de visite règle, NFC", "porte-cle-nfc": "Porte-clé NFC personnalisé",
+  "carte-peigne": "Carte de visite barbier, peigne", "carte-jauge": "Carte de visite jauge de perçage", "carte-pied": "Carte de visite pied à coulisse", "carte-regle": "Carte de visite règle, NFC", "porte-cle-nfc": "Porte-clé NFC personnalisé", "presentoir-avis": "Présentoir NFC, modèles au choix",
 };
 const couper = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, "").replace(/[\s,;:.]+$/, "")}…`);
 

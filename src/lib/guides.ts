@@ -16,7 +16,7 @@ const SIGNALER_AVIS: [string, string] = ["Aide Google : signaler un avis inappro
 export const GUIDES: Guide[] = [
   {
     slug: "demander-un-avis-google", titre: "Demander un avis Google : phrases prêtes à dire", publie: "2026-12-19", maj: "2026-12-19",
-    h1: "Comment demander un avis Google à un client, sans le gêner",
+    h1: "Demander un avis Google sans gêner",
     description: "Des phrases simples pour demander un avis Google à un client, de vive voix, par SMS ou par e-mail, et ce que Google autorise ou interdit.",
     intro: "Demandez juste après le service, en une phrase, avec un lien direct. Et demandez à tout le monde, sans rien offrir : c'est la règle de Google.",
     sections: [
@@ -62,7 +62,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: "repondre-avis-negatif", titre: "Répondre à un avis négatif : exemples à adapter", publie: "2026-12-19", maj: "2026-12-19",
-    h1: "Répondre à un avis négatif sur Google : méthode et exemples",
+    h1: "Répondre à un avis Google négatif",
     description: "Que répondre à un avis négatif sur Google ? Une méthode simple, des exemples pour restaurant, artisan et commerce, et quand demander un retrait.",
     intro: "Répondez calmement, en quelques lignes, sur les faits. Votre réponse s'adresse à la personne mécontente, mais surtout à toutes celles qui la liront ensuite.",
     sections: [
@@ -132,14 +132,14 @@ export const GUIDES: Guide[] = [
         "Faites le test : montrez la carte trois secondes. Si la personne ne sait pas dire ce que vous faites, il y a trop de choses dessus.",
       ] },
       { h: "Les mentions obligatoires", p: [
-        "Les deux pages officielles citées plus bas ne donnent pas de liste propre à la carte de visite. Elles en donnent une pour les documents publicitaires, et une carte distribuée pour trouver des clients peut s'en approcher.",
+        "Service Public ne donne pas de liste propre à la carte de visite. Il en donne une pour les documents publicitaires, et une carte distribuée pour trouver des clients peut s'en approcher.",
         "Pour un document publicitaire de micro-entreprise, Service Public demande notamment :",
         { puces: [
           "le numéro SIREN,",
           "la mention d'immatriculation : RCS et ville du greffe pour une activité commerciale, RNE pour une activité artisanale ou libérale,",
           "le lieu de domiciliation de l'entreprise.",
         ] },
-        "En entreprise individuelle, le nom s'accompagne de « Entrepreneur individuel » ou « EI » sur les documents commerciaux. Si vous affichez un prix à des particuliers, il doit être en euros et toutes taxes comprises.",
+        "En entreprise individuelle, le Code de commerce demande d'écrire « entrepreneur individuel » ou « EI » à côté de votre nom sur les documents et la correspondance professionnels. Si vous affichez un prix à des particuliers, il doit être en euros et toutes taxes comprises.",
         "Le plus prudent : une petite ligne au dos avec ces informations. Pour votre cas précis, demandez à votre chambre de métiers ou à votre comptable. Ce guide n'est pas un conseil juridique.",
       ] },
       { h: "Ce qu'on peut enlever", p: [
@@ -170,19 +170,19 @@ export const GUIDES: Guide[] = [
     ],
     faq: [
       ["Le SIREN est-il obligatoire sur une carte de visite ?", "Service Public le demande sur les documents publicitaires, sans citer la carte de visite. Le mettre au dos est la solution prudente."],
-      ["Faut-il écrire « EI » sur sa carte de visite ?", "En entreprise individuelle, la mention accompagne votre nom sur les documents commerciaux. Nous conseillons de l'ajouter aussi sur la carte."],
+      ["Faut-il écrire « EI » sur sa carte de visite ?", "En entreprise individuelle, l'article R526-27 du Code de commerce la demande à côté de votre nom sur les documents à usage professionnel. Nous conseillons donc de l'ajouter sur la carte."],
       ["Quelle taille pour une carte de visite ?", "Le format courant en Europe est 85 × 55 mm. C'est aussi notre format de départ."],
       ["Faut-il mettre sa photo ?", "Seulement si elle aide à vous reconnaître, par exemple dans l'immobilier. Pour un artisan, le métier et le téléphone passent avant."],
     ],
     cta: { titre: "Voir votre carte avant de la commander", texte: "Écrivez votre nom, choisissez votre métier et vos couleurs.", bouton: "Dessiner ma carte", href: "/configurateur" },
     sources: [
       ["Service Public Entreprendre : documents commerciaux d'une micro-entreprise", "https://entreprendre.service-public.gouv.fr/vosdroits/F36008"],
-      ["Bpifrance Création : mentions à porter sur les documents commerciaux", "https://bpifrance-creation.fr/encyclopedie/creer-developper-fideliser-sa-clientele/vendre/mentions-a-porter-documents-commerciaux"],
+      ["Légifrance : Code de commerce, dénomination de l'entrepreneur individuel (article R526-27)", "https://www.legifrance.gouv.fr/codes/id/LEGISCTA000045178050/2022-05-15"],
     ],
   },
   {
     slug: "obtenir-plus-avis-google", titre: "Comment avoir plus d'avis Google, dans les règles", publie: "2026-12-13", maj: "2026-12-19",
-    h1: "Comment avoir plus d'avis Google, gratuitement et dans les règles",
+    h1: "Comment avoir plus d'avis Google",
     description: "Comment avoir des avis Google gratuitement : le bon moment, un lien direct, un QR code ou un présentoir sur le comptoir, et les règles à respecter.",
     intro: "Laisser un avis demande de chercher votre fiche, puis le bon bouton : même un client content laisse tomber. Demandez à tout le monde, au bon moment, et raccourcissez le chemin.",
     sections: [
@@ -212,7 +212,7 @@ export const GUIDES: Guide[] = [
     sources: [LIEN_AVIS, REGLES_AVIS, AIDE_AVIS],
   },
   {
-    slug: "carte-nfc-ou-qr-code", titre: "Carte de visite NFC ou QR code : laquelle choisir ?", publie: "2026-12-13", maj: "2026-12-19",
+    slug: "carte-nfc-ou-qr-code", h1: "Carte NFC ou QR code : que choisir ?", titre: "Carte de visite NFC ou QR code : laquelle choisir ?", publie: "2026-12-13", maj: "2026-12-19",
     description: "NFC ou QR code pour votre carte de visite : différences, compatibilité des téléphones, prix et cas d'usage. Le bon choix selon votre métier.",
     intro: "Les deux font la même chose : ouvrir votre contact, votre site ou votre page d'avis sur le téléphone de votre client. La différence est dans le geste, et dans le prix.",
     sections: [
@@ -238,7 +238,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: "comment-fonctionne-une-carte-nfc", titre: "Carte de visite NFC : iPhone, Android, comment ça marche", publie: "2026-12-13", maj: "2026-12-19",
-    h1: "Carte de visite NFC : comment ça marche sur iPhone et Android ?",
+    h1: "Carte de visite NFC : comment ça marche ?",
     description: "Carte de visite NFC sur iPhone et Android : quels téléphones la lisent, ce qui s'affiche quand on l'approche, sécurité et durée de vie.",
     intro: "Une carte de visite NFC contient une petite puce, la même technologie que le paiement sans contact. Quand un téléphone s'approche, elle lui transmet un lien.",
     sections: [

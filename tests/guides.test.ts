@@ -19,8 +19,8 @@ describe("lien d'avis Google", () => {
   });
   it("retrouve le lieu dans une adresse Maps, même après un autre lieu", () => {
     const u = "https://www.google.com/maps/place/Tour+Eiffel/@48.85,2.29,17z/data=!4m6!3m5!1s0x47e66e2964e34e2d:0x8ddca9ee380ef7e0!8m2!3d48.85!4d2.29";
-    expect(lienAvis(u)).toEqual({ lien: ECRIRE + "ChIJLU7jZClu5kcR4PcOOO6p3I0" });
-    expect(lienAvis(u.replace("data=", "data=!4m5!3m4!1s0x1111111111111111:0x2222222222222222!8m2"))).toEqual({ lien: ECRIRE + "ChIJLU7jZClu5kcR4PcOOO6p3I0" });
+    expect(lienAvis(u)).toEqual({ lien: ECRIRE + "ChIJLU7jZClu5kcR4PcOOO6p3I0", aVerifier: true });          // reconstruit : à confirmer avant de télécharger
+    expect(lienAvis(u.replace("data=", "data=!4m5!3m4!1s0x1111111111111111:0x2222222222222222!8m2"))).toEqual({ lien: ECRIRE + "ChIJLU7jZClu5kcR4PcOOO6p3I0", aVerifier: true });
   });
   it("refuse le reste en disant pourquoi", () => {
     for (const [x, m] of [["", "vide"], ["https://maps.app.goo.gl/abc", "court"], ["https://share.google/abc", "court"], ["https://www.google.com/maps/@48,2,12z", "fiche"], ["https://www.google.com/search?q=boulangerie", "fiche"], ["bonjour", "inconnu"], ["https://exemple.fr", "inconnu"],

@@ -43,7 +43,7 @@ export default function ImpressionSurMesure() {
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(service)} />
       <SiteHeader />
       <section className="mx-auto w-full max-w-6xl px-4 py-10">
-        <h1 className="text-4xl font-black tracking-tight sm:text-5xl">Impression 3D sur mesure, à Vannes et en Val-de-Marne</h1>
+        <h1 className="text-4xl font-black tracking-tight sm:text-5xl">Impression 3D à Vannes et en Val-de-Marne</h1>
         <p className="mt-4 max-w-3xl text-lg text-muted-foreground">
           Vous avez une idée, un croquis ou un fichier 3D ? Nous l&apos;imprimons à l&apos;unité ou en petite série, pour les
           particuliers comme pour les professionnels, dans nos deux ateliers : à Vannes (56) et dans le Val-de-Marne (94).

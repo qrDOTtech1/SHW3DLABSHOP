@@ -3,7 +3,8 @@ const ECRIRE = "https://search.google.com/local/writereview?placeid=";
 const LIEU = /^[A-Za-z0-9_-]{20,255}$/;
 const refus = (motif) => ({ motif });
 
-/** Les adresses de Maps portent l'identité du lieu en « 0x…:0x… » ; l'identifiant ChIJ en est l'écriture en base 64. */
+/** Méthode non documentée par Google : le lien obtenu doit être confirmé par la personne avant tout téléchargement (aVerifier).
+ *  Les adresses de Maps portent l'identité du lieu en « 0x…:0x… » ; l'identifiant ChIJ en est l'écriture en base 64. */
 export function lieuDepuisMaps(a, b) {
   const o = [0x0a, 0x12, 0x09];
   for (const [i, x] of [a, b].entries()) { if (i) o.push(0x11); let n = BigInt(x); for (let k = 0; k < 8; k++) { o.push(Number(n & 255n)); n >>= 8n; } }
@@ -27,7 +28,7 @@ export function lienAvis(saisie) {
   if (lieu) return LIEU.test(lieu) ? { lien: ECRIRE + lieu } : refus("inconnu");
   // une adresse Maps peut citer plusieurs lieux (itinéraire, résultats voisins) : le lieu affiché est le dernier « !1s »
   const tous = [...(u.pathname + u.search).matchAll(/!1s(0x[0-9a-f]{1,16})(?::|%3A)(0x[0-9a-f]{1,16})/gi)];
-  if (/^\/maps\/place\//.test(u.pathname) && tous.length) { const m = tous[tous.length - 1]; return { lien: ECRIRE + lieuDepuisMaps(m[1], m[2]) }; }
+  if (/^\/maps\/place\//.test(u.pathname) && tous.length) { const m = tous[tous.length - 1]; return { lien: ECRIRE + lieuDepuisMaps(m[1], m[2]), aVerifier: true }; }
   return refus("fiche");
 }
 
