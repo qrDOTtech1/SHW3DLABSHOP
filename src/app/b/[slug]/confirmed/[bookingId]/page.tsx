@@ -100,7 +100,7 @@ export default async function ConfirmedPage({ params, searchParams }: {
   const suite: [string, string][] = [
     ["Votre commande est enregistrée", "Vous n'avez rien d'autre à faire."],
     ["Nous la fabriquons en France", faite ? "C'est fait." : `Elle devrait être prête vers le ${prete}.`],
-    envoi ? ["Nous vous l'envoyons", booking.trackingNumber ? `Numéro de suivi du colis : ${booking.trackingNumber}` : "Un email vous prévient quand elle part."] : ["Vous venez la chercher", "Un email vous prévient quand elle est prête."],
+    envoi ? ["Nous vous l'envoyons", booking.trackingNumber ? `Numéro de suivi du colis : ${booking.trackingNumber}` : "Un email vous prévient quand elle part."] : ["Vous venez la chercher", "Un email vous prévient quand elle est prête."],
   ];
 
   return (
@@ -115,7 +115,7 @@ export default async function ConfirmedPage({ params, searchParams }: {
       <main className={s.corps}>
         <section className={s.scene} aria-label="Votre objet">
           {cfg && hash ? <Photo hash={hash} nom={cfg.nom} pret={rendu?.status === "done"} rate={!rendu || (rendu.status === "failed" && rendu.attempts >= 3)} dos={dos > 0} />
-            : photo ? <div className={s.photo}><img src={photo} alt={booking.service.name} width={1200} height={900} /><p className={s.legende}>Photo du produit : votre texte n&apos;y figure pas.</p></div>
+            : photo ? <div className={s.photo}><img src={photo} alt={booking.service.name} width={1200} height={900} /><p className={s.legende}>Photo du produit : votre texte n&apos;y figure pas.</p></div>
             : <div className={s.attente}><b>{booking.service.name}</b><span>Votre demande est bien enregistrée.</span></div>}
           {/* eslint-enable @next/next/no-img-element */}
         </section>
@@ -128,20 +128,20 @@ export default async function ConfirmedPage({ params, searchParams }: {
               {paiementEnLigne(business) && booking.customer.email && <form action={reprendrePaiement.bind(null, slug, booking.id)}><Payer>Reprendre le paiement</Payer></form>}
               <a className={`${s.bt} ${s.vide}`} href={dessin}>{configurable ? "Revenir à mon dessin" : "Revenir au produit"}</a>
             </div>
-            <p className={s.note}>Vous avez changé d&apos;avis ? Ne faites rien : sans paiement, cette commande s&apos;annule toute seule.</p>
+            <p className={s.note}>Vous avez changé d&apos;avis ? Ne faites rien : sans paiement, cette commande s&apos;annule toute seule.</p>
           </> : vue === "annulee" ? <>
             <h1>Cette commande est annulée</h1>
-            <p className={s.chapo}>{booking.depositPaid ? "Vous l'aviez payée ? Écrivez-nous : nous nous occupons du remboursement." : "Elle n'a pas été payée. Rien n'a été débité et il n'y a rien à régler."}</p>
+            <p className={s.chapo}>{booking.depositPaid ? "Vous l'aviez payée ? Écrivez-nous : nous nous occupons du remboursement." : "Elle n'a pas été payée. Rien n'a été débité et il n'y a rien à régler."}</p>
             <div className={s.actions}><a className={s.bt} href={dessin}>{configurable ? "Revenir à mon dessin" : "Revenir au produit"}</a><a className={`${s.bt} ${s.vide}`} href="/services#contact-carte">Nous écrire</a></div>
           </> : vue === "verif" ? <>
             <h1>Nous vérifions votre paiement</h1>
-            <p className={s.chapo}>Cela prend un instant. Ne payez pas une deuxième fois : rechargez cette page dans une minute.</p>
+            <p className={s.chapo}>Cela prend un instant. Ne payez pas une deuxième fois : rechargez cette page dans une minute.</p>
             <div className={s.actions}><a className={s.bt} href={`${boutique}/confirmed/${booking.id}?paid=1`}>Recharger la page</a></div>
           </> : <>
             <h1>{faite ? "Votre commande est prête" : "Merci, votre commande est reçue"}</h1>
             <p className={s.chapo}>{vue === "payee" ? `Votre paiement de ${formatEuros(booking.depositAmountCents || booking.totalPriceCents)} est bien reçu.` : booking.totalPriceCents > 0 ? `Vous réglerez ${total} à la remise de votre commande.` : "Il n'y a rien à payer."}</p>
             {email && (parti || vaPartir) && <p className={s.chapo}>{parti ? `Un email de confirmation a été envoyé à ${email}, avec un lien pour suivre votre commande.` : `Un email de confirmation arrive dans quelques minutes à ${email}.`} Rien reçu ? Regardez dans les courriers indésirables.</p>}
-            {!parti && !vaPartir && <p className={s.chapo}>Gardez l&apos;adresse de cette page : elle vous montre votre commande.</p>}
+            {!parti && !vaPartir && <p className={s.chapo}>Gardez l&apos;adresse de cette page : elle vous montre votre commande.</p>}
           </>}
           {settings?.confirmationMessage && definitif && <p className={s.chapo}>{settings.confirmationMessage}</p>}
 
@@ -156,7 +156,7 @@ export default async function ConfirmedPage({ params, searchParams }: {
           <details className={s.fiche}>
             <summary>Fiche technique, pour l&apos;atelier</summary>
             <p>Commande {booking.id.slice(0, 8).toUpperCase()}, {business.name}.{booking.personalization && cfg ? ` ${booking.personalization}` : ""}</p>
-            {booking.notes && <p>Votre message : {booking.notes}</p>}
+            {booking.notes && <p>Votre message : {booking.notes}</p>}
           </details>
           {business.cancellationPolicy && definitif && <p className={s.note}>{business.cancellationPolicy}</p>}
         </div>

@@ -1,0 +1,25 @@
+/* « Comment il est fait » : après les questions, quand on descend. Les questions restent sur leur feuille ; la suite laisse voir toute la scène. */
+.feuille{background:none;box-shadow:none;padding:0}
+.papier{position:relative;display:flex;flex-direction:column;min-height:calc(100vh - var(--achat,6rem));min-height:calc(100dvh - var(--achat,6rem));padding:5.6rem clamp(1.2rem,2.6vw,2.6rem) 0;background:var(--papier);box-shadow:-18px 0 50px #0000002e}
+.feuille>.achat{margin:0}
+.voir-fab{align-self:flex-start;display:inline-flex;align-items:center;gap:.6em;min-height:48px;padding:.4rem 0;font-weight:640;text-underline-offset:.28em}.voir-fab::after{content:"";width:.5em;height:.5em;margin-top:-.25em;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#fabrique{position:relative;padding:0 clamp(1.2rem,2.6vw,2.6rem)}#fabrique:empty,[data-etape=livraison] #fabrique,[data-etape=livraison] .voir-fab,.feuille:has(#fabrique:empty) .voir-fab{display:none}
+.fab-titre{margin:0;padding-top:16vh;font-size:clamp(1.5rem,2vw,2rem);color:var(--doux);font-weight:680}.fab-titre:focus{outline:none}
+.fab-pas{display:flex;align-items:center;min-height:100vh}.fab-titre+.fab-pas{min-height:84vh}.fab-pas>div{max-width:31rem;opacity:.5;transition:opacity .35s}.fab-pas.ici>div{opacity:1}
+.fab-pas h3{font-size:clamp(2.3rem,4.1vw,4.2rem);line-height:.98;letter-spacing:-.035em;font-weight:780}.fab-pas p{margin-top:1.1rem;font-size:1.18rem;line-height:1.5}
+.fab-faq{margin:0 calc(-1*clamp(1.2rem,2.6vw,2.6rem));padding:2.6rem clamp(1.2rem,2.6vw,2.6rem) 2rem;background:var(--papier);box-shadow:-18px 0 50px #0000002e}.fab-faq h3{font-size:1.6rem;line-height:1.1;letter-spacing:-.02em;margin-bottom:.8rem}
+.fab-faq details{border-top:1px solid var(--trait)}.fab-faq details:last-of-type{border-bottom:1px solid var(--trait)}.fab-faq details p{padding:0 0 1.2rem;color:var(--doux);max-width:58ch}.fab-retour{margin-top:1.4rem}
+/* l'objet pendant ce temps : les boutons du dessin s'effacent, l'objet a toute la place */
+[data-fabrique] .gestes,[data-fabrique] .attente{visibility:hidden}
+.fab-noms{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;font-weight:640;font-size:1.0625rem;line-height:1.3}.fab-noms span,.fab-noms i{position:absolute;left:0;top:0;white-space:nowrap}.fab-noms i{height:0;border-top:1.5px solid currentColor;opacity:.6;transform-origin:0 0}
+.fab-coupe{position:absolute}.fab-coupe svg{position:absolute;inset:3%;width:94%;height:94%}[data-coupe] #plat{opacity:0;visibility:hidden}
+@media(max-width:820px),(orientation:portrait){
+ .papier{min-height:calc(62vh - var(--achat,7.5rem));min-height:calc(62svh - var(--achat,7.5rem));padding:.6rem 1.1rem 0;box-shadow:none}.papier .secours{padding-bottom:1rem}#fabrique{padding:0 1.1rem var(--achat,7.5rem);background:var(--papier)}.feuille{padding-bottom:0}#fabrique:empty{display:block;padding-bottom:var(--achat,7.5rem)}[data-etape=livraison] .papier{padding-bottom:var(--achat,7.5rem)}
+ .fab-titre{padding-top:2.2rem;font-size:1.3rem}.fab-pas,.fab-titre+.fab-pas{min-height:min(62vh,34rem);min-height:min(62svh,34rem)}.fab-titre+.fab-pas{min-height:min(48svh,24rem)}.fab-pas h3{font-size:clamp(1.9rem,8.4vw,3.2rem)}.fab-pas p{font-size:1.125rem;margin-top:.8rem}
+ .fab-faq{margin:0 -1.1rem;padding:1.6rem 1.1rem 1.4rem;box-shadow:none}
+}
+@media(max-width:374px){.papier{padding-inline:1rem}}
+@media(max-width:19em),(min-width:375px) and (max-width:22em){.papier{padding-inline:1rem}.fab-pas h3{font-size:min(2rem,9.6vw)}.fab-pas p{font-size:1.0625rem}.fab-pas,.fab-titre+.fab-pas{min-height:80svh}.fab-faq h3{font-size:min(1.6rem,8vw)}}
+/* téléphone couché : l'objet à gauche, le texte à droite */
+@media(orientation:landscape) and (max-height:560px){.papier{min-height:calc(100dvh - var(--achat,4rem));padding:.8rem 1.1rem 0;box-shadow:-18px 0 50px #0000002e}#fabrique{padding:0 1.1rem;background:none}.fab-titre{padding-top:1.4rem;font-size:1.2rem}.fab-pas,.fab-titre+.fab-pas{min-height:92vh}.fab-pas h3{font-size:1.9rem}.fab-pas p{font-size:1.0625rem;margin-top:.6rem}[data-etape=livraison] .papier{padding-bottom:0}}
+@media(prefers-reduced-motion:reduce){.fab-pas>div{transition:none}}

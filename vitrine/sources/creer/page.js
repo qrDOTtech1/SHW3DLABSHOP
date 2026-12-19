@@ -10,10 +10,13 @@ const donnees = JSON.parse($("#donnees").textContent), ouvre = (n) => { try { re
 const Q = new URLSearchParams(location.search), E = creerEtat({ donnees, params: Q, stock: ouvre("localStorage"), stockSession: ouvre("sessionStorage") }), P = E.P, objet = E.objet;
 const large = matchMedia("(min-width:821px) and (orientation:landscape)"), etroit = matchMedia("(max-width:820px),(orientation:portrait)"), calme = matchMedia("(prefers-reduced-motion: reduce)"), doigt = matchMedia("(pointer: coarse)");
 const MOTS = { carte: ["la carte", "ma carte", "Votre carte"], porte_cle: ["le porte-clé", "mon porte-clé", "Votre porte-clé"], support: ["le support", "mon support", "Votre support"], presentoir: ["le présentoir", "mon présentoir", "Votre présentoir"], souvenir: ["la carte souvenir", "ma carte souvenir", "Votre carte souvenir"] };
+/** Porte-clé Bi Tag : l'atelier n'y imprime que les deux phrases. Carte Bi Tag : pas de dessin tout prêt, seulement le logo. Rien de ce qui ne s'imprime pas n'est demandé. */
+const sansNom = Boolean(P.bi_tag && objet === "porte_cle"), sansDessin = Boolean(P.bi_tag);
 const [LA, MA, VOTRE] = MOTS[objet] ?? ["l'objet", "mon objet", "Votre objet"], DE_LA = LA.startsWith("le ") ? "du " + LA.slice(3) : "de " + LA;
 const pack = P.category === "pack", presentoir = objet === "presentoir", souvenir = objet === "souvenir", unicolore = () => E.cfg.unicolore, champsSouvenir = () => C.SOUVENIRS[C.cleSouvenir(E.cfg.modele)].champs;
 
 /* ---------- petit atelier : fabriquer des éléments, et les tenir à jour quand l'état change ---------- */
+const insecable = (t) => t.replace(/ (?=[:;?!»€])/g, "\u00a0");                // jamais un « : » ou un « ? » seul au début d'une ligne
 const ATTRIBUTS = /^(list|style|role|class|aria-|data-)/;
 function h(quoi, p, ...enfants) {
   const [t, ...cl] = quoi.split("."), n = document.createElement(t); if (cl.length) n.className = cl.join(" ");
@@ -22,15 +25,15 @@ function h(quoi, p, ...enfants) {
     if (k === "maj") { n._maj = v; n.dataset.vif = ""; } else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else if (k === "html") n.innerHTML = v;
     else if (k.startsWith("aria-")) n.setAttribute(k, String(v)); else if (k in n && !ATTRIBUTS.test(k)) n[k] = v; else if (v !== false) n.setAttribute(k, v === true ? "" : v);
   }
-  n.append(...enfants.flat(9).filter((x) => x || x === 0)); if (p?.maj) p.maj(n); return n;
+  n.append(...enfants.flat(9).filter((x) => x || x === 0).map((x) => (typeof x === "string" ? insecable(x) : x))); if (p?.maj) p.maj(n); return n;
 }
-const vif = () => $$("[data-vif]").forEach((n) => n._maj(n)), texte = (n, v) => { if (n.textContent !== v) n.textContent = v; };
+const vif = () => $$("[data-vif]").forEach((n) => n._maj(n)), texte = (n, v) => { v = insecable(v); if (n.textContent !== v) n.textContent = v; };
 let numero = 0; const unique = () => "c" + ++numero;
 const suivre = (type, detail) => C.track(type, { produit: P.id, objet: objet ?? undefined, modele: E.cfg?.modele, ...detail });
 
 /* ---------- ce qui bloque : calculé une fois par changement, dit à côté du champ ---------- */
 let pbs = [], avis = []; const compter = () => { const vus = new Set(); pbs = [...["dessin", "scan", "adresse", "client"].flatMap((q) => E.manque(q)), ...avis].filter((p) => !vus.has(p.champ) && vus.add(p.champ)); };   // avis : remarques du dessin (texte serré, accent absent de l'aperçu), dites sans jamais bloquer
-const ICI = /trop long|illisible|trop grande|couleurs claires|se ressemblent|incomplète|pouvons imprimer|est un exemple|trop longue/;   // ce qui est faux se dit tout de suite ; ce qui manque, seulement quand on veut continuer
+const ICI = /trop long|illisible|trop grande|couleurs claires|coupée au bord|se ressemblent|incomplète|pouvons imprimer|est un exemple|trop longue/;   // ce qui est faux se dit tout de suite ; ce qui manque, seulement quand on veut continuer
 const faute = (champ) => pbs.find((p) => p.champ === champ && (p.avis || E.montrer.has(champ) || (ICI.test(p.texte) && !(/^(p-|email)/.test(champ) && document.activeElement?.dataset.champ === champ))));
 const alerte = (champ, id) => h("span.alerte", { id, "data-alerte": champ, role: "status", maj: (n) => { const p = faute(champ), t = p?.texte ?? ""; if (n._t === t) return; n._t = t; n.classList.toggle("doux", Boolean(p?.avis)); n.replaceChildren(...(p ? [p.texte, p.remede && h("button.bout", { type: "button", onclick: () => p.remede.faire() }, p.remede.texte)].filter(Boolean) : [])); } });
 
@@ -70,7 +73,7 @@ let tMini = 0; const miniatures = () => { clearTimeout(tMini); tMini = setTimeou
 const image = (cfg, garde) => { const n = h("img", { alt: "", src: garde ?? "data:,", class: garde ? "photo" : "", "data-mini": true }); n._mini = () => miniature(n, cfg(), garde); setTimeout(n._mini, 30); return n; };
 
 /** Certains porte-clés portent le nom au dos : la page montre la bonne face, et le dit. */
-const faceDe = (zone) => (zone && dernier && !dernier.recto.zones.some((z) => z.id === zone) && dernier.verso.zones.some((z) => z.id === zone) ? "verso" : "recto"), nomAuDos = () => Boolean(objet) && C.MODELES[E.cfg.modele][objet].texte_face === "verso";
+const faceDe = (zone) => (zone && dernier && !dernier.recto.zones.some((z) => z.id === zone) && dernier.verso.zones.some((z) => z.id === zone) ? "verso" : "recto"), nomAuDos = () => Boolean(objet) && !sansNom && C.MODELES[E.cfg.modele][objet].texte_face === "verso";
 
 /* ---------- logo ---------- */
 let logo = null, source = null, etatLogo = "";                          // logo affiché : { id, cle, polys, url, nom }
@@ -104,7 +107,7 @@ const ecrivez = (t) => h("a", { href: "/services#contact-carte" }, t);
 /* ---------- les blocs : les mêmes servent aux questions, au plein écran et à « Plus de réglages » ---------- */
 const vignette = (cfg, garde) => h("i", null, image(cfg, garde), h("em.coche", null, "Choisi"));
 const B = {
-  nom: () => ligne("nom", { libelle: souvenir ? champsSouvenir()[0] : presentoir ? "Le nom de votre établissement" : "Le nom écrit en grand", grand: true, gris: () => "Ex. : " + E.nomExemple(), autocomplete: presentoir ? "organization" : souvenir ? "off" : "name", autocapitalize: "words" }),
+  nom: () => ligne("nom", { libelle: souvenir ? champsSouvenir()[0] : presentoir ? "Le nom de votre établissement" : sansNom ? "Votre nom" : "Le nom écrit en grand", grand: true, gris: () => "Ex. : " + E.nomExemple(), autocomplete: presentoir ? "organization" : souvenir ? "off" : "name", autocapitalize: "words" }),
   ligne2: () => E.lignes() >= 2 && ligne("ligne2", { libelle: souvenir ? champsSouvenir()[1] : presentoir ? "La phrase d'invitation" : "Sous votre nom", aide: souvenir || presentoir ? "" : "(facultatif)", gris: () => "Ex. : " + (souvenir ? C.MODELES[E.cfg.modele].exemple.ligne2 : presentoir ? C.VARIANTES[E.cfg.variante].phrase : E.lignes() === 2 && P.outil ? "06 12 34 56 78" : E.mots()[0]?.toLowerCase() ?? "plomberie, dépannage") }),
   ligne3: () => E.lignes() >= 3 && ligne("ligne3", { libelle: souvenir ? champsSouvenir()[2] : "Votre numéro ou votre site", aide: souvenir ? "" : "(facultatif)", placeholder: "Ex. : " + (souvenir ? C.MODELES[E.cfg.modele].exemple.ligne3 : "06 12 34 56 78"), autocomplete: souvenir ? "off" : "tel" }),
   appel: () => reglage("appel", { libelle: "La phrase sous le symbole sans contact" }),
@@ -195,17 +198,17 @@ const ECRANS = {
   perso: { titre: "Que voulez-vous ?", champs: ["perso"], corps: () => champ({ id: "perso", libelle: "Votre demande", aide: "(nom, texte, couleur, lien…)", lignes: 4, maxlength: 500, enterkeyhint: "enter", lire: () => E.perso, ecrire: (v) => E.modifier("perso", () => { E.perso = v; }), placeholder: "Ex. : Garage Martin, fond noir" }) },
   usage: { titre: "À quoi servira-t-il ?", corps: () => [B.usage(), h("p.aide", null, "Aucun logo de marque n'est imprimé (Google, Instagram…) : des étoiles et votre phrase, en relief.")] },
   souvenir: { titre: "Quel souvenir ?", corps: () => B.style() },
-  nom: { titre: () => (souvenir ? "Que voulez-vous écrire ?" : presentoir ? "Votre établissement ?" : "Votre nom ?"), champs: ["nom", "ligne2", "ligne3"], corps: () => [B.nom(), (souvenir || presentoir) && B.ligne2(), !presentoir && B.ligne3(), pack && h("p.aide", null, `Vous le dessinez une seule fois : il est décliné sur tout le pack (${(P.pack_contents ?? []).map((x) => x.libelle ?? `${x.quantite} × ${C.OBJETS[x.objet]}`).join(", ")}).`)] },
+  nom: { aide: () => sansNom && "Il n'est pas imprimé : ce porte-clé porte une phrase par face. Votre nom sert pour votre page de contact et pour l'envoi.", titre: () => (souvenir ? "Que voulez-vous écrire ?" : presentoir ? "Votre établissement ?" : "Votre nom ?"), champs: ["nom", "ligne2", "ligne3"], corps: () => [B.nom(), (souvenir || presentoir) && B.ligne2(), !presentoir && B.ligne3(), pack && h("p.aide", null, `Vous le dessinez une seule fois : il est décliné sur tout le pack (${(P.pack_contents ?? []).map((x) => x.libelle ?? `${x.quantite} × ${C.OBJETS[x.objet]}`).join(", ")}).`)] },
   faces: { titre: "Que dit chaque face ?", champs: ["appelRecto", "appelVerso"], aide: "Deux puces, deux gestes. Ces phrases conviennent le plus souvent : vous pouvez les garder.", corps: B.faces },
   forme: { titre: "Quelle forme ?", champs: ["pastille", "nom"], corps: () => [alerte("nom"), alerte("pastille"), B.forme()] },
-  metier: { titre: () => (E.modeleOutil ? "Quel style ?" : presentoir ? "Votre activité ?" : "Votre métier ?"), champs: presentoir ? [] : ["ligne2", "nom"], aide: () => (E.modeleOutil ? "Le style d'origine convient très bien. Vous pouvez en prendre un autre." : `Touchez le plus proche : ${LA} se dessine autour de vos mots.`), corps: () => [!presentoir && B.ligne2(), !presentoir && alerte("nom"), auDos(), B.metiers()] },
-  dessin: { titre: () => (P.logo_client ? "Votre logo ?" : "Quel dessin ?"), aide: () => (P.logo_client ? "Votre logo est compris dans le prix. Si vous n'en avez pas, touchez Suivant." : "Il accompagne votre nom."), corps: () => [B.logo(), B.etatLogo(), h("div", { maj: (n) => { const s = !E.cfg.logoId; if (n._s === s) return; n._s = s; n.replaceChildren(...(s ? [P.logo_client && h("h2", null, "Ou un dessin tout prêt"), B.dessins()].flat().filter(Boolean) : [])); vif(); } })] },
+  metier: { titre: () => (E.modeleOutil || sansNom ? "Quel style ?" : presentoir ? "Votre activité ?" : "Votre métier ?"), champs: presentoir ? [] : ["ligne2", "nom", "style"], aide: () => (E.modeleOutil ? "Le style d'origine convient très bien. Vous pouvez en prendre un autre." : sansNom ? "Il donne la forme et les couleurs." : `Touchez le plus proche : ${LA} se dessine autour de vos mots.`), corps: () => [!presentoir && B.ligne2(), !presentoir && alerte("nom"), alerte("style"), auDos(), B.metiers()] },
+  dessin: { titre: () => (P.logo_client ? "Votre logo ?" : "Quel dessin ?"), aide: () => (P.logo_client ? "Votre logo est compris dans le prix. Si vous n'en avez pas, touchez Suivant." : "Il accompagne votre nom."), corps: () => [B.logo(), B.etatLogo(), h("div", { maj: (n) => { const s = !E.cfg.logoId; if (n._s === s) return; n._s = s; n.replaceChildren(...(s ? [!sansDessin && P.logo_client && h("h2", null, "Ou un dessin tout prêt"), !sansDessin && B.dessins()].flat().filter(Boolean) : [])); vif(); } })] },
   couleurs: { titre: () => (unicolore() ? "Votre couleur ?" : "Vos couleurs ?"), champs: ["couleurs"], corps: () => [alerte("couleurs"), B.paires(), h("div.rang", null, bout("Surprenez-moi", hasard)), repli("plus", unicolore() ? "Toutes les couleurs" : "Choisir chaque couleur", () => { const { fond, accent } = C.couleurs(E.cfg); return unicolore() ? fond.nom : `${fond.nom} et ${accent.nom.toLowerCase()}`; }, () => [B.teintes("fond"), !unicolore() && B.teintes("accent")])] },
   photos: { titre: () => (!objet ? "Combien ?" : P.with_nfc ? "Et quand on approche un téléphone ?" : "Et quand on vise le QR code ?"), champs: ["lien", "lienVerso", "noms"], corps: ecranPhotos },
   ou: { titre: "Où l'envoyer ?", champs: ["adresse", "rue", "cp", "ville", "pays"], corps: ecranOu },
   vous: { titre: "Et pour finir, vous ?", champs: ["email", "client-nom", "client-tel"], corps: ecranVous },
 };
-const questions = (!objet ? ["perso"] : presentoir ? ["usage", "metier", "nom", "dessin", "couleurs"] : souvenir ? ["souvenir", "nom", "couleurs"] : ["nom", P.bi_tag && "faces", objet === "porte_cle" && "forme", "metier", "dessin", "couleurs"]).filter(Boolean);
+const questions = (!objet ? ["perso"] : presentoir ? ["usage", "metier", "nom", "dessin", "couleurs"] : souvenir ? ["souvenir", "nom", "couleurs"] : ["nom", P.bi_tag && "faces", objet === "porte_cle" && "forme", "metier", !sansNom && "dessin", "couleurs"]).filter(Boolean);
 const SUITE = [...questions, "photos", "ou", "vous"], etapeDe = (k) => (questions.includes(k) ? "dessin" : k === "photos" ? "photos" : "livraison"), ETAPES = [["dessin", "1. Dessin"], ["photos", objet ? "2. Photos" : "2. Quantité"], ["livraison", "3. Livraison"]];
 let ecran = SUITE[0], photosVues = true;
 
@@ -286,7 +289,7 @@ const NOMS_FACES = { carte: ["Devant", "Au dos"], porte_cle: ["Devant", "Au dos"
 function imprimes(n) {
   n.hidden = !objet && !E.perso.trim(); if (!objet) return n.replaceChildren(h("h2", null, "Votre demande"), h("p", null, h("b", null, E.perso.trim())));
   const c = E.cfg, noms = E.noms(), reste = E.qte - noms.length, ecrit = (t) => h("b", null, "«\u00a0" + t + "\u00a0»"), zones = (f) => dernier?.[f].zones ?? (f === "recto" ? ["nom", "ligne2", "ligne3"].slice(0, E.lignes()).map((id) => ({ id })) : []);
-  const face = (f, i) => { const z = zones(f), a = (id) => z.some((x) => x.id === id), t = (k) => (c[k] ?? "").trim(), appel = presentoir ? t("appel") : c.biTag ? t(f === "verso" ? "appelVerso" : "appelRecto") : P.outil ? "Scannez-moi" : "Approchez votre téléphone";
+  const face = (f, i) => { const z = zones(f), a = (id) => z.some((x) => x.id === id), t = (k) => (c[k] ?? "").trim(), appel = (dernier?.[f].appel ?? "").trim();
     const l = [a("nom") && reste > 0 && t("nom") && ecrit(t("nom")), ...["ligne2", "ligne3"].map((k) => a(k) && t(k) && ecrit(t(k))), a("appel") && appel && ecrit(appel), a("dessin") && !c.logoId && c.picto !== "aucun" && `un dessin (${c.picto === "monogramme" ? "sigle SHW" : (C.PICTOS[c.picto] ?? "").toLowerCase()})`,
       c.logoId && (a("logo") || (i === 0 && !zones("verso").some((x) => x.id === "logo"))) && "votre logo", a("etoiles") && "cinq étoiles", i === 0 && c.braille && `en braille « ${c.brailleTexte.trim() || (noms.length ? "le nom de chacun" : t("nom"))} »`, a("onde") && "le symbole sans contact", a("qr") && "un QR code"].filter(Boolean);
     return l.length > 0 && h("p", null, NOMS_FACES[objet][i] + " : ", l.flatMap((x, k) => (k ? [", ", x] : [x])), "."); };
@@ -329,7 +332,7 @@ function viserChamp(ch) { requestAnimationFrame(() => { const pli = ch.startsWit
 const AVANT = { photos: ["dessin"], ou: ["dessin", "scan"], vous: ["dessin", "scan", "adresse"], payer: ["dessin", "scan", "adresse", "client"] };
 /** Vrai si on peut passer ; sinon la page dit quoi faire et y conduit. */
 function verifier(vers) {
-  compter(); const l = AVANT[vers] ? AVANT[vers].flatMap((q) => E.manque(q)) : pbs.filter((p) => !p.avis && champsDe(ecran).includes(p.champ)); if (!l.length) return true;
+  compter(); const l = AVANT[vers] ? [...AVANT[vers].flatMap((q) => E.manque(q)), ...avis.filter((p) => !p.avis)] : pbs.filter((p) => !p.avis && champsDe(ecran).includes(p.champ)); if (!l.length) return true;
   const p = l[0], k = ecranDe(p.champ); E.montrer.add(p.champ); if (k !== ecran) aller(k); vif(); viserChamp(p.champ); refus = cherche(p.champ) ? "" : p.texte; barre(); return false;
 }
 function avancer() { if (ecran === "vous") { if (verifier("payer")) payer(); return; } const k = SUITE[SUITE.indexOf(ecran) + 1]; if (verifier(k)) aller(k); }
@@ -341,7 +344,7 @@ function reculer() { if (profondeur > 0) return history.back(); const k = SUITE[
 addEventListener("popstate", (e) => { const s = e.state?.shw ? e.state : { k: SUITE[0], n: 0 }; profondeur = s.n; if (!$("#tel").hidden && !s.tel) rangerTel(); if ($("#dlg").open && !s.dlg) $("#dlg").close(); if (Boolean(s.plein) !== plein) basculer(Boolean(s.plein)); if (s.k !== ecran && SUITE.includes(s.k)) changer(s.k, sensVers(s.k)); });
 
 /** Un défaut du dessin qui se règle à une autre question (deux couleurs trop proches choisies en plein écran…) : dit ici, avec le chemin. */
-const ailleurs = () => h("div", { maj: (n) => { const p = pbs.find((x) => !x.avis && ICI.test(x.texte) && SUITE.includes(ecranDe(x.champ)) && etapeDe(ecranDe(x.champ)) === "dessin" && !$("#ecran")?.querySelector(`[data-champ="${x.champ}"],[data-alerte="${x.champ}"]`)), cle = p?.texte ?? ""; if (n._c === cle) return; n._c = cle; n.hidden = !p; n.replaceChildren(...(p ? [h("p.alerte", { role: "status" }, p.texte), bout("Corriger maintenant", () => { E.montrer.add(p.champ); aller(ecranDe(p.champ)); viserChamp(p.champ); })] : [])); } });
+const ailleurs = () => h("div", { maj: (n) => { const p = pbs.find((x) => !x.avis && ICI.test(x.texte) && SUITE.includes(ecranDe(x.champ)) && etapeDe(ecranDe(x.champ)) === "dessin" && !$("#ecran")?.querySelector(`[data-champ="${x.champ}"],[data-alerte="${x.champ}"]`)), cle = p?.texte ?? ""; if (n._c === cle) return; n._c = cle; n.hidden = !p; n.replaceChildren(...(p ? [h("p.alerte", { role: "status" }, p.texte), p.champ === "style" ? bout(p.remede.texte, p.remede.faire) : bout("Corriger maintenant", () => { E.montrer.add(p.champ); aller(ecranDe(p.champ)); viserChamp(p.champ); })] : [])); } });
 function changer(k, sens = 1, premier) {
   ecran = k; refus = ""; const e = ECRANS[k], et = etapeDe(k), val = (x) => (typeof x === "function" ? x() : x), dessin = et === "dessin" && objet; document.body.dataset.etape = et; document.body.dataset.ecran = k; photosVues = true; verso = false;
   const titre = h("h2.question", { tabindex: -1 }, val(e.titre).replace(" ?", "\u00a0?")), aide = val(e.aide), n = $("#ecran");
@@ -380,7 +383,8 @@ async function peindre() {
 /** Ce que le dessin signale : dit à côté du texte concerné, avec la solution quand une écriture étroite suffit. L'atelier relit de toute façon la photo. */
 function remarquer(c, o) {
   const lire = (x) => x.recto.alertes.concat(x.verso.alertes), l = (E.saisi.nom ?? "").trim() ? lire(dernier) : [], cle = l.map((x) => x.champ + x.texte).join(); if (remarquer.cle === cle) return; remarquer.cle = cle;
-  avis = l.map((x) => ({ champ: x.champ, avis: true, texte: x.texte })); compter(); vif(); const t = tour, a = avis.find((x) => /trop long/.test(x.texte) && /^(nom|ligne)/.test(x.champ)); if (!a || c.police === "bebas") return;
+  const dos = (x) => x.coupe && x.champ === "appel" && !presentoir && E.modeleOutil;      // carte-outil (dénudeur) : avec certains styles et couleurs, la phrase du dos tombe sur l'outil ; le style d'origine convient toujours
+  avis = l.map((x) => (dos(x) ? { champ: "style", avis: false, texte: "Avec ce style et ces couleurs, la phrase du dos serait coupée au bord.", remede: { texte: "Reprendre le style d'origine", faire: () => E.modele(E.modeleOutil) } } : { champ: x.champ, avis: !x.coupe, texte: x.texte, ...(x.coupe ? { remede: { texte: "Nous écrire : on s'en occupe", faire: () => { location.href = "/services#contact-carte"; } } } : {}) })); compter(); vif(); const t = tour, a = avis.find((x) => /trop long/.test(x.texte) && /^(nom|ligne)/.test(x.champ)); if (!a || c.police === "bebas") return;
   setTimeout(async () => { const n = { ...c, police: "bebas" }; try { await Compose.charger(n); if (t !== tour || lire({ recto: Compose.composer(n, { ...o, face: "recto" }), verso: Compose.composer(n, { ...o, face: "verso" }) }).some((x) => x.champ === a.champ && x.bloquant)) return; a.texte += " "; a.remede = { texte: "Prendre une écriture plus étroite", faire: () => E.modifier("police", (y) => { y.police = "bebas"; E.choisi.police = true; }) }; vif(); } catch { /* la phrase seule suffit */ } }, 400);
 }
 let glisse = [0, 0], tire = false;
@@ -427,8 +431,8 @@ let plein = false, element = null, rendre = null, replie = false;
 const ZONE = { nom: "nom", ligne2: "ligne2", ligne3: "ligne3", dessin: "dessin", appel: "appel", usage: "etoiles", puce: "onde", qr: "qr" }, VERS = { nom: "nom", ligne2: "ligne2", ligne3: "ligne3", dessin: "dessin", logo: "dessin", qr: "qr", onde: "puce", etoiles: "usage", appel: P.bi_tag ? "faces" : "appel", decor: "accent", fond: "fond" };
 function elements() {
   const n = E.lignes(), c = souvenir ? champsSouvenir() : null; return [
-    ["nom", c?.[0] ?? (presentoir ? "Le nom" : "Votre nom"), B.nom], n >= 2 && ["ligne2", c?.[1] ?? (presentoir ? "La phrase" : "Sous le nom"), B.ligne2], n >= 3 && !presentoir && ["ligne3", c?.[2] ?? "Numéro ou site", B.ligne3],
-    !souvenir && ["dessin", P.logo_client ? "Logo ou dessin" : "Dessin", () => [B.logo(), B.etatLogo(), !E.cfg.logoId && B.dessins()]], ["fond", unicolore() ? "Couleur" : "Couleur " + DE_LA, () => [alerte("couleurs"), B.teintes("fond")]], !unicolore() && ["accent", "Couleur du relief", () => [alerte("couleurs"), B.teintes("accent")]],
+    !sansNom && ["nom", c?.[0] ?? (presentoir ? "Le nom" : "Votre nom"), B.nom], n >= 2 && ["ligne2", c?.[1] ?? (presentoir ? "La phrase" : "Sous le nom"), B.ligne2], n >= 3 && !presentoir && ["ligne3", c?.[2] ?? "Numéro ou site", B.ligne3],
+    !souvenir && !sansNom && ["dessin", sansDessin ? "Votre logo" : P.logo_client ? "Logo ou dessin" : "Dessin", () => [B.logo(), B.etatLogo(), !E.cfg.logoId && !sansDessin && B.dessins()]], ["fond", unicolore() ? "Couleur" : "Couleur " + DE_LA, () => [alerte("couleurs"), B.teintes("fond")]], !unicolore() && ["accent", "Couleur du relief", () => [alerte("couleurs"), B.teintes("accent")]],
     ["style", souvenir ? "Le souvenir" : "Style", B.metiers], presentoir && ["usage", "Usage et étoiles", () => [B.etoiles(), B.usage()]], presentoir && ["appel", "Phrase du bas", B.appel], P.bi_tag && ["faces", "Phrases des faces", B.faces], ["police", "Écriture", B.ecriture], !souvenir && ["taille", objet === "porte_cle" ? "Forme" : "Taille", () => [objet === "porte_cle" ? B.forme() : B.format(), alerte("pastille")]],
     A.surface && ["surface", "Surface", B.surface], (A.led || A.braille || A.grattoir) && ["options", "Options", () => [A.braille && B.braille(), A.grattoir && B.grattoir(), A.led && h("h2", null, "Puce lumineuse" + plusPrix(C.SUPPLEMENT_LED)), A.led && B.lumiere()]], (A.qrDos || presentoir) && ["qr", "QR code", presentoir ? B.qrDevant : B.qrDos], A.puce && ["puce", "Puce", B.puce]].filter(Boolean);
 }

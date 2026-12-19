@@ -1,6 +1,6 @@
 // Logo du client -> polygones, avec les methodes du moteur (atelier/noyau/image2d.py). L'image ne quitte pas l'appareil ici.
 //   const { polys, avertissement } = await vectoriser(fichier, { methode: "auto", inverse: false })
-//   polys : plus grand cote = 1, centre sur (0, 0), Y vers le haut ; vide si rien d'imprimable (l'avertissement dit quoi faire).
+//   polys : plus grand cote = 1 (moins si un trait trop fin a disparu du bord), centre sur (0, 0), Y vers le haut ; vide si rien d'imprimable (l'avertissement dit quoi faire).
 import { agrandir, aire, aires, boite, booleen, centrer, decaler, suivre } from "./geometrie.js";
 
 const COTE = 900, GRAND = 3000, TAILLE = 16;          // pixels au plus, comme le moteur ; au-dela de GRAND, le navigateur reduit d'abord ; mm : taille courante d'un logo sur une carte (12 x sa proportion s'il est large), pour juger la finesse des traits
@@ -78,7 +78,7 @@ function masque(d, w, h, methode, B) {
   if (methode === "seuil" || methode === "traits") {
     const g = new Float32Array(n); for (let i = 0; i < n; i++) { const a = d[i * 4 + 3] / 255; g[i] = (.299 * d[i * 4] + .587 * d[i * 4 + 1] + .114 * d[i * 4 + 2]) * a + 255 * (1 - a); }
     if (methode === "seuil") { const f = flou3(g, w, h), t = otsu(f); for (let i = 0; i < n; i++) m[i] = f[i] < t ? 1 : 0; } else { const u = flou(g, w, h, 1), v = flou(g, w, h, Math.max(5, Math.round(Math.min(w, h) / 80))); for (let i = 0; i < n; i++) m[i] = u[i] < v[i] - 9 ? 1 : 0; }
-    if (B.reduce((s, i) => s + m[i], 0) > B.length / 2) for (let i = 0; i < n; i++) m[i] ^= 1; return m;        // le bord de l'image est le fond
+    if (!(auto && methode === "seuil") && B.reduce((s, i) => s + m[i], 0) > B.length / 2) for (let i = 0; i < n; i++) m[i] ^= 1; return m;        // le bord de l'image est le fond ; sauf en « auto », ou le moteur garde le sombre : un logo blanc sur fond noir sort en plaque percee tant qu'on ne touche pas « Inverser »
   }
   const L = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const c = vide(i) ? [255, 128, 128] : lab(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]); L.set(c, i * 3); }
   const f = [0, 1, 2].map((c) => mediane(B.map((i) => L[i * 3 + c]))), e = (i, c) => (L[i * 3] - c[0]) ** 2 + (L[i * 3 + 1] - c[1]) ** 2 + (L[i * 3 + 2] - c[2]) ** 2;
@@ -96,12 +96,12 @@ export function depuisPixels(d, w, h, { methode = "auto", inverse = false } = {}
   let x0 = w, y0 = h, x1 = -1, y1 = -1, plein = 0; for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (m[i]) { plein++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } if (plein < 30) return RIEN;
   const W = x1 - x0 + 1, H = y1 - y0 + 1, k = (W > 1.25 * H ? Math.min(60, Math.max(TAILLE, 12 * W / H)) : TAILLE) / Math.max(W, H), nx = W + 4, ny = H + 4, t = new Uint8Array(nx * ny); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) t[(ny - 3 - y) * nx + x + 2] = m[(y + y0) * w + x + x0];       // image : Y vers le bas ; carte : Y vers le haut
   const brut = suivre(t, 0, 0, k, nx, ny, .02, Math.min(.03, k * .7)), A = aires(brut); if (!A) return RIEN;
-  // traits plus fins que la buse retires, petites fentes bouchees : ce qui reste s'imprime vraiment
-  let p = decaler(decaler(brut, -.21, .07), .21, .07); const perdus = p.length && booleen(brut, p, "moins").some((q) => aires([q]) > .12); p = decaler(decaler(p, .12, .07), -.12, .07).filter((q) => Math.abs(aire(q[0])) > .18).map((q) => q.filter((r, i) => !i || Math.abs(aire(r)) > .05)); if (!p.length) return { polys: [], avertissement: "Les traits de ce logo sont trop fins pour être imprimés. Essayez « Silhouette », ou envoyez-nous votre logo : on s'occupe du reste." };
+  // perdus : seulement ce qui manque loin de la matiere restante ; des angles a peine arrondis n'inquietent personne. Traits plus fins que la buse retires, petites fentes bouchees : ce qui reste s'imprime vraiment
+  let p = decaler(decaler(brut, -.21, .07), .21, .07); const perdus = p.length && booleen(brut, decaler(p, .12, .07), "moins").some((q) => aires([q]) > .12); p = decaler(decaler(p, .12, .07), -.12, .07).filter((q) => Math.abs(aire(q[0])) > .18).map((q) => q.filter((r, i) => !i || Math.abs(aire(r)) > .05)); if (!p.length) return { polys: [], avertissement: "Les traits de ce logo sont trop fins pour être imprimés. Essayez « Silhouette », ou envoyez-nous votre logo : on s'occupe du reste." };
   const reste = aires(p) / A, b = boite(p), dense = aires(p) / ((b[2] - b[0]) * (b[3] - b[1])); let a = "";
   if (p.length > 60 || p.reduce((s, q) => s + q.length - 1, 0) > 80) a = "Cette image ressemble à une photo : le résultat sera brouillé. Un logo simple, d'une seule couleur, rendra bien mieux.";
   else if (reste < .85 || perdus) a = "Certains détails de votre logo, petites lettres ou traits très fins, disparaissent à cette taille. Regardez l'aperçu : une version plus simple, sans texte, rend souvent mieux.";
   else if (dense > .97 && p.length === 1 && p[0].length === 1) a = "On ne voit qu'un rectangle plein. Essayez « Inverser » ou une image au fond transparent.";
-  const polys = agrandir(centrer(p), 1 / Math.max(b[2] - b[0], b[3] - b[1])), cote = (v) => (v - 1) / Math.max(W, H); polys.cotes = [cote(W), cote(H)];      // cotes du moteur : il suit le centre des pixels, un pixel de moins ; compose.js en deduit la meme taille de logo
+  const polys = agrandir(centrer(p), 1 / (k * Math.max(W, H))), cote = (i) => Math.max(.01, ((b[i + 2] - b[i]) / k - 1) / Math.max(W, H)); polys.cotes = [cote(0), cote(1)];      // echelle de l'image entiere : un cercle trop fin, efface, compte quand meme dans la taille. cotes du moteur : il suit le centre des pixels, un pixel de moins ; compose.js en deduit la meme taille de logo
   return { polys, avertissement: a };
 }

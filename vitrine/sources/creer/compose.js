@@ -262,11 +262,16 @@ const ESSAIS = (() => { const l = []; for (let x = -20; x <= 20; x++) for (let y
 /** Tous les elements poses (repere de leur face), avec les regles du moteur : jamais l'un sur l'autre, jamais hors zone.
  *  gene : un logo, un texte ou une icone du recto a du bouger ou retrecir (le logo agrandi est alors trop grand).
  *  final : le texte trop long est montre entier, en petit (avec une alerte) au lieu d'etre coupe au bord.
- *  rem : ce qui a ete corrige ; « ! » devant = le moteur refuserait l'objet tel quel. */
-function elements(q, pl, final = false) {
-  const els = [], rem = [], gene = [], C = G.communs, pres = q.objet === "presentoir", silence = {}, info = {}, libres = (n) => pres && (n === "texte" || n === "logo");     // presentoir : re-empiles ensuite
+ *  rem : ce qui a ete corrige ; « ! » devant = le moteur refuserait l'objet tel quel.
+ *  essai : mise en page a l'essai, on sort au premier defaut qui la condamne (1 : refus ; 2 : logo agrandi qui gene) : l'ecriture reste fluide. */
+class Perdu extends Error { constructor(rem) { super("essai"); this.rem = rem; } }
+let nLogos = 0; const idsLogos = new WeakMap(), idLogo = (l) => { if (!idsLogos.has(l)) idsLogos.set(l, ++nLogos); return idsLogos.get(l); };
+function elements(q, pl, final = false, essai = 0) {
+  const note = (stop) => { const l = []; if (essai) l.push = (x) => { l[l.length] = x; if (stop(x)) throw new Perdu(l); }; return l; };
+  const els = [], rem = note((x) => x[0] === "!" || (essai > 1 && x[0] === "~")), gene = note(() => essai > 1), C = G.communs, pres = q.objet === "presentoir", silence = {}, info = {}, libres = (n) => pres && (n === "texte" || n === "logo");     // presentoir : re-empiles ensuite
   const ecart = (a, b) => (a === "texte" || b === "texte") && ["logo", "icone", "qr"].includes(a === "texte" ? b : a) ? 1.8 : .6, calculer = (e, Z) => champ(ensemble(e.parts), [Z.c.x0, Z.c.y0, Z.c.x0 + (Z.c.nx - 1) * Z.c.p, Z.c.y0 + (Z.c.ny - 1) * Z.c.p], .5);
-  const dist = (e, Z) => e.c ||= e.nom === "qr" ? retenir(["qrc", q.lien, q.qr_fenetre, pl.cle, e.face, q.marge, q.cadre, ...boite(ensemble(e.parts)).map((v) => v.toFixed(2))].join("|"), () => calculer(e, Z)) : calculer(e, Z);      // le QR a des centaines de carres et bouge rarement d'un essai a l'autre
+  const marque = { qr: () => `${q.lien}|${q.qr_fenetre}`, logo: () => q.logo === "image" ? idLogo(q.logo_polys) : q.logo_picto, icone: () => `${q.appel}|${q.appel_verso}|${q.police2}|${q.icone_taille}` };
+  const dist = (e, Z) => e.c ||= marque[e.nom] ? retenir(["c", e.nom, marque[e.nom](), pl.cle, e.face, q.marge, q.cadre, ...boite(ensemble(e.parts)).map((v) => v.toFixed(2))].join("|"), () => calculer(e, Z)) : calculer(e, Z);      // seul le texte change d'un essai a l'autre : le reste est garde
   function poser(nom, parts, face, ancre, dx, dy, rendu, h, o = {}) {
     const Z = pl[face]; if (!Z) return 0; const { c, b: zb } = Z, puce = face === "verso" ? [-pl.puce[0], pl.puce[1]] : pl.puce, mini = o.mini ?? .5, geneur = face === "recto" && nom !== "qr"; let sx = 0, sy = 0, serre = false;
     const dans = (pts, m, x, y, occ) => { for (const [u, v] of pts) if (lire(c, u + x, v + y) < -m) return false; if (occ) for (const [f, e] of occ) for (const [u, v] of pts) if (lire(f, u + x, v + y) > -e) return false; return true; };
@@ -296,7 +301,7 @@ function elements(q, pl, final = false) {
       if (bas < 1 && tient(bas)) { let lo = bas, hi = 1; for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (tient(m)) lo = m; else hi = m; } k = Math.floor(lo * 100) / 100; if (nom !== "qr") gene.push(nom); }
       else { if (geneur) gene.push(nom); if (nom === "texte" && (t4[2] - t4[0]) * bas > zb[2] - zb[0] + .7) rem.push("impossible"); serre = true; rem.push((mini <= .5 ? "~depasse " : nom === "texte" ? "!grand " : "grand ") + nom); k = bas; if (final && nom === "texte") while (k > .3 && !tient(k)) k -= .04; }
       if (k < 1) p = placer(bouger(parts, (x) => agrandir(x, k)));
-      if (!points(ensemble(p), .05).every(([x, y]) => lire(c, x, y) > -.6)) { const bord = retenir("bord" + pl.cle + face, () => decaler(face === "verso" ? miroir(pl.contour) : pl.plat, -.6)); p = bouger(p, (x) => booleen(x, bord, "inter")).filter((x) => x.polys.length); }
+      if (!points(ensemble(p), .05).every(([x, y]) => lire(c, x, y) > -.6)) { const bord = retenir("bord" + pl.cle + face, () => decaler(face === "verso" ? miroir(pl.contour) : pl.plat, -.6)); const avant = nom === "icone" ? aires(ensemble(p)) : 0; p = bouger(p, (x) => booleen(x, bord, "inter")).filter((x) => x.polys.length); if (avant && aires(ensemble(p)) < avant * .985) rem.push("~coupe " + face); }      // le moteur imprime la phrase du scan coupee au bord, sans la refuser
     }
     if (p.length) els.push({ nom, face, serre, parts: p, rendu: face === "verso" ? "grave" : rendu, acc: q.couleurs === "details", h: face === "verso" ? Math.max(h, C.ep_verso) : h }); return k;
   }
@@ -314,21 +319,10 @@ function elements(q, pl, final = false) {
   const I = { aucune: [], recto: [["recto", q.appel]], verso: [[q.objet === "support" ? "recto" : "verso", q.appel]], les_deux: [["recto", q.appel], ["verso", q.appel_verso]] }[q.icone];
   for (const [f, appel] of I) { const v = f === "verso", parts = icone(q, appel, v), cap = parts.cap; poser("icone", parts, f, q.icone_pos === "pastille" && appel && v ? "c" : q.icone_pos, q.icone_dx, q.icone_dy, q.icone_rendu, H(q.icone_rendu), { mini: cap ? (v ? C.cap_verso_min : C.cap_min) / cap : C.icone_min / q.icone_taille }); }
   if (!pres) for (const t of els.filter((e) => e.nom === "texte")) for (const o of els) if (o.face === t.face && ["logo", "icone", "qr"].includes(o.nom)) { const f = dist(o, pl[o.face]); if (points(ensemble(t.parts), .02).some(([x, y]) => lire(f, x, y) > (o.serre ? -1.53 : -1.45))) rem.push("!touche " + o.nom); }
-  if (!pres) els.forEach((a, i) => els.slice(i + 1).forEach((b) => { if (a.face === b.face && a.nom !== "texte" && b.nom !== "texte") { const f = dist(a, pl[a.face]); if (points(ensemble(b.parts), .05).some(([x, y]) => lire(f, x, y) > .3)) rem.push("~chevauche " + b.nom); } }));
+  if (!pres) els.forEach((a, i) => els.slice(i + 1).forEach((b) => { if (a.face === b.face && a.nom !== "texte" && b.nom !== "texte") { const f = dist(a, pl[a.face]); if (points(ensemble(b.parts), .05).some(([x, y]) => lire(f, x, y) > .3)) rem.push(`~chevauche ${a.nom} ${b.nom}`); } }));
   if (q.lumiere !== "aucune") { const Z = pl.recto, f = dist({ parts: [{ polys: ondesLed(q, pl) }] }, Z); for (const e of els) if (e.face === "recto" && points(ensemble(e.parts), .05).some(([x, y]) => lire(f, x, y) > -.8)) rem.push("~traverse " + e.nom); }      // les ondes ne traversent pas un texte
-  if (q.nfc_mode !== "sans" && q.nfc_mode !== "dessous") survol(q, pl, els, (e) => lire(dist(e, pl[e.face]), e.face === "verso" ? -pl.puce[0] : pl.puce[0], pl.puce[1]) > -q.nfc_taille / 2 - q.nfc_jeu - 1, gene);
   return { els, rem, info, gene };
 }
-/** Gravure au-dessus de la puce : le moteur la rend moins profonde s'il manque de matiere, et le signale. Memes hauteurs que _hauteurs_poche. */
-function survol(q, pl, els, dessus, gene) {
-  const gr = els.filter((e) => e.rendu === "grave" && dessus(e)), moi = gr.filter((e) => e.face === "recto" && e.nom !== "qr"); if (!moi.length) return;
-  const h = q.couche, e = pl.e, n = (v) => Math.ceil(v / h - 1e-6) * h, bas = (v) => Math.floor(v / h + 1e-6) * h, dbl = q.nfc_mode === "double", ep = n(G.communs.ep_min), plaf = Math.max(2 * h, n(q.nfc_plafond)), pmin = dbl ? haut(plaf, h) : haut(Math.max(.4, 2 * h), h), prof = n(q.nfc_epaisseur * (dbl ? 2 : 1) + (dbl ? q.nfc_ecran : 0) + .05);
-  const creux = (l, k) => Math.max(0, ...l.map((x) => surCouches(x.h, h, k))), motif = q.motif !== "aucun" && q.motif_face === "verso" ? surCouches(q.motif_profondeur, h, false) : 0, dh = creux(gr.filter((x) => x.face === "recto"), true), db = Math.max(motif, creux(gr.filter((x) => x.face === "verso"), false));
-  const couv = Math.max(plaf, dh + ep), planch = Math.max(pmin, db ? haut(db + ep, h) : 0); if (e - couv - prof >= planch - 1e-6) return;
-  const reste = dbl ? e - Math.max(pmin, Math.min(planch, e - plaf - prof)) - prof : Math.max(plaf, e - planch - prof), lim = bas(reste - ep), oppose = Math.max(motif, creux(els.filter((x) => x.face === "verso"), false)), max = Math.max(h, bas(e - ep - oppose));
-  for (const x of moi) if (lim < Math.min(surCouches(x.h, h, true), max) - 1e-6) gene.push("puce " + x.nom);
-}
-
 /** Logo du client (logo_genereux du moteur) : les modeles prevoient la place d'un pictogramme, un logo large y serait minuscule.
  *  Il grandit tant que rien ne bouge autour ; s'il reste petit, il passe en haut de la carte, les textes dessous, sans bande ni motif. */
 function genereux(q, juger) {
@@ -337,7 +331,7 @@ function genereux(q, juger) {
   const b = boite(q.logo_polys), [u, v] = q.logo_polys.cotes || [b[2] - b[0], b[3] - b[1]], l = un(u * q.logo_taille), h = un(v * q.logo_taille), r = l / Math.max(h, .1), base = Math.max(l, h), carte = q.objet === "carte", pres = q.objet === "presentoir"; if (r < 1.25) return q;
   const but = pres ? Math.min(16 * r, 78) : carte ? Math.min((bande || q.nfc_mode === "double" ? 10 : 12) * r, 60) : Math.min(11 * r, (q.largeur || 60) * .7), cale = (t) => pres && q.plaque !== "a6" ? Math.min(t, 15) : t;
   const grandir = (p, mini, max = 0) => {
-    for (const k of [1, .85, .7, .6, .5, .4]) { const t = un(but * k); if (t <= mini) break; if (max && t > max) continue; const e = { ...p, logo_taille: cale(t) }, j = juger(e); if (j.refus) continue; if (pres) empiler(e, j.pl, j); if (!j.gene.length && !j.rem.some((x) => /^[!~]/.test(x))) return [e, t]; } return [null, base];
+    for (const k of [1, .85, .7, .6, .5, .4]) { const t = un(but * k); if (t <= mini) break; if (max && t > max) continue; const e = { ...p, logo_taille: cale(t) }, j = juger(e, 2); if (j.refus) continue; if (pres) empiler(e, j.pl, j); if (!j.gene.length && !j.rem.some((x) => /^[!~]/.test(x))) return [e, t]; } return [null, base];
   };
   const [p, t] = debout ? [null, base] : grandir(q, base + .5, q.bande === "diagonale" ? 30 : 0);          // bande etroite sur le cote : il n'y grandit pas ; diagonale : jamais croisee
   if (carte && q.nfc_mode !== "double" && q.lumiere === "aucune" && t < .7 * but) {
@@ -349,18 +343,21 @@ function genereux(q, juger) {
 
 /** Commande trop serree : memes essais que la boutique (fabricable), par petits pas. « ! » : refuse ; « ~ » : faisable mais laid. */
 function ajuster(q) {
-  const juger = (p) => { try { const pl = plan(p), r = { q: p, pl, ...elements(p, pl) }; r.mal = r.rem.some((x) => x[0] === "!") ? 2 : r.rem.some((x) => x[0] === "~") ? 1 : 0; return r; } catch (e) { if (!(e instanceof Refus)) throw e; return { q: p, refus: true, rem: ["!refus"], mal: 2 }; } };
+  const juger = (p, essai = 0) => { try { const pl = plan(p), r = { q: p, pl, ...elements(p, pl, false, essai) }; r.mal = r.rem.some((x) => x[0] === "!") ? 2 : r.rem.some((x) => x[0] === "~") ? 1 : 0; return r; } catch (e) { if (e instanceof Perdu) return { q: p, refus: true, rem: [...e.rem], mal: 2 }; if (!(e instanceof Refus)) throw e; return { q: p, refus: true, rem: ["!refus"], mal: 2 }; } };
   q = genereux(q, juger); const un = juger(q); if (!un.mal || !["carte", "porte_cle", "support"].includes(q.objet)) return un;
   const df = un.rem.filter((x) => x[0] === (un.mal > 1 ? "!" : "~")), logo = q.logo !== "aucun", carte = q.objet === "carte", zero = { logo_dx: 0, logo_dy: 0, texte_dx: 0, texte_dy: 0 }, mini = q.logo === "image" ? G.communs.logo_min.image : q.logo_picto === "monogramme" ? G.communs.logo_min.monogramme : G.communs.logo_min.picto;
-  const serre = { texte_taille: Math.min(q.texte_taille, 4.5), interligne: Math.min(q.interligne, .45) }, textes = [{}, { texte_taille: Math.min(q.texte_taille, 5), interligne: Math.min(q.interligne, .6) }, serre, { ...serre, police2: "bebas" }];
-  const logos = [{}, ...(logo ? [.85, .7, .55].map((k) => ({ logo_taille: Math.max(mini, Math.round(q.logo_taille * k * 10) / 10) })) : [])], gauche = ["hg", "g", "bg"].map((t) => ({ texte_pos: t, texte_align: "gauche", ...zero })), places = [{}];
+  const serre = { texte_taille: Math.min(q.texte_taille, 4.5), interligne: Math.min(q.interligne, .45) }, textes = [{}, serre, { ...serre, police2: "bebas" }];
+  const logos = [{}, ...(logo ? [.8, .6].map((k) => ({ logo_taille: Math.max(mini, Math.round(q.logo_taille * k * 10) / 10) })) : [])], gauche = ["hg", "g", "bg"].map((t) => ({ texte_pos: t, texte_align: "gauche", ...zero })), places = [{}];
   if (carte && q.nfc_mode === "double") places.push({ icone_taille: 16 }, ...[-3, -1].map((y) => ({ icone_taille: 16, nfc_x: 24, nfc_y: y, texte_pos: "hg", texte_align: "gauche", logo_pos: "bg", motif: "aucun", bande: "aucune", ...zero })));
   else if (carte && q.lumiere !== "aucune") places.push(...gauche.flatMap((g) => [[24, -8], [24, 0], [24, 8], [27, 3]].map(([x, y]) => ({ ...g, nfc_x: x, nfc_y: y, bande: "aucune" }))));
   else if (carte && logo && q.logo_face !== "verso") places.push({ logo_pos: "g", texte_pos: "d", ...zero }, { logo_pos: "d", texte_pos: "g", texte_align: "gauche", ...zero }); else if (carte) places.push(...gauche);
   else if (q.objet === "porte_cle") { const R = ["cercle", "medaille", "hexagone", "goutte", "bouclier"].includes(q.forme), k = (v, m) => Math.round(v * m * 10) / 10; places.push(...[1.12, 1.25, 1.4, 1.6].map((m) => ({ largeur: k(q.largeur, m), ...(R ? { hauteur: k(q.hauteur, m) } : {}) }))); }      // nom long : porte-cle plus large, jamais le nom coupe
-  const puce = q.nfc_mode !== "sans", qrs = [...(puce && df.every((x) => x === "!qr") ? [] : [{}]), ...(puce && q.qr ? [{ qr: 0 }] : [])], vus = new Set(["{}"]), perdus = new Set(un.rem.includes("impossible") ? ["[{},null]"] : []);       // perdus : ecritures plus larges que l'objet, ou que soit le dessin
+  if (carte && q.nfc_mode !== "double" && q.lumiere === "aucune") {          // dernier recours : tout au centre, logo en haut, ni bande, ni cadre, ni motif
+    const nu = { logo_pos: "h", logo_face: "recto", logo_rendu: q.finition === "grave" ? "grave" : "relief", texte_align: "centre", texte_filet: 0, bande: "aucune", cadre: "aucun", marge: Math.min(q.marge, 3), ...zero, ...(q.motif_face === "recto" ? { motif: "aucun" } : {}) }; places.push(...(logo ? ["b", "c"] : ["c", "b"]).map((t) => ({ ...nu, texte_pos: t })));
+  }
+  const puce = q.nfc_mode !== "sans", qrs = [...(puce && df.every((x) => /\bqr\b/.test(x)) ? [] : [{}]), ...(puce && q.qr ? [{ qr: 0 }] : [])], vus = new Set(["{}"]), perdus = new Set(un.rem.includes("impossible") ? ["[{},null,null]"] : []);       // perdus : ecritures plus larges que la place (largeur et marge de l'essai), ou que soit le dessin
   let moindre = un.mal === 1 ? un : null;
-  for (const a of qrs) for (const b of places) for (const c of logos) for (const d of textes) { const x = { ...a, ...b, ...c, ...d }, k = JSON.stringify(x); if (vus.has(k)) continue; vus.add(k); const t = JSON.stringify([d, b.largeur]); if (perdus.has(t)) continue; const r = juger({ ...q, ...x }); if (!r.mal) return r; if (r.rem.includes("impossible")) perdus.add(t); if (r.mal === 1) moindre ||= r; }
+  for (const a of qrs) for (const b of places) for (const c of logos) for (const d of textes) { const x = { ...a, ...b, ...c, ...d }, k = JSON.stringify(x); if (vus.has(k)) continue; vus.add(k); const t = JSON.stringify([d, b.largeur, b.marge]); if (perdus.has(t)) continue; const r = juger({ ...q, ...x }, 1); if (!r.mal) return r; if (r.rem.includes("impossible")) perdus.add(t); if (r.mal === 1) moindre ||= r; }
   const r = moindre || un; return r.refus || r.mal < 2 ? r : { ...r, ...elements(r.q, r.pl, true) };
 }
 
@@ -466,7 +463,7 @@ export function composer(cfg, { logo = null, face = "recto" } = {}) {
   const champDe = (id) => id === "appel" && q.nfc_mode === "double" ? (verso ? "appelVerso" : "appelRecto") : id === "qr" && cfg.contact?.mode === "carte" ? "contact" : CHAMPS[id];
   const tranches = inverse ? [{ z0: 0, z1: e - .6, coul: "accent" }, { z0: e - .6, z1: e, coul: "fond" }] : [...(semelle ? [{ z0: 0, z1: semelle, coul: "accent" }] : []), { z0: semelle, z1: deux && lisse ? e - .6 : e, coul: "fond" }, ...(deux && lisse ? [{ z0: e - .6, z1: e, coul: "accent" }] : [])];
   return { objet: cfg.objet, w: pl.w, h: pl.h, ep: e, contour: contour[0], morceaux: contour, dessus, tranches, chanfrein: chanfrein(q, e), bord: q.bord, carbone: Boolean(q.face_plateau), couches, zones: Object.keys(LIBELLES).filter((k) => un[k]).map((k) => ({ ...un[k], champ: champDe(k), libelle: LIBELLES[k] })),
-    solide: pl.solide, puce: verso ? [-pl.puce[0], pl.puce[1]] : pl.puce, grattoir: verso ? null : pl.grattoir || null, alertes: alertes(cfg, q, rem, pl) };
+    appel: verso && q.nfc_mode === "double" ? q.appel_verso : q.appel, solide: pl.solide, puce: verso ? [-pl.puce[0], pl.puce[1]] : pl.puce, grattoir: verso ? null : pl.grattoir || null, alertes: alertes(cfg, q, rem, pl) };
 }
 
 /** Ce que la page doit dire au client, avec la facon d'y remedier : [{ champ, texte, bloquant }] (bloquant false : simple information). */
@@ -476,6 +473,7 @@ function alertes(cfg, q, rem, pl) {
   for (const r of rem) {
     if (r === "!refus") dire("pastille", "Cette forme est trop petite pour la puce choisie. Prenez une puce plus petite ou une autre forme.");
     if (r === "!qr") dire("lien", "Le QR code ne tient pas sur cet objet avec ce lien. Essayez un lien plus court.");
+    if (r.startsWith("~coupe")) o.push({ champ: q.nfc_mode === "double" ? (r.endsWith("verso") ? "appelVerso" : "appelRecto") : "appel", bloquant: true, coupe: true, texte: "Cette phrase serait coupée au bord de l'objet. Essayez un mot plus court ou une autre forme." });
     if (r === "!haut" || r === "!socle") dire("nom", "Le haut de la plaque est trop chargé. Enlevez les étoiles ou prenez la grande plaque.");
     if (/^!(grand|touche)/.test(r)) { const poids = (k) => (q[k] || "").length * (k === "nom" ? 1.3 : 1), k = /nom|ligne\d/.exec(r)?.[0] || [...lignes].sort((a, b) => poids(b) - poids(a))[0] || "nom"; dire(k, k === "nom" && cfg.objet !== "souvenir" ? `Ce nom est trop long pour ${carte ? "la carte" : "cet objet"}. Essayez sans le prénom.` : "Ce texte est trop long pour tenir sur la ligne. Raccourcissez-le un peu."); }
   }

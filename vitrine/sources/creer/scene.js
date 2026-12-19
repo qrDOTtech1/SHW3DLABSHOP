@@ -216,6 +216,7 @@ export async function creerScene({ toile, S, etroit = null }) {
   function lire(p) { if (!p) return null; const f = p.zones.find((z) => z.id === "fond"), b = boite(p.contour[0]), coin = f && Math.abs(f.x - b[0]) < Math.abs(f.x - (b[0] + b[2]) / 2); return { ...p, zones: p.zones.map((z) => (coin ? { ...z, x: z.x + z.w / 2, y: z.y + z.h / 2 } : z)) }; }
   function montrer({ recto, verso = null, couleurs, surface }) {
     if (!vive() || !recto) return; plans = { recto: lire(recto), verso: lire(verso) }; const s = recto.solide, b = boite(recto.contour[0]), [lx, ly] = [b[2] - b[0], b[3] - b[1]];
+    const recolore = !!(couleurs && couls && ["fond", "accent"].some((k) => couls[k].hex !== couleurs[k].hex));   // choisir une couleur peut recomposer le dos (QR code) : l'objet ne se retourne pas pour autant
     if (couleurs) { couls = couleurs; for (const k of ["fond", "accent"]) { but[k].set(couleurs[k].hex); if (etat.premier) teinte[k].copy(but[k]); } aTeindre = true; const n = (k) => couleurs[k].hex, proche = lumiere(n("fond")) - lumiere(n("accent")); plateau.material.color.set(Math.abs(proche) > .12 ? n("accent") : lumiere(n("fond")) > .4 ? "#4a443d" : "#b9b1a4").lerp(new T.Color("#5d574f"), .62); }   // plateau de la seconde couleur, adoucie : l'objet s'y détache toujours
     const cle = empreinte(recto.morceaux || [recto.contour], recto.ep, recto.objet, JSON.stringify([s, recto.tranches, recto.grattoir]));
     const cleAvant = cleObjet; if (cle !== cleObjet) {
@@ -227,7 +228,7 @@ export async function creerScene({ toile, S, etroit = null }) {
     }
     let change = null; const vues = new Set(), ancien = etat.premier || cleAvant !== cleObjet; for (const [nom, plan, ou] of [["recto", recto, face], ["verso", verso, dos]]) if (plan) { const n = {}; for (const k of plan.couches) { const id = `${nom}|${k.zone}|${k.coul}`, c2 = `${id}|${n[id] = (n[id] || 0) + 1}`; vues.add(c2); if (poser(c2, k, ou, k.genre === "relief" && !k.z0 && couls && couls[k.coul].hex === couls[plan.dessus || "fond"].hex) && ECRITS.has(k.zone)) (change ||= nom, change = change === visibleFace() ? change : nom); } }
     for (const k of [...couches.keys()]) if (!vues.has(k)) retirer(k);
-    dessus.material.userData.u.uCarbone.value = recto.carbone || surface === "carbone" ? 1 : 0; dessus.userData.coul = recto.dessus || "fond"; dessous.userData.coul = (verso && verso.dessus) || "fond"; filaments().forEach(habiller); marquer(); if (etat.vise) viser(etat.vise); else if (change && !ancien && !doigts.size && etat.etape === "dessin") lisible(change); demarrer(); reveiller();
+    dessus.material.userData.u.uCarbone.value = recto.carbone || surface === "carbone" ? 1 : 0; dessus.userData.coul = recto.dessus || "fond"; dessous.userData.coul = (verso && verso.dessus) || "fond"; filaments().forEach(habiller); marquer(); if (etat.vise) viser(etat.vise); else if (change && !recolore && !ancien && !doigts.size && etat.etape === "dessin") lisible(change); demarrer(); reveiller();
   }
 
   /* ---------- repères discrets et élément en cours ---------- */
