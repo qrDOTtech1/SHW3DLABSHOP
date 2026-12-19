@@ -235,33 +235,34 @@ function AideLogo({ methode, inverse, onChange, onClose }: {
   );
 }
 
-function Logo({ value, onChange, onApercu }: { value?: string; onChange: (id: string | undefined) => void; onApercu?: (u: string | null) => void }) {
+function Logo({ value, apercu, onChange, onApercu }: { value?: string; apercu: string | null; onChange: (id: string | undefined) => void; onApercu: (u: string | null) => void }) {
   const [etat, setEtat] = React.useState<string | null>(null);
-  const [apercu, setApercu] = React.useState<string | null>(null);
   async function envoyer(f: File) {
     setEtat("Envoi…");
     const fd = new FormData(); fd.append("fichier", f);
-    const r = await fetch("/api/upload", { method: "POST", body: fd });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) { setEtat(j.error ?? "Envoi impossible"); return; }
-    const u = URL.createObjectURL(f); setApercu(u); onApercu?.(u); setEtat(null); onChange(j.id);
+    try {
+      const r = await fetch("/api/upload", { method: "POST", body: fd }), j = await r.json().catch(() => ({}));
+      if (!r.ok) { setEtat(j.error ?? "L'envoi n'a pas marché. Réessayez."); return; }
+      onApercu(URL.createObjectURL(f)); setEtat(null); onChange(j.id);
+    } catch { setEtat("L'envoi n'a pas marché. Vérifiez votre connexion et réessayez."); }
   }
   return (
     <div className="flex flex-wrap items-center gap-3">
-      {value && apercu ? (
+      {value ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={apercu} alt="Votre logo" className="h-14 w-14 rounded border bg-white object-contain p-1" />
-          <button type="button" className="text-xs underline" onClick={() => { onChange(undefined); setApercu(null); onApercu?.(null); }}>Retirer le logo</button>
+          {apercu && <img src={apercu} alt="Votre logo" className="h-14 w-14 rounded border bg-white object-contain p-1" />}
+          <span className="text-sm font-medium">Logo ajouté</span>
+          <button type="button" className="text-sm underline" onClick={() => { onChange(undefined); onApercu(null); }}>Retirer le logo</button>
         </>
       ) : (
-        <label className="cursor-pointer rounded-md border border-dashed px-4 py-3 text-sm hover:bg-accent">
-          Choisir mon logo (PNG, JPG, SVG)
-          <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="hidden"
+        <label className="inline-flex min-h-12 cursor-pointer items-center rounded-md bg-primary px-5 text-base font-semibold text-primary-foreground focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+          Ajouter mon logo
+          <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only"
             onChange={(e) => { const f = e.target.files?.[0]; if (f) envoyer(f); }} />
         </label>
       )}
-      <span className="text-xs text-muted-foreground">{etat ?? "Votre logo est gravé à la place du pictogramme. Nous vous envoyons la photo avant l'impression."}</span>
+      <span role="status" className="basis-full text-sm text-muted-foreground">{etat ?? "Il est imprimé en relief à la place du dessin, sans supplément. PNG, JPG ou SVG. Vous recevez la photo avant l'impression."}</span>
     </div>
   );
 }
@@ -378,6 +379,20 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
 
           {onglet === "textes" && (
             <div className="space-y-3">
+              {options.logoClient && (               // premiere question : avant, le logo etait sous 25 polices et personne ne le trouvait (Steven, 19/12)
+                <div className="space-y-2 rounded-lg border-2 border-primary/50 p-3">
+                  <p className="text-base font-semibold">Vous avez un logo ?</p>
+                  <Logo value={value.logoId} apercu={images.logo ?? null} onApercu={(u) => setImages((x) => ({ ...x, logo: u }))}
+                    onChange={(id) => onChange({ ...value, logoId: id, logoMethode: "auto", logoInverse: false })} />
+                  {value.logoId && (
+                    <button type="button" className="text-sm font-medium text-primary underline" onClick={() => setAide(true)}>Votre logo ne rend pas bien ?</button>
+                  )}
+                  {aide && (
+                    <AideLogo methode={value.logoMethode} inverse={value.logoInverse} onClose={() => setAide(false)}
+                      onChange={(m, inv) => { onChange({ ...value, logoMethode: m, logoInverse: inv }); track("logo_methode", { detail: m }); }} />
+                  )}
+                </div>
+              )}
               {estPres && (
                 <div className="space-y-2"><Label>Usage du présentoir</Label>
                   <div><Pastilles items={Object.entries(VARIANTES).map(([k, v]) => [k, v.nom] as [string, string])} valeur={value.variante}
@@ -419,20 +434,6 @@ export function NfcConfigurator({ value, onChange, options = {} }: { value: NfcC
                   ))}
                 </div>
               </div>
-
-              {options.logoClient && (
-                <div className="space-y-2"><Label>Votre logo</Label>
-                  <Logo value={value.logoId} onApercu={(u) => setImages((x) => ({ ...x, logo: u }))}
-                    onChange={(id) => onChange({ ...value, logoId: id, logoMethode: "auto", logoInverse: false })} />
-                  {value.logoId && (
-                    <button type="button" className="text-xs font-medium text-primary underline" onClick={() => setAide(true)}>Votre logo ne rend pas bien ?</button>
-                  )}
-                  {aide && (
-                    <AideLogo methode={value.logoMethode} inverse={value.logoInverse} onClose={() => setAide(false)}
-                      onChange={(m, inv) => { onChange({ ...value, logoMethode: m, logoInverse: inv }); track("logo_methode", { detail: m }); }} />
-                  )}
-                </div>
-              )}
 
               {!value.logoId && !champs && (
                 <div className="space-y-2"><Label>Pictogramme</Label>
