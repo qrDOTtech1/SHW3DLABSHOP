@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { productImage } from "@/lib/nfc-catalog";
+import { imagesProduit } from "@/lib/images-produits";
 import { livraison, RETOURS, SHOP_SLUG, SITE } from "@/lib/seo";
 import { mentionAbonnement } from "@/lib/mention-abonnement";
 import { formatEuros } from "@/lib/utils";
@@ -56,17 +57,17 @@ const couper = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 
 
 export function metaFiche(p: Fiche) {
   const sans = mentionAbonnement(p)?.sans;
-  return { titre: `${TITRES[p.code ?? ""] ?? p.name}${sans && p.code === "carte-nfc-essentiel" ? " sans abonnement" : ""} — ${formatEuros(p.priceCents)}`, image: productImage(p.category, p.imageUrl, p.code),
+  return { titre: `${TITRES[p.code ?? ""] ?? p.name}${sans && p.code === "carte-nfc-essentiel" ? " sans abonnement" : ""} — ${formatEuros(p.priceCents)}`, image: imagesProduit(p.code)[0]?.src ?? productImage(p.category, p.imageUrl, p.code),
     description: couper(`${p.name} à ${formatEuros(p.priceCents)}${sans ? ", sans abonnement" : ""} : ${p.description ?? ""}`, 158),
     chemin: `/produits/${p.code}`, cachee: Boolean(p.code?.startsWith("offre-")) };   // offre envoyée à la main : jamais dans Google
 }
 
 /** Données structurées : le produit et le fil d'Ariane. */
 export function schemasFiche(p: Fiche): object[] {
-  const { image } = metaFiche(p);
+  const { image } = metaFiche(p), images = imagesProduit(p.code).map((x) => SITE + x.src);
   return [{
     "@context": "https://schema.org", "@type": "Product", name: p.name, sku: p.code, description: p.description ?? p.name,
-    brand: { "@type": "Brand", name: "SHW3D" }, countryOfOrigin: "FR", ...(image ? { image: [SITE + image] } : {}),
+    brand: { "@type": "Brand", name: "SHW3D" }, countryOfOrigin: "FR", ...(images.length ? { image: images } : image ? { image: [SITE + image] } : {}),
     offers: { "@type": "Offer", price: (p.priceCents / 100).toFixed(2), priceCurrency: "EUR", availability: "https://schema.org/InStock",
       url: `${SITE}/produits/${p.code}`, seller: { "@type": "Organization", name: "SHW3D" },
       hasMerchantReturnPolicy: RETOURS, shippingDetails: livraison(jours(p)) },

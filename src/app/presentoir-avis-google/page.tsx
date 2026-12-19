@@ -3,9 +3,11 @@ import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site";
 import { Bandeau } from "@/components/confiance";
 import { Button } from "@/components/ui";
+import { imagesProduit, photosVisibles } from "@/lib/images-produits";
 import { jsonLd, SITE } from "@/lib/seo";
 import { formatEuros } from "@/lib/utils";
-import { FAQ_PRESENTOIR, METIERS_PRESENTOIR, URL_PRESENTOIR, lienConfigurateur, photoPresentoir, produitPresentoir } from "@/lib/presentoir";
+import { fiche, schemasFiche } from "@/lib/fiche";
+import { CODE_PRESENTOIR, FAQ_PRESENTOIR, METIERS_PRESENTOIR, URL_PRESENTOIR, lienConfigurateur, photoPresentoir, produitPresentoir } from "@/lib/presentoir";
 
 export const dynamic = "force-dynamic";   // la compilation n'a pas la base : figée, la page perdait prix et produits à chaque mise en ligne
 
@@ -35,12 +37,11 @@ const ETAPES: [string, string][] = [
 export default async function PagePresentoir() {
   const p = await produitPresentoir();
   const photos = ["trois_quarts", "face", "situation", "detail"].map((v) => photoPresentoir("restaurant", v));
-  const produit = {
-    "@context": "https://schema.org", "@type": "Product", name: p?.name ?? "Présentoir avis Google NFC", description: DESCRIPTION,
-    brand: { "@type": "Brand", name: "SHW3D" }, countryOfOrigin: "FR", image: photos.map((x) => SITE + x),
-    ...(p ? { offers: { "@type": "Offer", priceCurrency: "EUR", price: (p.priceCents / 100).toFixed(2),
-      availability: "https://schema.org/InStock", url: `${SITE}${URL_PRESENTOIR}` } } : {}),
-  };
+  const grandes = imagesProduit("presentoir-avis");
+  const f = await fiche(CODE_PRESENTOIR).catch(() => null);          // prix, disponibilité, livraison et retours : les mêmes que sur la fiche
+  const images = [photos[0], ...grandes.map((x) => x.src)].map((x) => SITE + x);
+  const produit = f ? { ...schemasFiche(f)[0], description: DESCRIPTION, image: images }
+    : { "@context": "https://schema.org", "@type": "Product", name: "Présentoir avis Google NFC", description: DESCRIPTION, brand: { "@type": "Brand", name: "SHW3D" }, countryOfOrigin: "FR", image: images };
   const faq = {
     "@context": "https://schema.org", "@type": "FAQPage",
     mainEntity: FAQ_PRESENTOIR.map(([q, r]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: r } })),
@@ -93,9 +94,9 @@ export default async function PagePresentoir() {
           ))}
         </div>
         <div className="mt-6 grid grid-cols-3 gap-3">
-          {photos.slice(1).map((x) => (
+          {photos.slice(1).map((x, i) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={x} src={x} alt="Plaque avis Google NFC avec étoiles en relief et QR code" loading="lazy" className="w-full rounded-lg border bg-white" />
+            <img key={x} src={x} width={1000} height={750} alt={["Plaque avis Google vue de face, cinq étoiles en relief et QR code", "Présentoir avis Google posé sur une table en bois", "Détail d'une plaque avis Google, nom du restaurant et étoiles en relief"][i]} loading="lazy" className="h-auto w-full rounded-lg border bg-white" />
           ))}
         </div>
 
@@ -105,6 +106,18 @@ export default async function PagePresentoir() {
           terminal de paiement, quand le client a déjà son téléphone en main. Il n&apos;a ni à chercher votre fiche ni à se souvenir
           de votre nom : un geste, il choisit ses étoiles, c&apos;est fait. Et vous n&apos;avez pas à le demander vous-même.
         </p>
+
+        <h2 className="mt-12 text-2xl font-bold">Le présentoir de près</h2>
+        <p className="mt-2 text-muted-foreground">Aperçus 3D de l&apos;objet, avec un nom d&apos;exemple. Le vôtre porte votre nom et vos couleurs. <Link href="/produits/presentoir-avis" className="text-foreground underline underline-offset-4">Voir les modèles et le prix</Link>.</p>
+        <div className="mt-5 grid gap-6 lg:grid-cols-3">
+          {photosVisibles("presentoir-avis").map((x) => (
+            <figure key={x.src}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={x.src} width={x.l} height={x.h} loading="lazy" alt={x.alt} className="aspect-[4/3] h-auto w-full rounded-xl object-cover" />
+              <figcaption className="mt-2 text-sm text-muted-foreground">{x.legende}</figcaption>
+            </figure>
+          ))}
+        </div>
 
         <h2 className="mt-12 text-2xl font-bold">Notre présentoir face aux plaques importées</h2>
         <div className="mt-4 overflow-x-auto">
