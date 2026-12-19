@@ -21,6 +21,7 @@
 @media(max-height:620px) and (min-width:821px){.scene{position:relative;top:0}}
 @media(max-width:1100px){.voisins ul{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:820px),(orientation:portrait){.fiche{grid-template-columns:minmax(0,1fr)}.scene{position:relative;top:0;height:auto;min-height:0}.plateau{flex:none;height:min(82vw,52vh)}.vues{padding:0 1.1rem 1rem}.vues button{width:6.2rem}.vues img{height:3.6rem}.achat{padding:1rem 1.1rem 2.4rem}.achat h1{font-size:clamp(2.5rem,11.5vw,4.6rem)!important}.boutons{width:100%}.boutons .bt{flex:1 1 100%}.etapes{grid-template-columns:1fr;gap:1.4rem}.voisins ul{gap:1.4rem .8rem}.voisins a{grid-template-columns:1fr}.voisins b{margin-top:0}}
+.de-pres ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6rem;margin-top:2rem}.de-pres figure{margin:0}.de-pres img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:16px}.de-pres figcaption{margin-top:.6rem;color:var(--doux)}@media(min-width:641px){.de-pres li:last-child:nth-child(odd){grid-column:1/-1}.de-pres li:last-child:nth-child(odd) img{aspect-ratio:2/1}}@media(max-width:640px){.de-pres ul{grid-template-columns:1fr}}
 </style><script>{{inclure:theme.js}}</script></head><body>
 <a class="saut" href="#achat">Aller au produit</a>
 {{bouton:[[fiche_lien]]|[[fiche_action]] <b>[[fiche_prix]]</b>}}
@@ -35,7 +36,7 @@
 <ul class="points">[[fiche_points]]</ul>
 <p class="garanties"><span class="fr"><i></i>Fabriqué en France</span><span>Satisfait ou refait</span><span>Livraison offerte en France</span></p></div></article>
 <section class="suite marche"><h2>Comment ça marche</h2><ol class="etapes"><li><h3>Choisissez</h3><p>Un modèle, votre police, vos couleurs.</p></li><li><h3>Visualisez</h3><p>Les photos de votre objet, sous tous les angles.</p></li><li><h3>Recevez</h3><p>Votre pièce fabriquée à la commande, prête à l'emploi.</p></li></ol></section>
-<section class="suite voisins"><h2>À voir aussi</h2><ul>[[fiche_voisins]]</ul></section>
+[[fiche_photos]]<section class="suite voisins"><h2>À voir aussi</h2><ul>[[fiche_voisins]]</ul></section>
 <section class="fin"><h2 class="affiche">Un doute ? Deux questions suffisent.</h2><a class="bt" href="SOLUTION.html">Trouver ma solution</a></section>
 </main>
 {{inclure:pied.html}}

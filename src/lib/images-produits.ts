@@ -65,3 +65,5 @@ const ALT_VITRINE: Record<string, string> = {
   ...Object.fromEntries(Object.entries({ coiffure: "coiffeur et barbier", mecanique: "garage et mécanicien", avocat: "avocat", immobilier: "agent immobilier", restaurant: "restaurant", btp: "artisan du bâtiment", sante: "kiné et santé", photo: "photographe", coach: "coach sportif", tech: "consultant tech", fleuriste: "fleuriste", architecte: "architecte", commerce: "boutique" }).map(([k, v]) => [`metier-${k}`, `Carte de visite NFC en relief pour ${v}`])),
 };
 export const altVitrine = (cle: string) => ALT_VITRINE[cle] ?? "";
+/** Même chose à partir du fichier construit : /vitrine/presentoir-1300.<empreinte>.webp */
+export const altFichier = (src: string) => altVitrine(/\/([a-z0-9-]+)-\d+\.[0-9a-f]+\.webp$/.exec(src)?.[1] ?? "");

@@ -4,7 +4,8 @@ import path from "node:path";
 import { db } from "@/lib/db";
 import { CONTENUS } from "@/lib/demo-site/metiers";
 import { GABARITS } from "@/lib/demo-site/rendu";
-import { metaFiche, pointsFiche, schemasFiche, type Fiche } from "@/lib/fiche";
+import { metaFiche, pointsFiche, schemasCartes, schemasFiche, type Fiche } from "@/lib/fiche";
+import { altFichier, altVitrine, photosFiche } from "@/lib/images-produits";
 import { mentionAbonnement } from "@/lib/mention-abonnement";
 import { METIERS } from "@/lib/metiers";
 import { objetOf, productImage, SUPPLEMENT_CARBONE } from "@/lib/nfc-catalog";
@@ -38,8 +39,8 @@ export const META: Record<PageVitrine, { titre: string; description: string; che
     description: "Cartes de visite NFC et QR, porte-clés et présentoirs avis Google, fabriqués en France à votre nom. Abonnement facultatif." },
   boutique: { chemin: `/b/${SHOP_SLUG}`, titre: "Boutique : cartes NFC, QR, porte-clés et présentoirs — SHW3D",
     description: "Créez votre carte de visite NFC ou QR, votre porte-clé ou votre présentoir avis Google, avec ou sans abonnement : voyez les photos de votre objet avant de commander. Fabriqué en France." },
-  "carte-nfc": { chemin: "/cartes-nfc", titre: "Carte de visite originale en relief, NFC ou QR — SHW3D",
-    description: "Une carte de visite originale, imprimée en 3D avec un vrai relief, à votre nom et à vos couleurs. Puce NFC ou QR code, modèles par métier. Fabriquée en France." },
+  "carte-nfc": { chemin: "/cartes-nfc", titre: "Carte NFC personnalisée, carte de visite en relief — SHW3D",
+    description: "Carte NFC personnalisée à votre nom et à vos couleurs, imprimée en 3D avec un vrai relief. Carte de visite NFC ou QR code, par métier. Fabriquée en France." },
   pourquoi: { chemin: "/pourquoi-shw3d", titre: "Pourquoi SHW3D : carte NFC en relief contre carte PVC, et qui nous sommes — SHW3D",
     description: "Carte NFC en relief fabriquée en France contre carte PVC imprimée : matière, design, couleurs, fabrication, liens et page de contact comparés." },
   configurateur: { chemin: "/configurateur", titre: "Créer sa carte de visite NFC en ligne, avec aperçu 3D — SHW3D",
@@ -56,7 +57,7 @@ export const META: Record<PageVitrine, { titre: string; description: string; che
   ville: { chemin: "/ville", titre: "La ville SHW3D", description: "Une balade en 3D dans la ville SHW3D.", index: false },
 };
 
-export type Produit = { id: string; code: string | null; name: string; description: string | null; category: string; priceCents: number; compareAtCents: number | null; imageUrl: string | null; biTag: boolean; outil: string | null; sansAbonnement: boolean; priceTiers: unknown; contactAbonnementCents: number | null; contactMoisInclus?: number | null };
+export type Produit = { id: string; code: string | null; name: string; description: string | null; category: string; priceCents: number; compareAtCents: number | null; imageUrl: string | null; biTag: boolean; outil: string | null; sansAbonnement: boolean; priceTiers: unknown; contactAbonnementCents: number | null; contactMoisInclus?: number | null; durationMinutes?: number };
 export type Gamme = { produits: Produit[]; cadeauDes: number | null };
 
 let memoire: { t: number; g: Gamme } | null = null;
@@ -66,7 +67,7 @@ export async function gamme(): Promise<Gamme> {
   try {
     const [produits, offres] = await Promise.all([
       db.service.findMany({ where: { isActive: true, business: { slug: SHOP_SLUG } }, orderBy: { createdAt: "asc" },
-        select: { id: true, code: true, name: true, description: true, category: true, priceCents: true, compareAtCents: true, imageUrl: true, biTag: true, outil: true, sansAbonnement: true, priceTiers: true, contactAbonnementCents: true, contactMoisInclus: true } }),
+        select: { id: true, code: true, name: true, description: true, category: true, priceCents: true, compareAtCents: true, imageUrl: true, biTag: true, outil: true, sansAbonnement: true, priceTiers: true, contactAbonnementCents: true, contactMoisInclus: true, durationMinutes: true } }),
       db.offer.findMany({ where: { isActive: true, kind: "cadeau", business: { slug: SHOP_SLUG } }, select: { giftLabel: true, minTotalCents: true, serviceId: true } }),
     ]);
     const c = offres.find((o) => !o.serviceId && o.minTotalCents && /porte.cl/i.test(o.giftLabel ?? ""));
@@ -89,7 +90,7 @@ function famille(p: Produit) {
 function tuile(p: Produit, d: Donnees, taille: 420 | 480, titre: "h2" | "h3", catalogue = false) {
   const t = d.produits.find((x) => x.c === p.code), img = t ? d.images[t.i][taille] : p.category === "souvenir" ? d.images.souvenir[taille] : productImage(p.category, p.imageUrl, p.code), avant = p.compareAtCents && p.compareAtCents > p.priceCents ? `<s>${euros(p.compareAtCents)}\u00a0€</s> ` : "";
   const lien = p.code === "carte-nfc-pro" ? "/configurateur" : p.code ? `/produits/${encodeURIComponent(p.code)}` : `${boutique}?p=${p.id}&ouvrir=1`;
-  return `<li${catalogue ? ` data-c="${famille(p)}" data-p="${p.priceCents}"` : ""}><a href="${lien}"><div class="tuile">${img ? `<img loading="lazy" alt="${esc(p.name)}" src="${esc(img)}">` : ""}</div><${titre}>${esc(p.name)}</${titre}><b>${avant}${euros(p.priceCents)}\u00a0€</b><p>${esc(t?.d ?? p.description ?? "")}</p>${catalogue && mentionAbonnement(p) ? `<span class="sans">${typo(mentionAbonnement(p)!.texte)}</span>` : ""}</a></li>`;
+  return `<li${catalogue ? ` data-c="${famille(p)}" data-p="${p.priceCents}"` : ""}><a href="${lien}"><div class="tuile">${img ? `<img loading="lazy" alt="${esc((t && altVitrine(t.i)) || p.name)}" src="${esc(img)}">` : ""}</div><${titre}>${esc(p.name)}</${titre}><b>${avant}${euros(p.priceCents)}\u00a0€</b><p>${esc(t?.d ?? p.description ?? "")}</p>${catalogue && mentionAbonnement(p) ? `<span class="sans">${typo(mentionAbonnement(p)!.texte)}</span>` : ""}</a></li>`;
 }
 
 /** Tous les prix cités dans les pages. Un produit retiré de la vente garde son prix de catalogue : la page ne casse jamais. */
@@ -119,7 +120,7 @@ export const MESURE = `<script>(function(){try{var r=document.referrer?new URL(d
 /** Parties variables d'une fiche produit. */
 function blocsFiche({ p, ville, places }: Vue, g: Gamme, d: Donnees, tries: Produit[]): Record<string, () => string> {
   const vues = d.galerie[p.code ?? ""] ?? [], photo = productImage(p.category, p.imageUrl, p.code), nom = typo(p.name), palier = paliers(p.priceTiers)[0], prix = `${euros(p.priceCents)}\u00a0€`;
-  const alt = (v: { nom: string }) => esc(p.name + (v.nom ? `, ${v.nom.toLowerCase()}` : "")), voisins = [...tries.filter((x) => x.category === p.category), ...tries.filter((x) => x.category !== p.category && PHARES.includes(x.code ?? "")), ...tries].filter((x) => x.id !== p.id);
+  const alt = (v: { nom: string; grande: string }) => esc(altFichier(v.grande) || p.name + (v.nom ? `, ${v.nom.toLowerCase()}` : "")), voisins = [...tries.filter((x) => x.category === p.category), ...tries.filter((x) => x.category !== p.category && PHARES.includes(x.code ?? "")), ...tries].filter((x) => x.id !== p.id);
   return {
     fiche_nom: () => nom, fiche_prix: () => prix, fiche_lien: () => `${boutique}?p=${encodeURIComponent(p.id)}&amp;ouvrir=1`, fiche_action: () => (objetOf(p.category) || p.category === "pack" ? "Personnaliser" : "Commander"),
     fiche_tarif: () => `<b>${prix}</b>${p.compareAtCents && p.compareAtCents > p.priceCents ? `<s>${euros(p.compareAtCents)}\u00a0€</s>` : ""}${mentionAbonnement(p)?.sans ? `<span class="sans">${mentionAbonnement(p)!.texte}</span>` : ""}${palier ? `<span>${typo(libellePalier(palier).replace(/,00(?=\s*€)/g, "").replace(/\s+€/g, " €"))}</span>` : ""}`,
@@ -127,6 +128,7 @@ function blocsFiche({ p, ville, places }: Vue, g: Gamme, d: Donnees, tries: Prod
     fiche_texte: () => (p.description ? `<p class="texte">${typo(p.description)}</p>` : ""),
     fiche_places: () => (places == null || !ville ? "" : `<p class="places${places > 0 ? "" : " non"}">${places > 0 ? "Offre encore disponible" : "Offre complète"} à ${esc(ville)}</p>`),
     fiche_points: () => pointsFiche(p, false).map((x) => `<li>${typo(x)}</li>`).join(""),
+    fiche_photos: () => photosFiche(p.code),
     fiche_second: () => (p.code === "carte-nfc-pro" ? '<a class="bt vide" href="/configurateur">La dessiner en 3D</a>' : ""),
     fiche_voisins: () => [...new Set(voisins)].slice(0, 4).map((x) => tuile(x, d, 420, "h3")).join("\n"),
     fiche_scene: () => (vues.length ? `<div class="scene" style="--c:${vues[0].coul}"><div class="plateau"><img id="vue" fetchpriority="high" alt="${alt(vues[0])}" src="${vues[0].grande}"></div>${vues.length > 1 ? `<div class="vues" role="group" aria-label="Autres vues">${vues.map((v, i) => `<button type="button" aria-pressed="${!i}" data-g="${v.grande}" data-c="${v.coul}" data-a="${alt(v)}"${v.choix ? ` data-m="${v.choix}"` : ""}><img alt="" src="${v.petite}">${esc(v.nom)}</button>`).join("")}</div>` : ""}</div>`
@@ -149,7 +151,7 @@ export function ecrire(page: PageVitrine, g: Gamme, vue?: Vue): string {
     boutique: () => boutique, mesure: () => MESURE, nb: () => NOMBRES[tries.length] ?? String(tries.length),
     catalogue: () => tries.map((x) => tuile(x, d, 420, "h2", true)).join("\n"), phares: () => phares.map((x) => tuile(x, d, 480, "h3")).join("\n"),
     liens_metiers: () => ms.map(([, m]) => `<a href="${chemin(m)}">${esc(m.nom)}</a>`).join(" "),
-    metiers: () => ms.map(([, m]) => `<li><a href="${chemin(m)}"><div class="tuile"><img loading="lazy" alt="" src="${m.image}"></div>${esc(m.nom)}</a></li>`).join("\n"),
+    metiers: () => ms.map(([, m]) => `<li><a href="${chemin(m)}"><div class="tuile"><img loading="lazy" alt="${esc(altVitrine(`metier-${m.modele}`))}" src="${m.image}"></div>${esc(m.nom)}</a></li>`).join("\n"),
     boutons_metiers: () => ms.map(([k, m]) => `<button type="button" data-v="pro-${k}"><div class="tuile"><img alt="" src="${m.image}"></div>${esc(m.nom)}</button>`).join(""),
     json_metiers: () => JSON.stringify(Object.fromEntries(ms.map(([k, m]) => [k, [m.nom.toLowerCase(), m.modele]]))),
     tarif: () => JSON.stringify({ base: p["carte-nfc-pro"] / 100, groupe: p.groupe / 100, des: palier?.min ?? 99999, cadeau: g.cadeauDes ? g.cadeauDes / 100 : 0, carbone: SUPPLEMENT_CARBONE / 100 }),
@@ -162,7 +164,7 @@ export function ecrire(page: PageVitrine, g: Gamme, vue?: Vue): string {
   h = h.replace(/\[\[([a-z_]+)\]\]/g, (tout, k: string) => (k in blocs ? blocs[k]() : tout));
   const texte = (x: string) => x.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
   const faq = [...h.matchAll(/<details(?: class="q")?(?: open)?><summary>([^<]*)<\/summary><p>([^]*?)<\/p><\/details>/g)].map((m): [string, string] => [texte(m[1]), texte(m[2])]);
-  return h.replace("[[tete]]", () => tete(page, faq, vue));
+  return h.replace("[[tete]]", () => tete(page, faq, vue) + (page === "carte-nfc" ? schemasCartes(g.produits).map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, "\\u003c")}</script>`).join("") : ""));
 }
 export async function rendre(page: PageVitrine, vue?: Vue) { return ecrire(page, await gamme(), vue); }
 /** Produit inconnu ou retiré : la boutique, avec un mot d'explication. */

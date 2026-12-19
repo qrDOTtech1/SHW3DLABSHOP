@@ -28,6 +28,12 @@ describe("fiches produit et création de site", () => {
     const l = [...ecrire("produit", G).matchAll(/<script type="application\/ld\+json">([^]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
     expect(l).toEqual(JSON.parse(JSON.stringify(schemasFiche(F())))); expect(l[0].offers.price).toBe("29.00");
   });
+  it("photos : décrites, sous « Comment ça marche », rien pour un produit sans image préparée", () => {
+    const h = ecrire("produit", G), i = h.indexOf('id="photos"'); expect(i).toBeGreaterThan(h.indexOf("Comment ça marche")); expect(i).toBeLessThan(h.indexOf("À voir aussi"));
+    expect(h).toMatch(/id="vue"[^>]*alt="Présentoir avis Google en relief/); expect(ecrire("produit", G, { p: F({ code: "nouveau" }) })).not.toContain('id="photos"');
+    const c = ecrire("carte-nfc", { ...G, produits: G.produits.map((p) => ({ ...p, durationMinutes: 4320 })) }), l = [...c.matchAll(/<script type="application\/ld\+json">([^]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+    expect(l.map((x) => x["@type"])).toEqual(["FAQPage", "Product", "ItemList"]); expect(l[1].offers.price).toBe("26.50"); expect(c.match(/<img [^>]*alt=""/g)).toBeNull();
+  });
   it("l'offre envoyée à la main reste cachée de Google et affiche son compteur", () => {
     const p = F({ code: "offre-lancement-artisan", category: "pack" });
     expect(ecrire("produit", G, { p, ville: "Vannes <i>", places: 3 })).toMatch(/noindex, nofollow[^]*Offre encore disponible à Vannes &lt;i&gt;/);

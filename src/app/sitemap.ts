@@ -29,7 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE}${URL_PRESENTOIR}`, lastModified: maj, changeFrequency: "weekly", priority: 0.9, images: [...imagesProduit("presentoir-avis").map((x) => x.src), ...METIERS_PRESENTOIR.map((m) => photoPresentoir(m.modele))].map((x) => SITE + x) },
     ...METIERS_PRESENTOIR.map((m) => ({ url: `${SITE}${URL_PRESENTOIR}/${m.slug}`, lastModified: maj, changeFrequency: "monthly" as const, priority: 0.8, images: ["trois_quarts", "face", "situation"].map((v) => SITE + photoPresentoir(m.modele, v)) })),
     ...CADEAUX.map((c) => ({ url: `${SITE}/${c.slug}`, lastModified: maj, changeFrequency: "monthly" as const, priority: 0.8, images: [imageSouvenir(c.photo, "situation"), ...c.modeles.map((m) => imageSouvenir(m))].map((x) => SITE + x) })),
-    { url: `${SITE}/cartes-nfc`, lastModified: maj, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${SITE}/cartes-nfc`, lastModified: maj, changeFrequency: "weekly", priority: 0.9, images: ["carte-nfc-pro", "carte-nfc-essentiel", "carte-qr"].flatMap((c) => imagesProduit(c).slice(0, 2)).map((x) => SITE + x.src) },
     ...produits.map((p) => ({ url: `${SITE}/produits/${p.code}`, lastModified: maj, changeFrequency: "weekly" as const, priority: 0.8, images: imagesProduit(p.code).map((x) => SITE + x.src) })),
     { url: `${SITE}/blog`, lastModified: maj, changeFrequency: "weekly", priority: 0.6 },
     ...publies().map((a) => ({ url: `${SITE}/blog/${a.slug}`, lastModified: maj, changeFrequency: "monthly" as const, priority: 0.7 })),

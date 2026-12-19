@@ -62,6 +62,13 @@ export function metaFiche(p: Fiche) {
     chemin: `/produits/${p.code}`, cachee: Boolean(p.code?.startsWith("offre-")) };   // offre envoyée à la main : jamais dans Google
 }
 
+/** /cartes-nfc : la carte montrée en tête avec son prix, et la liste des trois cartes comparées. */
+export function schemasCartes(produits: { code: string | null; name: string; description: string | null; priceCents: number; category: string; imageUrl: string | null; durationMinutes?: number }[]): object[] {
+  const pro = produits.find((p) => p.code === "carte-nfc-pro"), trois = ["carte-nfc-pro", "carte-nfc-essentiel", "carte-qr"].map((c) => produits.find((p) => p.code === c)).filter((p) => p !== undefined);
+  return [...(pro?.durationMinutes ? [schemasFiche(pro as Fiche)[0]] : []),
+    ...(trois.length ? [{ "@context": "https://schema.org", "@type": "ItemList", itemListElement: trois.map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.name, url: `${SITE}/produits/${p.code}` })) }] : [])];
+}
+
 /** Données structurées : le produit et le fil d'Ariane. */
 export function schemasFiche(p: Fiche): object[] {
   const { image } = metaFiche(p), images = imagesProduit(p.code).map((x) => SITE + x.src);
