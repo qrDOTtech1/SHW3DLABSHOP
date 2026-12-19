@@ -85,7 +85,7 @@ export async function gamme(): Promise<Gamme> {
 const typo = (s: string) => esc(s).replace(/ ([€:!?»]|;(?=\s))/g, "\u00a0$1").replace(/« /g, "«\u00a0");
 
 const NOMBRES = ["Zéro", "Un", "Deux", "Trois", "Quatre", "Cinq", "Six", "Sept", "Huit", "Neuf", "Dix", "Onze", "Douze", "Treize", "Quatorze", "Quinze", "Seize", "Dix-sept", "Dix-huit", "Dix-neuf", "Vingt"];
-const PHARES = ["presentoir-avis", "carte-nfc-pro", "carte-bi-tag", "pack-artisan"];
+const PHARES = ["presentoir-avis", "carte-nfc-pro", "carte-souvenir", "pack-artisan"];
 const boutique = `/b/${SHOP_SLUG}`;
 
 function famille(p: Produit) {
@@ -154,7 +154,7 @@ function blocsFiche({ p, ville, places }: Vue, g: Gamme, d: Donnees, tries: Prod
 export function ecrire(page: PageServie, g: Gamme, vue?: Vue, { allume = aucun, creer }: { allume?: Allume; creer?: DonneesCreer } = {}): string {
   if (page === "produit" && !vue) throw new Error("fiche produit sans produit");
   if (page === "creer" && !creer) throw new Error("configurateur sans produit");
-  const d = donnees(), p = tarifs(g), rang = (x: Produit) => { const i = d.produits.findIndex((y) => y.c === x.code); return i < 0 ? 999 : i; };
+  const d = donnees(), p = tarifs(g), rang = (x: Produit) => { if (x.code === "carte-souvenir") return 1.5; /* le cadeau se voit tout de suite : il était dernier sur dix-sept, introuvable (19/12) */ const i = d.produits.findIndex((y) => y.c === x.code); return i < 0 ? 999 : i; };
   const tries = [...g.produits].sort((a, b) => rang(a) - rang(b)), phares = [...PHARES.map((c) => tries.find((x) => x.code === c)).filter((x): x is Produit => Boolean(x)), ...tries.filter((x) => !PHARES.includes(x.code ?? ""))].slice(0, 4);
   const metier = (modele: string) => METIERS.find((m) => m.modele === modele), chemin = (m: { modele: string }) => `/cartes-nfc/${metier(m.modele)?.slug ?? ""}`, ms = Object.entries(d.metiers);
   const souvenir = g.produits.find((x) => x.category === "souvenir"), pro = g.produits.find((x) => x.code === "carte-nfc-pro"), palier = paliers(pro?.priceTiers)[0];

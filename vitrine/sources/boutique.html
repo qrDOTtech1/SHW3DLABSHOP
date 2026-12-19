@@ -12,10 +12,11 @@
 @media(max-width:820px),(orientation:portrait){.haut{grid-template-columns:1fr;padding-top:6rem}.barre{top:67px;padding:.6rem 1.1rem}.barre label{display:none}.grille{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem .8rem;padding-top:1.3rem}.grille a{grid-template-columns:1fr}.grille b{margin-top:0}.grille p{font-size:.96rem}.trois{grid-template-columns:1fr}}
 </style><script>{{inclure:theme.js}}</script></head><body>
 <a class="saut" href="#liste">Aller aux produits</a>
+{{bouton:SOLUTION.html|M'aider à choisir}}
 {{inclure:entete.html}}
 <main>
 <div class="haut"><h1 class="affiche">La boutique</h1><p>{{nb}} produits, fabriqués à la commande et à votre nom. Livraison offerte en France{{cadeau}}, et un porte-clé NFC offert dès {{p:cadeau}} €{{/cadeau}}.<br><span class="fr"><i></i>Fabriqué en France</span></p></div>
-<div class="barre"><div class="filtres" id="filtres" role="group" aria-label="Filtrer les produits"><button aria-pressed="true" data-f="">Tout</button><button aria-pressed="false" data-f="cartes">Cartes</button><button aria-pressed="false" data-f="bi-tag">Bi Tag</button><button aria-pressed="false" data-f="porte-cles">Porte-clés</button><button aria-pressed="false" data-f="presentoirs">Présentoirs</button><button aria-pressed="false" data-f="cartes-outils">Cartes-outils</button>{{souvenir}}<button aria-pressed="false" data-f="souvenirs">Souvenirs</button>{{/souvenir}}<button aria-pressed="false" data-f="packs">Packs</button></div><label><span style="position:absolute;left:-999px">Trier</span><select id="tri"><option value="">Nos préférés</option><option value="p">Prix croissant</option></select></label></div>
+<div class="barre"><div class="filtres" id="filtres" role="group" aria-label="Filtrer les produits"><button aria-pressed="true" data-f="">Tout</button><button aria-pressed="false" data-f="cartes">Cartes</button>{{souvenir}}<button aria-pressed="false" data-f="souvenirs">Cadeaux</button>{{/souvenir}}<button aria-pressed="false" data-f="bi-tag">Bi Tag</button><button aria-pressed="false" data-f="porte-cles">Porte-clés</button><button aria-pressed="false" data-f="presentoirs">Présentoirs</button><button aria-pressed="false" data-f="cartes-outils">Cartes-outils</button><button aria-pressed="false" data-f="packs">Packs</button></div><label><span style="position:absolute;left:-999px">Trier</span><select id="tri"><option value="">Nos préférés</option><option value="p">Prix croissant</option></select></label></div>
 <ul class="grille" id="liste" aria-live="polite">
 {{catalogue}}
 </ul>
@@ -23,7 +24,7 @@
 <section class="fin perdu"><h2 class="affiche">Besoin d'un conseil ? Deux questions suffisent.</h2><a class="bt" href="SOLUTION.html">Trouver ma solution</a></section>
 </main>
 {{inclure:pied.html}}
-<div class="achat-mobile"><a class="bt" href="CONFIGURATEUR.html">Créer ma carte <b>{{p:carte-nfc-pro}} €</b></a></div>
+<div class="achat-mobile"><a class="bt" href="SOLUTION.html">M'aider à choisir</a></div>
 <script>
 (function(){var l=document.getElementById("liste"),li=[].slice.call(l.children),bs=[].slice.call(document.querySelectorAll("#filtres button")),t=document.getElementById("tri");
 function maj(f){bs.forEach(function(b){b.setAttribute("aria-pressed",b.dataset.f===f)});li.slice().sort(function(a,b){return t.value?a.dataset.p-b.dataset.p:li.indexOf(a)-li.indexOf(b)}).forEach(function(x){x.hidden=f&&(" "+x.dataset.c+" ").indexOf(" "+f+" ")<0;l.appendChild(x)})}

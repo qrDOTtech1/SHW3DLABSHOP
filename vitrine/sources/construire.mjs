@@ -93,7 +93,7 @@ for (const n of nums) {
   let bouton = "";
   while (/\{\{inclure:/.test(h)) h = await remplacer(h, /\{\{inclure:([^}]+)\}\}/g, (f) => texteDe(f));
   h = h.replace(/\{\{bouton:([^|}]+)\|([^\n]+?)\}\}\n/, (_, l, b) => { bouton = `<a class="bt" href="${l}">${b}</a></header>`; return ""; });   // bouton d'en-tête propre à la page
-  if (bouton) h = h.replace(/<a class="bt" href="CONFIGURATEUR\.html">[^\n]*<\/header>/, () => bouton);
+  if (bouton) h = h.replace(/<a class="bt" href="BOUTIQUE\.html">[^\n]*<\/header>/, () => bouton);
   h = h.replace("{{barre}}", n === "accueil" ? "" : "plein").replace(`href="${n.toUpperCase()}.html">`, `href="${n.toUpperCase()}.html" aria-current="page">`);
   if (["accueil", "boutique", "solution", "carte-nfc"].includes(n)) { for (const k in html) h = h.replace(`{{${k}}}`, () => SITE ? `[[${k}]]` : html[k]);
     if (h.includes("{{json_images}}")) { const o = {}; for (const k of [...METIERS.map((m) => "metier-" + m[1]), "porte-cle", "pied", "support-btp", "support", "souvenir-chanson", "souvenir-mariage", "souvenir-naissance", "souvenir-voyage", "piece", "presentoir", "pack-artisan", "apex", "homedeck"]) o[k] = await detoure(k, 560); o.site = adresse(fs.readFileSync(path.join(ici, "poses/4-site.webp")), "4-site", "webp"); h = h.replace("{{json_images}}", () => JSON.stringify(o)); } }

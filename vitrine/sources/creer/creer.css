@@ -104,3 +104,14 @@ dialog{border:0;border-radius:24px;padding:1.6rem;width:min(94vw,44rem);max-heig
 @media(orientation:landscape) and (max-height:560px) and (max-width:48em){.achat .bt.vide{display:none}.lien.retour2{display:block}}
 @media(forced-colors:active){.images>button[aria-checked=true] i,.teintes button[aria-checked=true],.pictos button[aria-checked=true],.ecritures button[aria-checked=true]{outline:4px solid Highlight}}
 @media print{.achat,.gestes{display:none}}
+/* logo des le premier ecran : range plus loin, personne ne le trouvait (Steven, 19/12) */
+.logo-tot{margin:1.1rem 0}.titre-logo{margin:0 0 .2rem}.logo-tot .aide{margin-bottom:0}
+/* « Payer 25 € » et « Étape suivante », partout, même en plein écran */
+#payer{flex:0 1 auto;text-align:left;border:2px solid var(--encre);border-radius:18px;background:none;color:var(--encre);min-height:58px;padding:.35rem 1.1rem;cursor:pointer;font:inherit}#payer[hidden]{display:none}#payer .mot-payer{display:inline;color:inherit;font-size:1.3rem;font-weight:780}#payer strong{display:inline;font-size:1.3rem}#payer:hover{background:var(--papier2)}.achat{justify-content:space-between}
+.continuer{flex:none;display:flex;gap:.6rem;padding:.6rem 1rem calc(.7rem + env(safe-area-inset-bottom));border-top:1.5px solid var(--trait)}.continuer .bt{flex:1 1 0;min-height:54px;padding:.3rem .8rem;font-size:1.1rem;white-space:nowrap;justify-content:center;text-align:center}.continuer .go{background:var(--or);color:#190900}.clavier .continuer{display:none}.plein .vue.dessus button:nth-child(2){margin-left:auto}
+@media(max-width:820px),(orientation:portrait){#payer{min-height:56px;padding:.3rem .9rem}#payer .mot-payer,#payer strong{font-size:1.15rem}}
+.achat .prix .info-paie,.payer-plein .info-paie{display:block;font-size:1rem;font-weight:520;line-height:1.2;color:var(--doux);white-space:nowrap}.payer-plein{flex-direction:column;line-height:1.2}.payer-plein b{display:block}
+@media(max-width:820px),(orientation:portrait){#payer{flex:1 1 auto;min-width:0}.achat .prix .info-paie,.payer-plein .info-paie{font-size:.9rem}.achat>.bt.vide{display:none}.lien.retour2{display:block}.continuer{padding-inline:.8rem}.continuer .payer-plein{flex:1.25 1 0;padding-inline:.3rem}.continuer .bt{font-size:1.05rem}}
+.continuer .payer-plein{border-radius:18px}
+@media(max-width:820px),(orientation:portrait){.continuer .payer-plein{flex:1.4 1 0;padding-inline:.2rem}.payer-plein .info-paie{font-size:.85rem}.continuer .go{flex:1 1 0;padding-inline:.4rem}.logo-tot .aide:not([role=status]){display:none}.logo-tot{margin:.8rem 0}}
+@media(max-width:374px){.continuer .info-paie{display:none}.continuer .payer-plein,.continuer .go{flex:1 1 0;min-width:0;font-size:1rem;padding-inline:.2rem}}

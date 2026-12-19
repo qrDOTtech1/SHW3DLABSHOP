@@ -15,7 +15,7 @@
   <picture data-k="porte_cle"><source media="(orientation:portrait)" srcset="{{pose:2-porte_cle-p}}"><img alt="Porte-clé NFC noir et or à côté d'un téléphone qui affiche la fiche de contact d'un salon de coiffure" src="{{pose:2-porte_cle-l}}"></picture></div>
  <canvas id="toile-scan" aria-hidden="true"></canvas>
  <div class="mots"><h1>La carte de visite qu'on garde.</h1><p id="dit" aria-live="polite">Votre client approche son téléphone et touche la notification. Votre fiche contact s'affiche, sans appli.</p>
-  <div class="act"><a class="bt" id="achat1" href="CONFIGURATEUR.html">Créer ma carte <b>{{p:carte-nfc-pro}} €</b></a><button class="bt vide rejouer" id="rejouer">Refaire le geste</button></div><span class="fr"><i></i>Fabriqué en France</span></div>
+  <div class="act"><a class="bt" id="achat1" href="BOUTIQUE.html">Choisir mon objet</a><button class="bt vide rejouer" id="rejouer">Refaire le geste</button></div><span class="fr"><i></i>Fabriqué en France</span></div>
  <div class="choix" role="tablist" aria-label="Choisir un objet"><button role="tab" data-objet="carte" aria-selected="true">Carte NFC Pro<b>{{p:carte-nfc-pro}} €</b></button><button role="tab" data-objet="presentoir" aria-selected="false" tabindex="-1">Présentoir avis<b>{{p:presentoir-avis}} €</b></button><button role="tab" data-objet="porte_cle" aria-selected="false" tabindex="-1">Porte-clé NFC<b>{{p:porte-cle-nfc}} €</b></button><span class="aide">Attrapez le téléphone,<br>et essayez.</span></div>
 </div>
 <section class="choix2" id="choix" aria-label="C'est pour qui ?"><a href="SOLUTION.html#moi" style="--c:#f7c521;--e:#1c1200"><div><img loading="lazy" alt="" src="{{detoure:porte-cle|560}}"><h2 class="affiche">Pour moi</h2><p>Un cadeau, une réparation, une idée à fabriquer.</p></div></a><a href="SOLUTION.html#pro" style="--c:#7d2638;--e:#fff"><div><img loading="lazy" alt="" src="{{detoure:presentoir|560}}"><h2 class="affiche">Pour mon activité</h2><p>Cartes, avis Google, site, appareils sur mesure.</p></div></a></section>
@@ -45,7 +45,7 @@
   <section><div><h2>Votre nom se sent sous le doigt.</h2><p>Les deux dernières couches montent le texte et le logo en relief.</p></div></section>
   <section><div><h2>À vous de la dessiner.</h2><p>Votre nom, votre métier, vos couleurs : vous la voyez en 3D pendant que vous l'écrivez.</p>
    <div class="teintes" role="group" aria-label="Couleurs de la carte"><button aria-pressed="true" data-t="#efe6d2,#6d1f2c,unie,unie" data-c="creme,bordeaux,{{p:carte-nfc-pro}}"><i style="--a:#efe6d2;--b:#6d1f2c"></i>Crème et bordeaux</button><button aria-pressed="false" data-t="#1d1d1f,#c9a227,unie,soie" data-c="noir,or,{{p:carte-nfc-pro+3}}"><i style="--a:#1d1d1f;--b:#c9a227"></i>Noir et or soie</button><button aria-pressed="false" data-t="#3a3d42,#f26b1d,unie,unie" data-c="anthracite,orange,{{p:carte-nfc-pro}}"><i style="--a:#3a3d42;--b:#f26b1d"></i>Anthracite et orange</button></div>
-   <a class="bt" id="achat3" href="CONFIGURATEUR.html?fond=creme&amp;deco=bordeaux">Créer ma carte <b>{{p:carte-nfc-pro}} €</b></a></div></section>
+   <a class="bt" id="achat3" href="CONFIGURATEUR.html?fond=creme&amp;deco=bordeaux">Personnaliser cette carte <b>{{p:carte-nfc-pro}} €</b></a></div></section>
  </div>
 </div>
 <section class="suite liens" id="par-metier" tabindex="-1"><h2>Votre carte, par métier</h2><p>{{liens_metiers}}</p></section>
@@ -57,19 +57,19 @@
 <details><summary>Et si quelque chose ne va pas ?</summary><p>Satisfait ou refait. Envoyez-nous une photo, et nous refaisons la carte ou la remboursons.</p></details></div></section>
 </main>
 {{inclure:pied.html}}
-<div class="achat-mobile"><a class="bt" id="achat2" href="CONFIGURATEUR.html">Créer ma carte <b>{{p:carte-nfc-pro}} €</b></a></div>
+<div class="achat-mobile"><a class="bt" id="achat2" href="BOUTIQUE.html">Choisir mon objet</a></div>
 <script>
 (function(){var D=document,h=D.documentElement,$=function(i){return D.getElementById(i)},tous=function(s){return[].slice.call(D.querySelectorAll(s))};
 var scan=window.S_SCAN=SHW_SCENE($("scan")),imp=window.S_IMP=SHW_SCENE($("impression")),bs=tous(".choix button");
-var I={carte:["Votre client approche son téléphone et touche la notification. Votre fiche contact s'affiche, sans appli.","Créer ma carte","{{p:carte-nfc-pro}} €","CONFIGURATEUR.html","La fiche contact est ouverte. Un bouton, et vous êtes dans son répertoire."],
-presentoir:["Un téléphone approché, une notification touchée : votre page d'avis est là.","Créer mon présentoir","{{p:presentoir-avis}} €","https://shw3d.pro/produits/presentoir-avis","Votre page d'avis est ouverte. Il ne reste qu'à choisir les étoiles."],
-porte_cle:["Votre carte de visite, accrochée à vos clés.","Créer mon porte-clé","{{p:porte-cle-nfc}} €","https://shw3d.pro/produits/porte-cle-nfc","La même fiche contact, toujours dans votre poche."]};
-function lien(a,t){a.innerHTML=t[1]+" <b>"+t[2]+"</b>";a.href=t[3]}
-function choisir(k){bs.forEach(function(b){var o=b.dataset.objet===k;b.setAttribute("aria-selected",o);b.tabIndex=o?0:-1});h.dataset.objet=k;$("dit").textContent=I[k][scan.mode==="3d"?0:4];lien($("achat1"),I[k]);barre();
+var I={carte:["Votre client approche son téléphone et touche la notification. Votre fiche contact s'affiche, sans appli.","Personnaliser cette carte","{{p:carte-nfc-pro}} €","CONFIGURATEUR.html","La fiche contact est ouverte. Un bouton, et vous êtes dans son répertoire."],
+presentoir:["Un téléphone approché, une notification touchée : votre page d'avis est là.","Personnaliser ce présentoir","{{p:presentoir-avis}} €","https://shw3d.pro/produits/presentoir-avis","Votre page d'avis est ouverte. Il ne reste qu'à choisir les étoiles."],
+porte_cle:["Votre carte de visite, accrochée à vos clés.","Personnaliser ce porte-clé","{{p:porte-cle-nfc}} €","https://shw3d.pro/produits/porte-cle-nfc","La même fiche contact, toujours dans votre poche."]};
+/* tant que rien n'est choisi, aucun objet n'est imposé (essai d'une vraie personne, 19/12) */var tout=["","Choisir mon objet","","BOUTIQUE.html"],pris=false;function lien(a,t){a.innerHTML=t[1]+(t[2]?" <b>"+t[2]+"</b>":"");a.href=t[3]}
+function choisir(k){bs.forEach(function(b){var o=b.dataset.objet===k;b.setAttribute("aria-selected",o);b.tabIndex=o?0:-1});h.dataset.objet=k;$("dit").textContent=I[k][scan.mode==="3d"?0:4];lien($("achat1"),pris?I[k]:tout);barre();
 tous("#scan .fixe picture").forEach(function(p){p.classList.toggle("vu",p.dataset.k===k)});if(scan.objet)scan.objet(k)}
-bs.forEach(function(b,i){b.onclick=function(){choisir(b.dataset.objet)};b.onkeydown=function(e){var d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;if(d){e.preventDefault();var n=bs[(i+d+3)%3];n.focus();choisir(n.dataset.objet)}}});
+bs.forEach(function(b,i){b.onclick=function(){pris=true;choisir(b.dataset.objet)};b.onkeydown=function(e){var d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;if(d){e.preventDefault();var n=bs[(i+d+3)%3];n.focus();pris=true;choisir(n.dataset.objet)}}});
 $("rejouer").onclick=function(){if(scan.rejouer)scan.rejouer()};scan.geste=function(e,k){$("dit").textContent=I[k][e==="ouvert"?4:0]};scan.quand(function(m){if(m==="2d")$("dit").textContent=I[h.dataset.objet][4]});
-var serie=$("impression"),haut=null;function barre(){var b=scrollY>innerHeight*.72;$("barre").classList.toggle("plein",b);var z=serie.getBoundingClientRect();D.body.classList.toggle("nuit-section",z.top<60&&z.bottom>(innerWidth<820?innerHeight-40:60));var t=b?I.carte:I[h.dataset.objet],c=t[3]+b;if(c!==haut){haut=c;lien($("achat2"),t)}}
+var serie=$("impression"),haut=null;function barre(){var b=scrollY>innerHeight*.72;$("barre").classList.toggle("plein",b);var z=serie.getBoundingClientRect();D.body.classList.toggle("nuit-section",z.top<60&&z.bottom>(innerWidth<820?innerHeight-40:60));var t=b||!pris?tout:I[h.dataset.objet],c=t[3]+b;if(c!==haut){haut=c;lien($("achat2"),t)}}
 var im=tous("#impression .fixe picture");function maj(){barre();if(imp.mode==="3d")return;var b=serie.getBoundingClientRect(),p=Math.min(1,Math.max(0,-b.top/(b.height-innerHeight))),k=Math.round(p*5);im.forEach(function(e,i){e.classList.toggle("vu",i===k)});serie.style.setProperty("--fin",k===5?1:0)}
 addEventListener("scroll",maj,{passive:true});maj();imp.quand(maj);
 $("passer-impression").onclick=function(e){e.preventDefault();var s=$("par-metier");s.scrollIntoView({behavior:"instant",block:"start"});s.focus({preventScroll:true})};
