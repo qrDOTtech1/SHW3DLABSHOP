@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { workerAuthorized } from "@/lib/nfc-render";
+import { posteAutorise } from "@/lib/nfc-render";
 import { shopBusiness } from "@/lib/atelier-api";
 import { serialiserLots } from "@/lib/atelier-postal";
 import { appUrl } from "@/lib/stripe";
@@ -14,7 +14,7 @@ const schema = z.object({
 
 /** 3DLAB : tournées postales (lots de courrier) et leurs cartes offertes à imprimer, une par commerce. */
 export async function POST(request: Request) {
-  if (!workerAuthorized(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await posteAutorise(request))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const parsed = schema.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
   const shop = await shopBusiness();

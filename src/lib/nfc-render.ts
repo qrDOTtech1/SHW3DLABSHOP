@@ -1,5 +1,5 @@
 import "server-only";
-import { createHmac } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 import { toEngineSettings, type NfcConfig } from "@/lib/nfc-catalog";
 
@@ -48,15 +48,15 @@ export async function enqueueRender(cfg: NfcConfig, opts: { limitPending?: boole
   return { hash, status: "pending" as const };
 }
 
-/** Accès des ateliers SHW 3DLAB (rendus + commandes) : une seule clé partagée, ATELIER_API_KEY. */
-export function workerAuthorized(request: Request): boolean {
-  const key = process.env.ATELIER_API_KEY;
-  if (!key || key.length < 16) return false;
-  const got = request.headers.get("authorization") ?? "";
-  // comparaison à temps constant
-  const expected = `Bearer ${key}`;
-  if (got.length !== expected.length) return false;
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= got.charCodeAt(i) ^ expected.charCodeAt(i);
-  return diff === 0;
+/** Accès des ateliers SHW 3DLAB (rendus, commandes, tournées) : un poste autorisé depuis l'admin, ou la clé de service. */
+export async function posteAutorise(request: Request): Promise<boolean> {
+  const jeton = /^Bearer (\S{16,200})$/.exec(request.headers.get("authorization") ?? "")?.[1];
+  if (!jeton) return false;
+  const recu = createHash("sha256").update(jeton).digest();
+  const cle = process.env.ATELIER_API_KEY;
+  if (cle && cle.length >= 16 && timingSafeEqual(recu, createHash("sha256").update(cle).digest())) return true;
+  const poste = await db.atelierPoste.findUnique({ where: { empreinte: recu.toString("hex") } });
+  if (!poste?.autoriseLe) return false;
+  if (!poste.vuLe || Date.now() - poste.vuLe.getTime() > 60_000) await db.atelierPoste.updateMany({ where: { id: poste.id }, data: { vuLe: new Date() } }).catch(() => null);
+  return true;
 }

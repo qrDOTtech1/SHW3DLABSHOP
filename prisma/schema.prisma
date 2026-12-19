@@ -1134,3 +1134,16 @@ model DemandeFichier {
   @@index([demandeId])
   @@map("demande_fichiers")
 }
+
+/// Postes 3DLAB reliés à la boutique. Le jeton reste sur le poste : seule son empreinte est gardée ici.
+model AtelierPoste {
+  id         String    @id @default(uuid())
+  nom        String
+  code       String    @unique                        // affiché des deux côtés pour vérifier que c'est le bon poste
+  empreinte  String    @unique                        // SHA-256 du jeton
+  creeLe     DateTime  @default(now()) @map("cree_le")
+  autoriseLe DateTime? @map("autorise_le")            // vide = demande en attente, effacée après 15 minutes
+  vuLe       DateTime? @map("vu_le")
+
+  @@map("atelier_postes")
+}

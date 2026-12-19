@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { workerAuthorized } from "@/lib/nfc-render";
+import { posteAutorise } from "@/lib/nfc-render";
 import { ATELIERS, serializeOrder, shopBusiness } from "@/lib/atelier-api";
 import { ATELIER_AMS, amsRequis } from "@/lib/nfc-catalog";
 import { changeOrderStatus, type OrderStatus } from "@/lib/orders";
@@ -25,7 +25,7 @@ const INTERNE: Record<string, OrderStatus> = {
 
 /** 3DLAB agit sur une commande : attribution à un atelier, projet Création 3D, statut (emails client), photo de fin. */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!workerAuthorized(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await posteAutorise(request))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const { id } = await params;
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "invalid" }, { status: 400 });

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { workerAuthorized } from "@/lib/nfc-render";
+import { posteAutorise } from "@/lib/nfc-render";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,7 @@ function jpeg(b64: string): Buffer | null {
 }
 
 export async function POST(request: Request) {
-  if (!workerAuthorized(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await posteAutorise(request))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
   const { hash, images } = parsed.data;

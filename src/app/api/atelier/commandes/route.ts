@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { workerAuthorized } from "@/lib/nfc-render";
+import { posteAutorise } from "@/lib/nfc-render";
 import { serializeOrder, shopBusiness } from "@/lib/atelier-api";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ const schema = z.object({
 
 /** 3DLAB (poste de Steven ou de Hugo) : commandes de la boutique à fabriquer. */
 export async function POST(request: Request) {
-  if (!workerAuthorized(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await posteAutorise(request))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const parsed = schema.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
   const shop = await shopBusiness();

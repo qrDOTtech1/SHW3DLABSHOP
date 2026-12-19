@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { CLAIM_TIMEOUT_MS, MAX_ATTEMPTS, workerAuthorized } from "@/lib/nfc-render";
+import { CLAIM_TIMEOUT_MS, MAX_ATTEMPTS, posteAutorise } from "@/lib/nfc-render";
 
 export const dynamic = "force-dynamic";
 
 /** Le worker de l'atelier réclame le prochain rendu à faire (file FIFO ; reprise des rendus abandonnés). */
 export async function POST(request: Request) {
-  if (!workerAuthorized(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await posteAutorise(request))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const stale = new Date(Date.now() - CLAIM_TIMEOUT_MS);
 
   // réclamation atomique : une seule ligne passe de pending/abandonné à working
