@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Archivo, Bricolage_Grotesque, Inter } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 
 const inter = Inter({ subsets: ["latin"], display: "swap" });
+// polices de la vitrine, pour les pages publiques (globals.css, « .site-tete »)
+const texte = Bricolage_Grotesque({ subsets: ["latin"], display: "swap", variable: "--police-texte", preload: false });
+const affiche = Archivo({ subsets: ["latin"], display: "swap", axes: ["wdth"], variable: "--police-affiche", preload: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL((process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://shw3d.pro").replace(/\/$/, "")),
@@ -18,7 +21,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr" suppressHydrationWarning>
-      <body className={inter.className}>
+      <body className={`${inter.className} ${texte.variable} ${affiche.variable}`}>
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

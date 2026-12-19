@@ -1,5 +1,5 @@
 /** Flux Google Merchant : fonctions pures (testées). Livraison offerte en France, produits neufs fabriqués à la commande. */
-export type ProduitFlux = { code: string | null; name: string; description: string | null; priceCents: number; compareAtCents?: number | null; image: string | null };
+export type ProduitFlux = { code: string | null; name: string; description: string | null; priceCents: number; compareAtCents?: number | null; image: string | null; autres?: string[] };
 
 const echap = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 const prix = (c: number) => `${(c / 100).toFixed(2)} EUR`;
@@ -15,6 +15,7 @@ export function fluxGoogle(produits: ProduitFlux[], site: string): string {
       `<g:description>${echap(desc)}</g:description>`,
       `<g:link>${echap(`${site}/produits/${p.code}`)}</g:link>`,
       `<g:image_link>${echap(absolu(p.image!, site))}</g:image_link>`,
+      ...(p.autres ?? []).slice(0, 10).map((x) => `<g:additional_image_link>${echap(absolu(x, site))}</g:additional_image_link>`),
       "<g:availability>in_stock</g:availability>",
       // Prix réel uniquement : le prix barré des packs est la valeur des articles séparés, pas un ancien prix (règles Google).
       `<g:price>${prix(p.priceCents)}</g:price>`,

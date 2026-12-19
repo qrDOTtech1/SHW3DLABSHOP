@@ -4,6 +4,10 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**" }],
   },
+  // www.shw3d.pro mène toujours à shw3d.pro : une seule adresse pour Google et pour les cartes
+  async redirects() {
+    return [{ source: "/:chemin*", has: [{ type: "host", value: "www.shw3d.pro" }], destination: "https://shw3d.pro/:chemin*", permanent: true }];
+  },
   // pdfkit resolves its .afm font metrics relative to its own __dirname at
   // runtime. If webpack bundles it into .next/server/chunks, that path no
   // longer points at node_modules/pdfkit/js/data. Keep it external so it's

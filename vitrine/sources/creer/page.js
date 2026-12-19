@@ -368,7 +368,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 /* ---------- la scène : 2D tout de suite, 3D si elle est prête ---------- */
-const scene = $("#scene"), plat = $("#plat"), dedans = h("div"); plat.append(dedans); let S3 = null, bouge = false, verso = false, zoom2 = 1, cible = null, dernier = null, tour = 0; window.SHW = window.SHW_SCENE(scene);
+const scene = $("#scene"), plat = $("#plat"), dedans = h("div"); plat.append(dedans); let S3 = null, F = null /* « Comment il est fait » */, bouge = false, verso = false, zoom2 = 1, cible = null, dernier = null, tour = 0; window.SHW = window.SHW_SCENE(scene);
 async function peindre() {
   if (!E.cfg) { const src = C.productImage(P.category, P.image_url, P.code); if (!dedans.firstChild && src) dedans.append(h("img", { src, alt: "", style: "width:100%;height:100%;object-fit:contain" })); return; }
   const t = ++tour, c = commeImprime(JSON.parse(JSON.stringify(E.cfg))), cs = C.couleurs(c), neutre = (x) => /^#(f4f2ee|1d1d1f|ffffff|efe6d2|ecebe6)$/i.test(x.hex); R.style.setProperty("--teinte", neutre(cs.accent) ? cs.fond.hex : cs.accent.hex);
@@ -380,6 +380,7 @@ async function peindre() {
     else if (ecrit && bouge && !plein && S3) { S3.viser(null); S3.recentrer(); }      // l'objet a pu rester sur la tranche : on écrit en le voyant de face
     remarquer(c, o);
     if (S3) S3.montrer(dernier); else { dedans.innerHTML = Compose.svg(c, { ...o, face: verso ? "verso" : "recto" }); viser2(); }
+    F?.montrer(dernier, c, o.logo);
     if (ecran === "vous") vif();
   } catch (e) { console.error("[créer] dessin", e); }
 }
@@ -405,7 +406,7 @@ function placer() {
     if (plein) { const d = boite(".vue.dessus"), v = boite(".vue.zoom"), t = boite(".tiroir"); if (d) y0 = d.bottom - b.top; if (t && t.left > b.width * .35) x1 = t.left - b.left; else if (t) y1 = t.top - b.top; if (v) y1 = Math.min(y1, v.top - b.top); }
     else { const g = boite("#gestes"), fixe = getComputedStyle(scene).position === "fixed"; if (fixe) x1 = $("#feuille").getBoundingClientRect().left; y0 = R.classList.contains("clavier") && !fixe ? 0 : innerHeight < 560 && fixe ? 0 : fixe ? 80 : entete() ? 60 : 8; const a = boite("#attente"); if (a) y0 = Math.max(y0, a.bottom - b.top); if (g) y1 = g.top - b.top; }
     const m = Math.min(22, b.width * .03), r = { x: x0 + m, y: y0 + 4, w: Math.max(40, x1 - x0 - 2 * m), h: Math.max(40, y1 - y0 - 10) };
-    for (const n of [plat, $("#photos")]) Object.assign(n.style, { left: r.x + "px", top: r.y + "px", width: r.w + "px", height: r.h + "px" }); plat.style.padding = `${Math.min(r.h * .08, 60)}px ${Math.min(r.w * .07, 70)}px`; viser2();
+    for (const n of [plat, $("#photos"), $(".fab-coupe")]) if (n) Object.assign(n.style, { left: r.x + "px", top: r.y + "px", width: r.w + "px", height: r.h + "px" }); plat.style.padding = `${Math.min(r.h * .08, 60)}px ${Math.min(r.w * .07, 70)}px`; viser2();
     S3?.cadrer({ x: r.x / b.width, y: r.y / b.height, w: r.w / b.width, h: r.h / b.height });
   });
 }
@@ -417,7 +418,7 @@ function gestes() {
 }
 let vueId = "trois_quarts";
 function peindrePhotos() {
-  gestes(); const n = $("#photos"), ok = ecran === "photos" && photosVues && photos.etat === "pret" && photos.vues.length > 0; n.hidden = !ok; scene.toggleAttribute("data-photos", ok); S3?.cacher?.(ok); if (!ok) return;   // la photo exacte remplace l'objet dessiné, qui dépasserait derrière
+  gestes(); const n = $("#photos"), ok = ecran === "photos" && photosVues && !F?.actif() && photos.etat === "pret" && photos.vues.length > 0; n.hidden = !ok; scene.toggleAttribute("data-photos", ok); S3?.cacher?.(ok); if (!ok) return;   // la photo exacte remplace l'objet dessiné, qui dépasserait derrière
   const l = photos.vues, v = l.find((x) => x.id === vueId) ?? l[0], cle = l.map((x) => x.src).join() + v.id; if (n._c === cle) return; n._c = cle;
   n.replaceChildren(h("button.grande", { type: "button", "aria-label": `Agrandir la photo : ${v.nom}`, onclick: () => agrandir(v.id) }, h("img", { src: v.src, alt: `${VOTRE}, photo exacte, ${v.nom.toLowerCase()}`, onerror: () => { photosVues = false; peindrePhotos(); placer(); } }), h("span", null, v.nom)),
     choix("Les photos", l.map((x) => [x.id, x.nom, { dit: x.nom, src: x.src }]), () => v.id, (k) => { const tenu = n.contains(document.activeElement); vueId = k; suivre("vue_photo", { detail: k }); peindrePhotos(); if (tenu) $(`#photos [data-v="${k}"]`)?.focus(); }, "mini", (_l, p) => h("img", { src: p.src, alt: "" })));
@@ -521,11 +522,14 @@ new ResizeObserver(placer).observe(scene); new ResizeObserver(() => R.style.setP
 const propre = new URLSearchParams(); for (const k of ["produit", "2d", "utm_source"]) if (Q.has(k)) propre.set(k, Q.get(k));
 const s0 = history.state?.shw && SUITE.includes(history.state.k) ? history.state.k : SUITE[0], k0 = etapeDe(s0) === "dessin" || !E.manque("dessin").length ? s0 : SUITE[0];
 history.replaceState({ shw: 1, k: k0, n: 0 }, "", location.pathname + (String(propre) ? "?" + propre : "")); changer(k0, 1, true); if (k0 === "nom" && !doigt.matches && !E.repris) cherche("nom").focus({ preventScroll: true }); accorderLogo(); suivre("config_ouvert"); document.fonts?.ready.then(placer);
+if (objet && $("#fabrique [data-pas]")) import("./fabrication.js").then(({ creerFabrication }) => {
+  F = creerFabrication({ racine: $("#fabrique"), scene, produit: P, calme, Compose, pastille: (k) => C.PASTILLES[k], auChange: () => { peindrePhotos(); placer(); } }); placer(); if (dernier) F.montrer(dernier, JSON.parse(JSON.stringify(E.cfg)), logoDe(E.cfg)); F.scene(S3);
+}).catch((e) => console.error("[créer] fabrication", e));   // les textes, eux, sont déjà dans la page
 (async () => {
   const S = window.SHW; if (!objet) return S.abandon("pas de dessin"); if (S.mode !== "attente") return; S.partir(performance.now());
   try {
-    const { creerScene } = await import("./scene.js"), s = await creerScene({ toile: $("#toile"), S, etroit }); if (S.mode === "2d") return; S3 = s;
+    const { creerScene } = await import("./scene.js"), s = await creerScene({ toile: $("#toile"), S, etroit }); if (S.mode === "2d") return; S3 = s; F?.scene(s);
     s.surChoix(toucher); s.surVue?.((v) => { if (Boolean(v?.bouge) !== bouge) { bouge = !bouge; gestes(); placer(); } if (v?.face && (v.face === "verso") !== verso) { verso = v.face === "verso"; vif(); } }); s.etape(etapeDe(ecran)); if (plein) { s.plein(true); s.reperes(true); } if (dernier) s.montrer(dernier); if (verso) s.face("verso"); dedans.style.transform = ""; placer(); if (S.mode === "attente") S.pret();
   } catch (e) { console.error("[créer] 3D", e); S.abandon("erreur 3D"); }
 })();
-window.SHW.quand((m) => { if (m === "2d") { S3 = null; peindre(); placer(); } });
+window.SHW.quand((m) => { if (m === "2d") { S3 = null; F?.scene(null); peindre(); placer(); } });

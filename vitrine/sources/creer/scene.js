@@ -187,8 +187,9 @@ export async function creerScene({ toile, S, etroit = null }) {
 
   /* ---------- ce que la scène montre ---------- */
   const etat = { premier: true, etape: "dessin", face: "recto", plein: false, vise: null, entree: 1, pret: false, W: 1, H: 1, cad: { x: .06, y: .08, w: .88, h: .84 }, demi: [1, 1] };
+  let fab = null; const extra = [], ancre = V3();   // « Comment il est fait » (fabrication.js) : sa vue remplace celle du client quand on descend ; extra : ses pièces, teintées comme les autres
   let plans = { recto: null, verso: null }, cleObjet = "", nature = "", paquet = null, genre = "plat", dims = { w: 85, h: 55, ep: 2 }, corps = [V3(), V3()], couls = null, aTeindre = false; const couches = new Map(), centre = V3();
-  const teinte = { fond: new T.Color(), accent: new T.Color() }, but = { fond: new T.Color(), accent: new T.Color() }, filaments = () => [...PLAQUE, tour, pied, ...[...couches.values()].map((o) => o.m)], unie = (o) => !o.userData.lueur && o.material.userData.u.uMode.value === 0;
+  const teinte = { fond: new T.Color(), accent: new T.Color() }, but = { fond: new T.Color(), accent: new T.Color() }, filaments = () => [...PLAQUE, tour, pied, ...extra, ...[...couches.values()].map((o) => o.m)], unie = (o) => !o.userData.lueur && o.material.userData.u.uMode.value === 0;
   function habiller(o) {   // finition du filament choisi ; la teinte, elle, glisse en douceur
     const m0 = o.material; if (o.userData.lueur) { m0.color.set("#fff1cf"); m0.emissive.set("#ffb347"); m0.emissiveIntensity = .85; return; } const k = couls && couls[o.userData.coul]; if (!k) return; const m = m0, u = m.userData.u, d = k.degrade || [], f = k.finition || "unie"; u.uCreux.value = o.userData.creux ? (lumiere(k.hex) < .25 ? .45 : .74) : 1; [m.metalness, m.roughness] = MATIERES[f] || MATIERES.unie;
     u.uMode.value = d.length < 2 ? 0 : f === "multicolore" ? (k.mode === "coextrusion" ? 2 : 1) : f === "paillete" ? 3 : 0; u.uNb.value = Math.max(2, d.length); d.slice(0, 6).forEach((h, i) => u.uDeg.value[i].set(h)); u.uEtendue.value = Math.hypot(dims.w, dims.h); if (u.uMode.value) m.color.set("#fff"); else m.color.copy(teinte[o.userData.coul]);
@@ -222,7 +223,7 @@ export async function creerScene({ toile, S, etroit = null }) {
     const cleAvant = cleObjet; if (cle !== cleObjet) {
       cleObjet = cle; dims = { w: lx, h: ly, ep: recto.ep }; genre = s ? s.type : "plat"; plaque(recto.morceaux || [recto.contour], recto.ep, recto.tranches, recto.grattoir).forEach((g, i) => { const m = PLAQUE[i]; m.geometry.dispose(); m.geometry = g; }); dos.position.z = -recto.ep;
       const a = s ? (genre === "support" ? bloc : socle)(lx, ly, recto.ep, s) : null; for (const q of [...autour.children]) if (q !== tour && q !== pied) autour.remove(q); if (a && a.cartes) autour.add(a.cartes); tour.geometry.dispose(); tour.geometry = a ? a.geo : new Tas().geo(); tour.visible = !!a; tour.userData.coul = (s && s.coul) || "fond"; pied.geometry.dispose(); pied.geometry = (a && a.pied) || new Tas().geo(); pied.visible = genre === "support";
-      if (a) { face.position.copy(a.pos); face.quaternion.copy(a.quat); corps = a.boite; centre.addVectors(...corps).multiplyScalar(.5); } else { face.position.set(0, 0, 0); face.quaternion.identity(); corps = [V3(b[0], b[1], -recto.ep), V3(b[2], b[3], .6)]; centre.set((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, 0); }
+      if (a) { face.position.copy(ancre.copy(a.pos)); face.quaternion.copy(a.quat); corps = a.boite; centre.addVectors(...corps).multiplyScalar(.5); } else { face.position.copy(ancre.set(0, 0, 0)); face.quaternion.identity(); corps = [V3(b[0], b[1], -recto.ep), V3(b[2], b[3], .6)]; centre.set((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, 0); }
       if (paquet) emballage.remove(paquet.g); const c = corps[1].clone().sub(corps[0]); paquet = genre === "plat" ? enveloppe(dims.w + 14, dims.h + 14, dims.ep) : colis(c.x + 16, c.y + 16, genre === "support" ? 38 : 66); emballage.add(paquet.g);
       base = reglages(etat.etape); if (nature && nature !== recto.objet) { etat.entree = 0; etat.face = "recto"; normale(); } nature = recto.objet; cadrage();
     }
@@ -243,7 +244,7 @@ export async function creerScene({ toile, S, etroit = null }) {
       for (const k of [fin, fort]) k.children.forEach((m, i) => { m.renderOrder = 4 + i; m.position.z = i * .02; }); g.add(fin, fort); g.position.set(z.x, z.y, .75); g.userData = { fin, fort }; ou.add(g); traits.set(`${nom}|${z.id}`, g);
     } allumer();
   }
-  function allumer() { for (const [k, g] of traits) { const id = k.split("|")[1], ici = etat.etape === "dessin", { fin, fort } = g.userData; fort.visible = ici && id === eclaire; fin.visible = ici && id !== eclaire && ((reperesOn && id !== "fond" && id !== "decor") || id === survol); } }
+  function allumer() { for (const [k, g] of traits) { const id = k.split("|")[1], ici = etat.etape === "dessin" && !fab?.actif(), { fin, fort } = g.userData; fort.visible = ici && id === eclaire; fin.visible = ici && id !== eclaire && ((reperesOn && id !== "fond" && id !== "decor") || id === survol); } }
 
   /* ---------- la vue : des valeurs (v) qui rejoignent des buts (c) ; rien ne se dessine quand elles y sont ---------- */
   // lac : tourner, pit : pencher, rol : pivoter à deux doigts, lz : agrandissement (log), px py : déplacement, fl : retournement, sou svl : regard de la souris ;
@@ -271,13 +272,14 @@ export async function creerScene({ toile, S, etroit = null }) {
   const camL = V3(), qa = new T.Quaternion(), qb = new T.Quaternion(), q1 = new T.Quaternion();
   /** Place l'objet et la caméra pour un jeu de valeurs. */
   function placer(s, entree = 1) {
+    if (fab && s === v) s = fab.vue(v);
     const plat = genre === "plat", lac = s.lac + s.sou; qa.setFromAxisAngle(X, s.til + s.pit + s.svl).multiply(q1.setFromAxisAngle(Y, lac + s.fl)); qb.setFromAxisAngle(Z, lac + (plat ? 0 : s.fl)); if (plat) qb.multiply(q1.setFromAxisAngle(Y, s.fl)); pivot.quaternion.copy(qa).slerp(qb, plat ? s.pose : 1);
     const saut = plat ? s.pose * (Math.abs(Math.sin(s.fl)) * dims.w / 2 + (1 - Math.cos(s.fl)) / 2 * (1 - dims.ep)) : 0; pivot.position.set(0, 0, s.haut + saut); pivot.scale.setScalar(mix(.84, 1, 1 - (1 - entree) ** 3));   // posée à plat, la carte se soulève pour se retourner
     const dehors = 1 - s.gl; objet.position.set(s.ox - centre.x, s.oy - centre.y + (plat ? dehors * dims.h * .7 : 0), s.oz - centre.z + (plat ? 0 : dehors * 60)); objet.rotation.z = s.orz;
     emballage.visible = s.pk > .01; emballage.position.set(s.ax, s.ay - (plat ? (1 - s.pk) * 60 : 0), plat ? s.az : s.az - centre.z - (1 - s.pk) * 8); emballage.rotation.z = s.arz; emballage.scale.setScalar(Math.max(.01, mix(.7, 1, s.pk))); if (paquet && emballage.visible) paquet.fermer(borne(s.fe, 0, 1));
     plateau.visible = s.pla > .01; const R = rayon() * mix(.8, 1, s.pla); plateau.scale.set(R, R, 4 * s.pla + .01); plateau.position.z = 2 * s.pla; const lw = corps[1].x - corps[0].x, lp = corps[1].y - corps[0].y, tn = Math.abs(Math.sin(lac)), px = plat ? lw * Math.abs(Math.cos(lac)) + 12 : lw * (1 - tn) + lp * tn, py = plat ? 16 + lw * tn * .5 : lp * (1 - tn) + lw * tn; halo.scale.set(mix(px * .85, R * 1.28, s.pla), mix(py * .95, R * 1.28, s.pla), 1); halo.position.set(0, 0, .05); halo.material.opacity = mix(1, .6, s.pk);
     const el = borne(s.el + s.pose * (s.pit + s.svl), RAD, 89.5 * RAD), z = Math.exp(s.lz), co = Math.cos(s.rol), si = Math.sin(s.rol), vise = pivot.position.z - saut; cam.position.set(0, -Math.cos(el) * s.D, vise + Math.sin(el) * s.D); cam.up.set(-si, Math.sin(el) * co, Math.cos(el) * co); cam.lookAt(0, 0, vise);
-    cam.zoom = z; cam.setViewOffset(etat.W, etat.H, z * (co * s.bx - si * s.by) - s.rx - s.px, z * (si * s.bx + co * s.by) - s.ry - s.py, etat.W, etat.H); pivot.updateMatrixWorld(true); cam.updateMatrixWorld(true); cotes();
+    cam.zoom = z; cam.setViewOffset(etat.W, etat.H, z * (co * s.bx - si * s.by) - s.rx - s.px, z * (si * s.bx + co * s.by) - s.ry - s.py, etat.W, etat.H); pivot.updateMatrixWorld(true); cam.updateMatrixWorld(true); cotes(); if (fab) fab.apres();
   }
   /** Les gravures de la face qu'on ne voit pas sont retirées : leur pochoir perçait la face visible de petits points sombres. */
   function cotes() { const devant = face.worldToLocal(camL.copy(cam.position)).z > 0; for (const o of couches.values()) if (o.creux) o.m.visible = o.p.visible = (o.ou === face) === devant; }
@@ -313,7 +315,7 @@ export async function creerScene({ toile, S, etroit = null }) {
     if (etat.entree < 1) { etat.entree = Math.min(1, etat.entree + dt / .4); b = true; }
     for (const o of couches.values()) if (o.t < 1) { o.t = Math.min(1, o.t + dt / .42); avancerRelief(o); b = true; }
     if (aTeindre) { aTeindre = false; for (const n of ["fond", "accent"]) { const a = teinte[n], z = but[n]; if (Math.abs(a.r - z.r) + Math.abs(a.g - z.g) + Math.abs(a.b - z.b) < .004) a.copy(z); else { a.lerp(z, 1 - Math.exp(-dt * 11)); aTeindre = b = true; } } for (const o of filaments()) if (unie(o)) o.material.color.copy(teinte[o.userData.coul]); }
-    return b;
+    if (fab && fab.avancer(dt)) b = true; return b;
   }
   function tourner(t) {
     rid = 0; if (!vive() || perdu) return; const reel = avant ? (t - avant) / 1000 : 0, b = avancer(avant ? Math.min(.05, reel) : 1 / 60); avant = t; placer(v, etat.entree); finesse(b || doigts.size ? dpr : DPR); rendre(); dire();
@@ -379,13 +381,14 @@ export async function creerScene({ toile, S, etroit = null }) {
   }
   toile.addEventListener("pointerup", (e) => lever(e, false)); toile.addEventListener("pointercancel", (e) => lever(e, true));
   function toucher(e) {
+    if (fab?.actif()) return;
     const z = sous(e.clientX, e.clientY), d = touche, t = e.timeStamp;
     if (d && t - d.t < 340 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 34) { touche = null; if (d.loin) montrerFace(etat.face); else if (d.z && d.z[0] !== "fond" && d.z[0] !== "decor") { etat.face = d.z[1]; viser(d.z[0]); } else { const b = toile.getBoundingClientRect(); zoomer(2.2, e.clientX - b.left, e.clientY - b.top); } return; }
     touche = { t, x: e.clientX, y: e.clientY, z, loin: c.lz > .2 }; if (z && etat.etape === "dessin") choix(z[0], z[1]);   // on répond tout de suite, sans attendre un éventuel second toucher
   }
   /** Souris : l'élément survolé montre ses coins, l'objet suit à peine le regard. */
   function survoler(e) {
-    const z = etat.etape === "dessin" ? sous(e.clientX, e.clientY, false) : null, id = z ? z[0] : null; toile.style.cursor = id ? "pointer" : "grab"; if (id !== survol) { survol = id; allumer(); reveiller(); }
+    const z = etat.etape === "dessin" && !fab?.actif() ? sous(e.clientX, e.clientY, false) : null, id = z ? z[0] : null; toile.style.cursor = id ? "pointer" : "grab"; if (id !== survol) { survol = id; allumer(); reveiller(); }
     if (!etat.plein && !etat.vise) { const b = toile.getBoundingClientRect(); c.sou = ((e.clientX - b.left) / b.width - .5) * .14; c.svl = ((e.clientY - b.top) / b.height - .5) * .07; reveiller(); }
   }
   toile.addEventListener("pointerleave", () => { if (doigts.size) return; c.sou = c.svl = 0; if (survol) { survol = null; allumer(); } reveiller(); });
@@ -414,10 +417,12 @@ export async function creerScene({ toile, S, etroit = null }) {
     eclairer(id) { if (id !== eclaire) { eclaire = id; allumer(); reveiller(); } }, reperes(oui) { if (!!oui !== reperesOn) { reperesOn = !!oui; allumer(); reveiller(); } },
     /** L'objet seul, fond transparent, vu comme à l'étape du dessin. */
     image(large = 1000) {
-      if (!etat.pret || perdu || !vive()) return ""; const av = { e: { ...etat }, v: { ...v }, c: { ...c }, elan }; for (const o of couches.values()) { o.t = 1; avancerRelief(o); } for (const t of [...traits.values(), sol, halo]) t.visible = false;
+      if (!etat.pret || perdu || !vive()) return ""; fab?.ranger(); const av = { e: { ...etat }, v: { ...v }, c: { ...c }, elan }; for (const o of couches.values()) { o.t = 1; avancerRelief(o); } for (const t of [...traits.values(), sol, halo]) t.visible = false;
       Object.assign(etat, { vise: null, etape: "dessin", face: "recto", W: large, H: Math.round(large * .75), cad: { x: .03, y: .03, w: .94, h: .94 } }); base = reglages("dessin"); normale(); cadrage(); r.setPixelRatio(1); r.setSize(etat.W, etat.H, false); placer(c); r.render(scene, cam); const d = toile.toDataURL("image/png");
       Object.assign(etat, av.e); Object.assign(v, av.v); Object.assign(c, av.c); elan = av.elan; base = reglages(etat.etape); for (const t of [...traits.values(), sol, halo]) t.visible = true; dprPose = 0; finesse(dpr); placer(v, etat.entree); rendre(); reveiller(); return d;
     },
+    /** « Comment il est fait » : creer(outils) rend { vue, apres, avancer, ranger, actif } (voir fabrication.js). */
+    brancher(creer) { fab = creer({ T, scene, lum, Tas, maille, rentrer, ranger, croiser, PLAQUE, face, dos, dessous, autour, objet, tour, pied, couches, extra, etat, c, habiller, placer, ecran, huit, lire, allumer, reveiller, base: () => base, corps: () => corps, genre: () => genre, posFace: () => ancre, chauffer: (g) => r.compileAsync(g, cam, scene).catch(() => {}) }); },
     mesure: () => ({ images, dpr: dprPose, vue: { ...c }, limites: limites(), demi: etat.demi, triangles: r.info.render.triangles }),   // pour les essais
   };
 }

@@ -4,13 +4,15 @@ import path from "node:path";
 import { db } from "@/lib/db";
 import { CONTENUS } from "@/lib/demo-site/metiers";
 import { GABARITS } from "@/lib/demo-site/rendu";
-import { metaFiche, pointsFiche, schemasFiche, type Fiche } from "@/lib/fiche";
+import { metaFiche, pointsFiche, schemasCartes, schemasFiche, type Fiche } from "@/lib/fiche";
+import { altFichier, altVitrine, photosFiche } from "@/lib/images-produits";
 import { mentionAbonnement } from "@/lib/mention-abonnement";
 import { METIERS } from "@/lib/metiers";
 import { objetOf, productImage, SUPPLEMENT_CARBONE } from "@/lib/nfc-catalog";
 import { OFFRE_SITE, PRIX_SITE } from "@/lib/offre-site";
 import { libellePalier, paliers } from "@/lib/prix";
 import { ORGANISATION, SHOP_SLUG, SITE, SITE_WEB } from "@/lib/seo";
+import { htmlFabrication } from "@/lib/vitrine/fabrication";
 import { jsonPage, type DonneesCreer } from "@/lib/vitrine/produits-creer";
 import { lienCreer, PRODUIT_DEFAUT, type PageServie, type PageVitrine } from "@/lib/vitrine/routes";
 
@@ -27,7 +29,7 @@ export type Allume = (code: string | null | undefined) => boolean;
 const aucun: Allume = () => false;
 const DOSSIER = path.join(process.cwd(), "vitrine", "pages");
 const gabarits = new Map<string, string>();
-function lire(f: string) {
+export function lire(f: string) {
   let t = gabarits.get(f);
   if (!t) { t = readFileSync(path.join(DOSSIER, f), "utf8"); if (process.env.NODE_ENV === "production") gabarits.set(f, t); }
   return t;
@@ -42,8 +44,8 @@ export const META: Record<PageVitrine, { titre: string; description: string; che
     description: "Cartes de visite NFC et QR, porte-clés et présentoirs avis Google, fabriqués en France à votre nom. Abonnement facultatif." },
   boutique: { chemin: `/b/${SHOP_SLUG}`, titre: "Boutique : cartes NFC, QR, porte-clés et présentoirs — SHW3D",
     description: "Créez votre carte de visite NFC ou QR, votre porte-clé ou votre présentoir avis Google, avec ou sans abonnement : voyez les photos de votre objet avant de commander. Fabriqué en France." },
-  "carte-nfc": { chemin: "/cartes-nfc", titre: "Cartes de visite NFC par métier — SHW3D",
-    description: "Cartes de visite NFC et QR pensées pour chaque métier : coiffeurs, garages, avocats, agents immobiliers, restaurants, artisans… Fabriquées en France." },
+  "carte-nfc": { chemin: "/cartes-nfc", titre: "Carte NFC personnalisée, carte de visite en relief — SHW3D",
+    description: "Carte NFC personnalisée à votre nom et à vos couleurs, imprimée en 3D avec un vrai relief. Carte de visite NFC ou QR code, par métier. Fabriquée en France." },
   pourquoi: { chemin: "/pourquoi-shw3d", titre: "Pourquoi SHW3D : carte NFC en relief contre carte PVC, et qui nous sommes — SHW3D",
     description: "Carte NFC en relief fabriquée en France contre carte PVC imprimée : matière, design, couleurs, fabrication, liens et page de contact comparés." },
   configurateur: { chemin: "/configurateur", titre: "Créer sa carte de visite NFC en ligne, avec aperçu 3D — SHW3D",
@@ -60,7 +62,7 @@ export const META: Record<PageVitrine, { titre: string; description: string; che
   ville: { chemin: "/ville", titre: "La ville SHW3D", description: "Une balade en 3D dans la ville SHW3D.", index: false },
 };
 
-export type Produit = { id: string; code: string | null; name: string; description: string | null; category: string; priceCents: number; compareAtCents: number | null; imageUrl: string | null; biTag: boolean; outil: string | null; sansAbonnement: boolean; priceTiers: unknown; contactAbonnementCents: number | null; contactMoisInclus?: number | null };
+export type Produit = { id: string; code: string | null; name: string; description: string | null; category: string; priceCents: number; compareAtCents: number | null; imageUrl: string | null; biTag: boolean; outil: string | null; sansAbonnement: boolean; priceTiers: unknown; contactAbonnementCents: number | null; contactMoisInclus?: number | null; durationMinutes?: number };
 export type Gamme = { produits: Produit[]; cadeauDes: number | null };
 
 let memoire: { t: number; g: Gamme } | null = null;
@@ -70,7 +72,7 @@ export async function gamme(): Promise<Gamme> {
   try {
     const [produits, offres] = await Promise.all([
       db.service.findMany({ where: { isActive: true, business: { slug: SHOP_SLUG } }, orderBy: { createdAt: "asc" },
-        select: { id: true, code: true, name: true, description: true, category: true, priceCents: true, compareAtCents: true, imageUrl: true, biTag: true, outil: true, sansAbonnement: true, priceTiers: true, contactAbonnementCents: true, contactMoisInclus: true } }),
+        select: { id: true, code: true, name: true, description: true, category: true, priceCents: true, compareAtCents: true, imageUrl: true, biTag: true, outil: true, sansAbonnement: true, priceTiers: true, contactAbonnementCents: true, contactMoisInclus: true, durationMinutes: true } }),
       db.offer.findMany({ where: { isActive: true, kind: "cadeau", business: { slug: SHOP_SLUG } }, select: { giftLabel: true, minTotalCents: true, serviceId: true } }),
     ]);
     const c = offres.find((o) => !o.serviceId && o.minTotalCents && /porte.cl/i.test(o.giftLabel ?? ""));
@@ -96,7 +98,7 @@ export const photoVitrine = (code: string) => { const d = donnees(), t = d.produ
 function tuile(p: Produit, d: Donnees, taille: 420 | 480, titre: "h2" | "h3", catalogue = false, allume = aucun) {
   const t = d.produits.find((x) => x.c === p.code), img = t ? d.images[t.i][taille] : p.category === "souvenir" ? d.images.souvenir[taille] : productImage(p.category, p.imageUrl, p.code), avant = p.compareAtCents && p.compareAtCents > p.priceCents ? `<s>${euros(p.compareAtCents)}\u00a0€</s> ` : "";
   const lien = p.code === "carte-nfc-pro" ? "/configurateur" : p.code ? `/produits/${encodeURIComponent(p.code)}` : `${boutique}?p=${p.id}&ouvrir=1`;
-  return `<li${catalogue ? ` data-c="${famille(p)}" data-p="${p.priceCents}"` : ""}><a href="${lien}"><div class="tuile">${img ? `<img loading="lazy" alt="${esc(p.name)}" src="${esc(img)}">` : ""}</div><${titre}>${esc(p.name)}</${titre}><b>${avant}${euros(p.priceCents)}\u00a0€</b><p>${esc(t?.d ?? p.description ?? "")}</p>${catalogue && mentionAbonnement(p) ? `<span class="sans">${typo(mentionAbonnement(p)!.texte)}</span>` : ""}</a>${catalogue && allume(p.code) ? `<a class="creer" href="${esc(lienCreer(p.code!))}" aria-label="${esc(`${personnalisable(p) ? "Personnaliser" : "Commander"} : ${p.name}`)}">${personnalisable(p) ? "Personnaliser" : "Commander"}</a>` : ""}</li>`;
+  return `<li${catalogue ? ` data-c="${famille(p)}" data-p="${p.priceCents}"` : ""}><a href="${lien}"><div class="tuile">${img ? `<img loading="lazy" alt="${esc((t && altVitrine(t.i)) || p.name)}" src="${esc(img)}">` : ""}</div><${titre}>${esc(p.name)}</${titre}><b>${avant}${euros(p.priceCents)}\u00a0€</b><p>${esc(t?.d ?? p.description ?? "")}</p>${catalogue && mentionAbonnement(p) ? `<span class="sans">${typo(mentionAbonnement(p)!.texte)}</span>` : ""}</a>${catalogue && allume(p.code) ? `<a class="creer" href="${esc(lienCreer(p.code!))}" aria-label="${esc(`${personnalisable(p) ? "Personnaliser" : "Commander"} : ${p.name}`)}">${personnalisable(p) ? "Personnaliser" : "Commander"}</a>` : ""}</li>`;
 }
 
 /** Tous les prix cités dans les pages. Un produit retiré de la vente garde son prix de catalogue : la page ne casse jamais. */
@@ -127,12 +129,12 @@ function metaCreer({ produit: p }: DonneesCreer) {
 }
 
 // vue de page anonyme, même mesure que le reste du site (/api/t)
-const MESURE = `<script>(function(){try{var r=document.referrer?new URL(document.referrer):null,i=r&&r.host===location.host,d=JSON.stringify({type:"vue",path:location.pathname,source:new URLSearchParams(location.search).get("utm_source")||(r&&!i?r.host:i?null:"direct"),appareil:matchMedia("(max-width: 768px)").matches?"mobile":"ordinateur",nouvelle:!i});navigator.sendBeacon("/api/t",new Blob([d],{type:"application/json"}))}catch(e){}})()</script>`;
+export const MESURE = `<script>(function(){try{var r=document.referrer?new URL(document.referrer):null,i=r&&r.host===location.host,d=JSON.stringify({type:"vue",path:location.pathname,source:new URLSearchParams(location.search).get("utm_source")||(r&&!i?r.host:i?null:"direct"),appareil:matchMedia("(max-width: 768px)").matches?"mobile":"ordinateur",nouvelle:!i});navigator.sendBeacon("/api/t",new Blob([d],{type:"application/json"}))}catch(e){}})()</script>`;
 
 /** Parties variables d'une fiche produit. */
 function blocsFiche({ p, ville, places }: Vue, g: Gamme, d: Donnees, tries: Produit[], allume: Allume): Record<string, () => string> {
   const vues = d.galerie[p.code ?? ""] ?? [], photo = productImage(p.category, p.imageUrl, p.code), nom = typo(p.name), palier = paliers(p.priceTiers)[0], prix = `${euros(p.priceCents)}\u00a0€`;
-  const alt = (v: { nom: string }) => esc(p.name + (v.nom ? `, ${v.nom.toLowerCase()}` : "")), voisins = [...tries.filter((x) => x.category === p.category), ...tries.filter((x) => x.category !== p.category && PHARES.includes(x.code ?? "")), ...tries].filter((x) => x.id !== p.id);
+  const alt = (v: { nom: string; grande: string }) => esc(altFichier(v.grande) || p.name + (v.nom ? `, ${v.nom.toLowerCase()}` : "")), voisins = [...tries.filter((x) => x.category === p.category), ...tries.filter((x) => x.category !== p.category && PHARES.includes(x.code ?? "")), ...tries].filter((x) => x.id !== p.id);
   return {
     fiche_nom: () => nom, fiche_prix: () => prix, fiche_action: () => (personnalisable(p) ? "Personnaliser" : "Commander"),
     fiche_lien: () => (allume(p.code) ? esc(lienCreer(p.code!, { ouvrir: "1" })) : `${boutique}?p=${encodeURIComponent(p.id)}&amp;ouvrir=1`),   // « ouvrir=1 » : repère du script de la galerie (produit.html)
@@ -141,6 +143,7 @@ function blocsFiche({ p, ville, places }: Vue, g: Gamme, d: Donnees, tries: Prod
     fiche_texte: () => (p.description ? `<p class="texte">${typo(p.description)}</p>` : ""),
     fiche_places: () => (places == null || !ville ? "" : `<p class="places${places > 0 ? "" : " non"}">${places > 0 ? "Offre encore disponible" : "Offre complète"} à ${esc(ville)}</p>`),
     fiche_points: () => pointsFiche(p, false).map((x) => `<li>${typo(x)}</li>`).join(""),
+    fiche_photos: () => photosFiche(p.code),
     fiche_second: () => (p.code === "carte-nfc-pro" && !allume(p.code) ? '<a class="bt vide" href="/configurateur">La dessiner en 3D</a>' : ""),
     fiche_voisins: () => [...new Set(voisins)].slice(0, 4).map((x) => tuile(x, d, 420, "h3")).join("\n"),
     fiche_scene: () => (vues.length ? `<div class="scene" style="--c:${vues[0].coul}"><div class="plateau"><img id="vue" fetchpriority="high" alt="${alt(vues[0])}" src="${vues[0].grande}"></div>${vues.length > 1 ? `<div class="vues" role="group" aria-label="Autres vues">${vues.map((v, i) => `<button type="button" aria-pressed="${!i}" data-g="${v.grande}" data-c="${v.coul}" data-a="${alt(v)}"${v.choix ? ` data-m="${v.choix}"` : ""}><img alt="" src="${v.petite}">${esc(v.nom)}</button>`).join("")}</div>` : ""}</div>`
@@ -158,14 +161,14 @@ export function ecrire(page: PageServie, g: Gamme, vue?: Vue, { allume = aucun, 
   const sites = Object.entries(CONTENUS).filter(([k]) => d.sites[k]).sort(([a], [b]) => Object.keys(d.sites).indexOf(a) - Object.keys(d.sites).indexOf(b)), s1 = sites[0];
   const blocs: Record<string, () => string> = {
     ...(vue ? blocsFiche(vue, g, d, tries, allume) : {}),
-    ...(creer ? { json_creer: () => jsonPage(creer), creer_nom: () => typo(creer.produit.name), creer_prix: () => `${euros(creer.produit.price_cents)}\u00a0€`, creer_fiche: () => `/produits/${encodeURIComponent(creer.produit.code ?? "")}` } : {}),
+    ...(creer ? { json_creer: () => jsonPage(creer), creer_fabrication: () => htmlFabrication(creer.produit), creer_nom: () => typo(creer.produit.name), creer_prix: () => `${euros(creer.produit.price_cents)}\u00a0€`, creer_fiche: () => `/produits/${encodeURIComponent(creer.produit.code ?? "")}` } : {}),
     sites_cadre: () => `<a class="cadre" id="cadre" href="/exemples-sites/${s1[0]}"><span class="nav"><i></i><i></i><i></i><span id="adr">Exemple : ${esc(s1[1].nom)}</span></span><span class="ecran" style="display:block"><img class="la" alt="" fetchpriority="high" src="${d.sites[s1[0]].vues[0]}"></span><em>Ouvrir cet exemple</em></a>`,
     sites_boutons: () => sites.map(([k, m], i) => `<button type="button" aria-pressed="${!i}" data-m="${k}" data-c="${d.sites[k].coul}" data-v="${d.sites[k].vues.join(" ")}">${esc(m.nom)}</button>`).join(""),
     sites_liste: () => sites.map(([k, m]) => `<li><a href="/exemples-sites/${k}" style="--c:${d.sites[k].coul}"><div class="vue"><img loading="lazy" alt="" src="${d.sites[k].avant}"><img loading="lazy" alt="" src="${d.sites[k].petite}"></div><div class="leg"><h2>${esc(m.nom)}</h2><p>${GABARITS[k].titre}</p></div></a></li>`).join("\n"),
     boutique: () => boutique, mesure: () => MESURE, nb: () => NOMBRES[tries.length] ?? String(tries.length),
     catalogue: () => tries.map((x) => tuile(x, d, 420, "h2", true, allume)).join("\n"), phares: () => phares.map((x) => tuile(x, d, 480, "h3")).join("\n"),
     liens_metiers: () => ms.map(([, m]) => `<a href="${chemin(m)}">${esc(m.nom)}</a>`).join(" "),
-    metiers: () => ms.map(([, m]) => `<li><a href="${chemin(m)}"><div class="tuile"><img loading="lazy" alt="" src="${m.image}"></div>${esc(m.nom)}</a></li>`).join("\n"),
+    metiers: () => ms.map(([, m]) => `<li><a href="${chemin(m)}"><div class="tuile"><img loading="lazy" alt="${esc(altVitrine(`metier-${m.modele}`))}" src="${m.image}"></div>${esc(m.nom)}</a></li>`).join("\n"),
     boutons_metiers: () => ms.map(([k, m]) => `<button type="button" data-v="pro-${k}"><div class="tuile"><img alt="" src="${m.image}"></div>${esc(m.nom)}</button>`).join(""),
     json_metiers: () => JSON.stringify(Object.fromEntries(ms.map(([k, m]) => [k, [m.nom.toLowerCase(), m.modele]]))),
     tarif: () => JSON.stringify({ base: p["carte-nfc-pro"] / 100, groupe: p.groupe / 100, des: palier?.min ?? 99999, cadeau: g.cadeauDes ? g.cadeauDes / 100 : 0, carbone: SUPPLEMENT_CARBONE / 100 }),
@@ -178,7 +181,7 @@ export function ecrire(page: PageServie, g: Gamme, vue?: Vue, { allume = aucun, 
   h = h.replace(/\[\[([a-z_]+)\]\]/g, (tout, k: string) => (k in blocs ? blocs[k]() : tout));
   const texte = (x: string) => x.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
   const faq = [...h.matchAll(/<details(?: class="q")?(?: open)?><summary>([^<]*)<\/summary><p>([^]*?)<\/p><\/details>/g)].map((m): [string, string] => [texte(m[1]), texte(m[2])]);
-  return h.replace("[[tete]]", () => tete(page, faq, vue, creer));
+  return h.replace("[[tete]]", () => tete(page, faq, vue, creer) + (page === "carte-nfc" ? schemasCartes(g.produits).map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, "\\u003c")}</script>`).join("") : ""));
 }
 export async function rendre(page: PageServie, vue?: Vue, plus?: { allume?: Allume; creer?: DonneesCreer }) { return ecrire(page, await gamme(), vue, plus); }
 /** Produit inconnu ou retiré : la boutique, avec un mot d'explication. */

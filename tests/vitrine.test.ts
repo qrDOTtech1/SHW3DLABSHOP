@@ -28,6 +28,12 @@ describe("fiches produit et création de site", () => {
     const l = [...ecrire("produit", G).matchAll(/<script type="application\/ld\+json">([^]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
     expect(l).toEqual(JSON.parse(JSON.stringify(schemasFiche(F())))); expect(l[0].offers.price).toBe("29.00");
   });
+  it("photos : décrites, sous « Comment ça marche », rien pour un produit sans image préparée", () => {
+    const h = ecrire("produit", G), i = h.indexOf('id="photos"'); expect(i).toBeGreaterThan(h.indexOf("Comment ça marche")); expect(i).toBeLessThan(h.indexOf("À voir aussi"));
+    expect(h).toMatch(/id="vue"[^>]*alt="Présentoir avis Google en relief/); expect(ecrire("produit", G, { p: F({ code: "nouveau" }) })).not.toContain('id="photos"');
+    const c = ecrire("carte-nfc", { ...G, produits: G.produits.map((p) => ({ ...p, durationMinutes: 4320 })) }), l = [...c.matchAll(/<script type="application\/ld\+json">([^]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+    expect(l.map((x) => x["@type"])).toEqual(["FAQPage", "Product", "ItemList"]); expect(l[1].offers.price).toBe("26.50"); expect(c.match(/<img [^>]*alt=""/g)).toBeNull();
+  });
   it("l'offre envoyée à la main reste cachée de Google et affiche son compteur", () => {
     const p = F({ code: "offre-lancement-artisan", category: "pack" });
     expect(ecrire("produit", G, { p, ville: "Vannes <i>", places: 3 })).toMatch(/noindex, nofollow[^]*Offre encore disponible à Vannes &lt;i&gt;/);
@@ -69,7 +75,7 @@ describe("pages de la nouvelle vitrine", () => {
     const h = ecrire(page, G);
     expect(h).not.toMatch(/\[\[\/?[a-z]+(:[a-z-]+(\+\d+)?)?\]\]|\{\{|undefined\s*€|NaN\s*€|Ceci est une démo|\(démo\)|file:\/\//);
     for (const [, f] of h.matchAll(/[" ](\/vitrine\/[^" ?#]+\.[a-z0-9]+)(?=[" ])/g)) expect(existsSync(`public${f}`), f).toBe(true);
-    for (const [, l] of h.matchAll(/href="(\/[^"#?]*)/g)) if (!/\.\w+$/.test(l)) expect(l).toMatch(/^\/($|b\/|services|solution|ville|pourquoi-shw3d|cartes-nfc|configurateur|produits\/|legal\/|guides|blog|boutique\/portail|creation-site|exemples-sites|a-propos|bi-tag|presentoir-avis-google|reparation-piece-3d|impression-3d-sur-mesure|demo$|vitrine\/)/);
+    for (const [, l] of h.matchAll(/href="(\/[^"#?]*)/g)) if (!/\.\w+$/.test(l)) expect(l).toMatch(/^\/($|b\/|services|solution|ville|pourquoi-shw3d|cartes-nfc|configurateur|produits\/|legal\/|guides|outils\/lien-qr-code-avis-google$|blog|boutique\/portail|creation-site|exemples-sites|a-propos|bi-tag|presentoir-avis-google|reparation-piece-3d|impression-3d-sur-mesure|demo$|vitrine\/)/);
     expect(h.match(/<h1[\s>]/g)).toHaveLength(1);
     expect(h).toContain(`<link rel="canonical" href="https://shw3d.pro${META[page].chemin}">`);
     expect(/noindex/.test(h)).toBe(page === "ville" || page === "exemples-sites");
@@ -104,7 +110,7 @@ describe("pages de la nouvelle vitrine", () => {
     for (const p of PAGES_VITRINE) for (const [, s] of ecrire(p, G).matchAll(/<script>([^]*?)<\/script>/g)) expect(() => new Function(s), `${p} : ${s.slice(0, 60)}`).not.toThrow();
   });
   it("aucun fichier déposé n'est oublié ou inutile", () => {
-    const tout = PAGES_VITRINE.map((p) => ecrire(p, { ...G, produits: [...G.produits, P("s", 1900, { category: "souvenir" })] })).join("") + readFileSync("vitrine/pages/donnees.json", "utf8") + (existsSync("vitrine/pages/creer.html") ? readFileSync("vitrine/pages/creer.html", "utf8") : ""), js = readdirSync("public/vitrine").filter((f) => f.endsWith(".js")).map((f) => readFileSync(`public/vitrine/${f}`, "utf8")).join("");
+    const tout = PAGES_VITRINE.map((p) => ecrire(p, { ...G, produits: [...G.produits, P("s", 1900, { category: "souvenir" })] })).join("") + ["texte", "outil-avis", "creer", "donnees"].map((f) => readFileSync(`vitrine/pages/${f}.${f === "donnees" ? "json" : "html"}`, "utf8")).join(""), js = readdirSync("public/vitrine").filter((f) => f.endsWith(".js")).map((f) => readFileSync(`public/vitrine/${f}`, "utf8")).join("");
     for (const f of readdirSync("public/vitrine")) expect(tout.includes(f) || js.includes(f), f).toBe(true);
   });
 });

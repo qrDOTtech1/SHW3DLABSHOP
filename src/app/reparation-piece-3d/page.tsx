@@ -7,11 +7,11 @@ import { legal } from "@/lib/legal";
 
 export const dynamic = "force-dynamic";   // l'email de contact vient des variables d'environnement (legal())
 
-const DESCRIPTION = "Pièce cassée ou introuvable ? Nous la refaisons sur mesure en impression 3D dans nos ateliers du Val-de-Marne (94) et de Vannes (56). Envoi partout en France.";
+const DESCRIPTION = "Pièce plastique cassée ou introuvable ? Envoyez une photo et des mesures : nous la refaisons en impression 3D, à Vannes ou dans le Val-de-Marne. Envoi en France.";
 const URL = `${SITE}/reparation-piece-3d`;
 
 export const metadata: Metadata = {
-  title: { absolute: "Réparation par impression 3D : pièce cassée refaite sur mesure | SHW3D" },
+  title: { absolute: "Refaire une pièce plastique cassée en impression 3D | SHW3D" },
   description: DESCRIPTION,
   alternates: { canonical: "/reparation-piece-3d" },
   openGraph: { title: "Réparation par impression 3D : votre pièce cassée refaite sur mesure", description: DESCRIPTION },
@@ -89,7 +89,7 @@ export default function ReparationPiece3D() {
           <Link href="/" className="hover:text-foreground">Accueil</Link> ›{" "}
           <Link href="/impression-3d-sur-mesure" className="hover:text-foreground">Impression 3D sur mesure</Link> › Réparation
         </nav>
-        <h1 className="mt-3 text-4xl font-black tracking-tight sm:text-5xl">Réparation par impression 3D : votre pièce cassée refaite sur mesure</h1>
+        <h1 className="mt-3 text-4xl font-black tracking-tight sm:text-5xl">Refaire une pièce plastique cassée, sur mesure</h1>
         <p className="mt-4 max-w-3xl text-lg text-muted-foreground">
           Un clip qui casse, un bouton perdu, une attache introuvable : nous refaisons votre pièce de rechange en impression 3D,
           à partir de photos, de dimensions, de la pièce cassée ou d&apos;un fichier 3D. Nos ateliers sont en Val-de-Marne (94),

@@ -8,12 +8,13 @@ const mo = await import(pathToFileURL(path.join(nm, "node_modules/meshoptimizer/
 await Promise.all([mo.MeshoptEncoder.ready, mo.MeshoptSimplifier.ready]);
 const SITE = process.argv[3] === "--site" ? path.resolve(process.argv[4]) : null;
 const site = SITE ? path.join(SITE, "public") : path.join(ici, "../../../SHW3DLABSHOP/public"), cache = path.join(nm, "cache"); fs.mkdirSync(cache, { recursive: true });
+const texteDe = (f) => fs.readFileSync(path.join(ici, f), "utf8").replace(/\r\n/g, "\n");   // git écrit des fins de ligne Windows sur ce PC : les pages et leurs empreintes ne doivent pas en dépendre
 const b64 = (b) => Buffer.from(b).toString("base64");
-const PAGES = ["accueil", "configurateur", "pourquoi", "services", "ville", "boutique", "solution", "carte-nfc"], SERVEUR = ["produit", "creation-site", "exemples-sites", "creer"] /* écrites par le serveur : site seulement */, nums = SITE ? [...PAGES, ...SERVEUR].filter(complete) : process.argv.slice(3).length ? process.argv.slice(3) : [...PAGES, "parcours"];
+const PAGES = ["accueil", "configurateur", "pourquoi", "services", "ville", "boutique", "solution", "carte-nfc"], SERVEUR = ["produit", "creation-site", "exemples-sites", "texte", "outil-avis", "creer"] /* écrites par le serveur : site seulement */, nums = SITE ? [...PAGES, ...SERVEUR].filter(complete) : process.argv.slice(3).length ? process.argv.slice(3) : [...PAGES, "parcours"];
 /** « creer » (nouveau configurateur) est fait de plusieurs modules : s'il en manque un, la page n'est pas construite et l'ancien parcours garde la main. */
 function complete(n) {
   if (n !== "creer") return true;
-  const manque = ["creer.html", ...["creer.css", "page.js", "etat.js", "reseau.js", "catalogue.js", "compose.js", "logo.js", "ecritures.js", "scene.js"].map((f) => "creer/" + f)].filter((f) => !fs.existsSync(path.join(ici, f)));
+  const manque = ["creer.html", ...["creer.css", "fabrication.css", "fabrication.js", "page.js", "etat.js", "reseau.js", "catalogue.js", "compose.js", "logo.js", "ecritures.js", "scene.js"].map((f) => "creer/" + f)].filter((f) => !fs.existsSync(path.join(ici, f)));
   if (manque.length) { console.warn("page creer NON construite, il manque :", manque.join(", ")); fs.rmSync(path.join(SITE, "vitrine/pages/creer.html"), { force: true }); }   // une page d'avant viserait des fichiers effacés
   return !manque.length;
 }
@@ -80,17 +81,17 @@ const greffon = { name: "m", setup(b) {
 } };
 const { html, METIERS, PRIX, donnees, GALERIE, ECRANS } = await import("./produits.mjs");
 const lots = {}; if (SITE) {
-  const entrees = nums.flatMap((n) => [...fs.readFileSync(path.join(ici, `${n}.html`), "utf8").matchAll(/\{\{code:([^}]+)\}\}/g)].map((m) => m[1]));
+  const entrees = nums.flatMap((n) => [...texteDe(`${n}.html`).matchAll(/\{\{code:([^}]+)\}\}/g)].map((m) => m[1]));
   const r = await esbuild.build({ entryPoints: entrees.map((f) => path.join(ici, f)), bundle: true, splitting: true, minify: true, format: "esm", target: "es2022", outdir: dehors, entryNames: "[name].[hash]", chunkNames: "commun.[hash]", metafile: true, loader: { ".svg": "text" }, alias, nodePaths: [path.join(nm, "node_modules")], plugins: [greffon] });
   for (const [f, o] of Object.entries(r.metafile.outputs)) if (o.entryPoint) { const suite = new Set(), suivre = (x) => { for (const i of r.metafile.outputs[x].imports) if (i.kind === "import-statement" && !suite.has(i.path)) { suite.add(i.path); suivre(i.path); } }; suivre(f); const e = path.relative(ici, path.resolve(o.entryPoint)).replace(/\\/g, "/"); if (entrees.includes(e)) lots[e] = { src: "/vitrine/" + path.basename(f), suite: [...suite].map((x) => "/vitrine/" + path.basename(x)) }; }
 }
 const CHEMINS = { ACCUEIL: "/", BOUTIQUE: "[[boutique]]", SOLUTION: "/solution", SERVICES: "/services", POURQUOI: "/pourquoi-shw3d", CONFIGURATEUR: "/configurateur", "CARTE-NFC": "/cartes-nfc", VILLE: "/ville", "CREATION-SITE": "/creation-site", "EXEMPLES-SITES": "/exemples-sites" };
 for (const n of nums) {
-  let h = fs.readFileSync(path.join(ici, `${n}.html`), "utf8");
+  let h = texteDe(`${n}.html`);
   const bundle = async (f) => (await esbuild.build({ entryPoints: [path.join(ici, f)], bundle: true, minify: true, format: "iife", write: false, target: "es2022",
     loader: { ".svg": "text" }, alias, nodePaths: [path.join(nm, "node_modules")], plugins: [greffon] })).outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
   let bouton = "";
-  while (/\{\{inclure:/.test(h)) h = await remplacer(h, /\{\{inclure:([^}]+)\}\}/g, (f) => fs.readFileSync(path.join(ici, f), "utf8"));
+  while (/\{\{inclure:/.test(h)) h = await remplacer(h, /\{\{inclure:([^}]+)\}\}/g, (f) => texteDe(f));
   h = h.replace(/\{\{bouton:([^|}]+)\|([^\n]+?)\}\}\n/, (_, l, b) => { bouton = `<a class="bt" href="${l}">${b}</a></header>`; return ""; });   // bouton d'en-tête propre à la page
   if (bouton) h = h.replace(/<a class="bt" href="CONFIGURATEUR\.html">[^\n]*<\/header>/, () => bouton);
   h = h.replace("{{barre}}", n === "accueil" ? "" : "plein").replace(`href="${n.toUpperCase()}.html">`, `href="${n.toUpperCase()}.html" aria-current="page">`);

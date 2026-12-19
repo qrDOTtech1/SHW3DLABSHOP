@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-visual">
 <title>Créer la mienne — SHW3D</title>
-<style>{{inclure:commun.css}}{{inclure:creer/creer.css}}</style>
+<style>{{inclure:commun.css}}{{inclure:creer/creer.css}}{{inclure:creer/fabrication.css}}</style>
 <script>{{inclure:theme.js}}</script><script>{{inclure:amorce.js}}</script></head>
 <body data-etape="dessin" data-page="creer">
 <a class="saut" href="#ecran">Aller aux questions</a>
@@ -9,8 +9,10 @@
 {{inclure:entete.html}}
 <main id="creer">
 <section class="scene" id="scene" aria-label="Aperçu"><div id="plat" role="img" aria-label="Aperçu de votre création"></div><canvas id="toile" aria-hidden="true"></canvas><div id="photos" hidden></div><p class="attente" id="attente" hidden>Vos photos se préparent…</p><div class="gestes" id="gestes"></div></section>
-<section class="feuille" id="feuille"><div class="produit" id="produit"><h1>[[creer_nom]]</h1></div><ol class="etapes" id="etapes"></ol><div id="ecran"><h2 class="question">Votre nom ?</h2><p class="aide">Le configurateur s'ouvre. S'il ne s'affiche pas, <a href="[[creer_fiche]]">ouvrez la fiche du produit</a> ou <a href="/services#contact-carte">écrivez-nous</a>.</p></div>
-<p class="secours">Besoin d'aide ? <a href="/services#contact-carte">Écrivez-nous</a> <a href="/legal/cgv" target="_blank" rel="noopener">Conditions de vente</a></p>
+<section class="feuille" id="feuille"><div class="papier"><div class="produit" id="produit"><h1>[[creer_nom]]</h1></div><ol class="etapes" id="etapes"></ol><div id="ecran"><h2 class="question">Votre nom ?</h2><p class="aide">Le configurateur s'ouvre. S'il ne s'affiche pas, <a href="[[creer_fiche]]">ouvrez la fiche du produit</a> ou <a href="/services#contact-carte">écrivez-nous</a>.</p></div>
+<a class="voir-fab" href="#fabrique">Voir comment il est fait</a>
+<p class="secours">Besoin d'aide ? <a href="/services#contact-carte">Écrivez-nous</a> <a href="/legal/cgv" target="_blank" rel="noopener">Conditions de vente</a></p></div>
+<section id="fabrique" aria-label="Comment il est fait">[[creer_fabrication]]</section>
 <div class="achat" id="achat"><div class="prix"><strong id="total">[[creer_prix]]</strong></div></div></section>
 </main>
 <div id="plein" class="plein" hidden></div>
