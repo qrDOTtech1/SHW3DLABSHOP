@@ -50,8 +50,8 @@ export default async function PageProduit({ params, searchParams }: { params: Pr
     p.category === "souvenir" ? "Quatre modèles au choix : notre chanson, mariage, naissance, voyage" : null,
     p.category === "souvenir" ? "Vos textes, la police et deux couleurs au choix (plus de 70 teintes)" : "Textes, police, couleurs et finitions au choix (plus de 70 teintes)",
     p.category === "souvenir" ? "Lien modifiable depuis votre espace client, sans abonnement" :
-    p.category === "presentoir" ? "Votre lien personnalisé (avis Google, Instagram, prise de rendez-vous ou Wi-Fi), réglé à la commande : il fonctionne à vie, sans abonnement"
-      : p.contactMoisInclus && p.contactMoisInclus >= 600 ? "Carte de contact numérique livrée avec l'objet, modifiable à vie"
+    p.category === "presentoir" ? "Votre lien personnalisé (avis Google, Instagram, prise de rendez-vous ou Wi-Fi), réglé à la commande, sans abonnement"
+      : p.contactMoisInclus && p.contactMoisInclus >= 600 ? "Carte de contact numérique livrée avec l'objet, modifiable sans abonnement"
       : p.contactMoisInclus ? `Carte de contact numérique livrée avec l'objet, modifiable ${p.contactMoisInclus} mois inclus${p.contactAbonnementCents ? `, puis ${formatEuros(p.contactAbonnementCents)}/mois sans engagement` : ""}` : "Carte de contact numérique livrée avec l'objet, réglée à la commande, sans abonnement",
     // Google Wallet : annoncé seulement quand il est réellement branché (variables posées par Steven sur Railway)
     p.category === "souvenir" && "Le contenu reste chez le service que vous choisissez : s'il y est supprimé, il ne s'ouvre plus",

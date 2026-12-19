@@ -64,7 +64,7 @@ On fabrique à Vannes et dans le Val-de-Marne un **Pack Artisan** pour les artis
 - 1 présentoir d'avis Google
 - 10 petites cartes QR secondaires (à laisser chez le client après un chantier)
 
-À **49 € pour nos premiers clients** (au lieu de 69 €), et la modification de la carte est offerte à vie (hors offre : 3 mois offerts puis 2,90 €/mois). Pas d'engagement.
+À **49 € pour nos premiers clients** (au lieu de 69 €), et la modification de la carte est offerte, sans abonnement (hors offre : 3 mois offerts puis 2,90 €/mois). Pas d'engagement.
 
 [Voir l'offre : shw3d.pro/offre](https://shw3d.pro/offre)
 

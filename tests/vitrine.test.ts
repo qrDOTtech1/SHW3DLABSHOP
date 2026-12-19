@@ -41,6 +41,10 @@ describe("pages de la nouvelle vitrine", () => {
   it("chaque métier garde son lien vers sa page", () => {
     for (const p of ["accueil", "carte-nfc"] as const) expect(new Set([...ecrire(p, G).matchAll(/href="\/cartes-nfc\/([a-z-]+)"/g)].map((m) => m[1])).size).toBe(13);
   });
+  it("aucune promesse « à vie », ni dans les pages ni dans les textes du site", () => {
+    for (const p of PAGES_VITRINE) expect(ecrire(p, { ...G, produits: G.produits.map((x) => ({ ...x, sansAbonnement: true })) }), p).not.toMatch(/à vie\b/i);
+    for (const f of ["src/app/page.tsx", "src/app/produits/[code]/page.tsx", "src/app/b/[slug]/order-wizard.tsx", "src/lib/postal.ts", ...readdirSync("content/blog").map((x) => `content/blog/${x}`)]) expect(readFileSync(f, "utf8").split("\n").filter((l) => /à vie\b/i.test(l) && !/^\s*(\/\/|\*)/.test(l)), f).toEqual([]);
+  });
   it("les pages importantes pour Google restent liées partout", () => {
     for (const p of PAGES_VITRINE.filter((x) => x !== "ville")) for (const l of ["presentoir-avis-google", "bi-tag", "reparation-piece-3d", "impression-3d-sur-mesure", "creation-site", "a-propos", "cartes-nfc", "guides", "blog"]) expect(ecrire(p, G), `${p} ${l}`).toContain(`href="/${l}"`);
   });

@@ -71,6 +71,8 @@ h1{font-size:clamp(2.8rem,5.5vw,5.6rem)}.mots p{font-size:1.22rem;line-height:1.
 .afficheur{position:absolute;right:var(--cote);bottom:2rem;display:flex;gap:1rem;align-items:flex-end;font-variant-numeric:tabular-nums;opacity:calc(1 - var(--fin)*1.6);font-size:.95rem;line-height:1.35;text-align:right}.afficheur strong{display:block;font-size:1.6rem;line-height:1.1;font-weight:700}#impression:not([data-mode="3d"]) .afficheur,#impression:not([data-mode="3d"]) .teintes{display:none}
 #jauge{display:flex;flex-direction:column-reverse;gap:3px}#jauge i{width:34px;height:4px;background:#ffffff26;border-radius:1px;transition:background .25s}#jauge i.ok{background:var(--or)}
 .teintes{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.2rem}.teintes button{display:flex;align-items:center;gap:.6rem;min-height:44px;padding:.35rem 1rem .35rem .4rem;border-radius:99px;border:1.5px solid #ffffff40;background:#0000002e;font-size:.98rem;cursor:pointer}.teintes button[aria-pressed=true]{border-color:#fff;background:#00000059}.teintes i{width:32px;height:32px;border-radius:50%;background:linear-gradient(118deg,var(--a) 58%,var(--b) 58%)}
+#impression .passer{position:absolute;z-index:3;left:50%;translate:-50% 0;bottom:1.9rem;min-height:46px;display:inline-flex;align-items:center;gap:.6em;padding:.3rem 1.3rem;border-radius:99px;background:#f1e8d624;color:#fff;font-weight:650;text-decoration:none;box-shadow:inset 0 0 0 1.5px #f1e8d655}#impression .passer::after{content:"";width:.5em;height:.5em;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-.12em) rotate(45deg)}#impression .passer:hover{background:#f1e8d645}.liens{outline:none}
+@media(max-width:820px),(orientation:portrait){#impression .passer{left:1.1rem;translate:none;bottom:auto;top:4.7rem;background:#14100eb8}}
 /* l'impression reste sombre dans les deux thèmes : l'en-tête aussi */
 .nuit-section #barre.plein{background:#14100ef2;color:#f1e8d6;box-shadow:none}.nuit-section .logo .jour{display:none!important}.nuit-section .logo .nuit{display:block!important}.nuit-section #barre .bt,.nuit-section .achat-mobile .bt{background:var(--or);color:#190900}
 /* 4. questions */
@@ -86,6 +88,7 @@ h1{font-size:clamp(2.8rem,5.5vw,5.6rem)}.mots p{font-size:1.22rem;line-height:1.
 @media(max-height:720px) and (orientation:portrait){.mots{top:3.9rem}h1{font-size:clamp(1.8rem,9vw,3rem)}.mots p{font-size:.96rem;line-height:1.32;margin-top:.4rem}.choix{bottom:5.2rem}.choix button{background:var(--fond)}}
 @media(max-width:820px),(orientation:portrait){.choix2{flex-direction:column;height:30rem;gap:6px}.choix2 a,.choix2 a:first-child,.choix2 a:last-child{transform:none;margin:0}.choix2 div{inset:0;transform:none}.choix2 img{right:2%;top:6%;width:46%;height:62%}.choix2 h2,.choix2 a:last-child h2{left:1.1rem;right:40%;bottom:4.5rem;font-size:clamp(2rem,10vw,4rem)!important}.choix2 p,.choix2 a:last-child p{left:1.1rem;right:1.1rem;bottom:1.1rem;font-size:1rem}}
 @media(max-width:374px){.pans h3{font-size:1.12rem!important}.pans p{font-size:.86rem}}
+@media(max-width:374px){.teintes{display:none!important}}
 </style>
 <script>// Sombre par défaut, clair au choix ; appliqué avant le premier affichage, donc sans éclair blanc.
 (function () {
@@ -167,6 +170,7 @@ h1{font-size:clamp(2.8rem,5.5vw,5.6rem)}.mots p{font-size:1.22rem;line-height:1.
   <picture><source media="(orientation:portrait)" srcset="/vitrine/vue-1-0-8-p.a3b7871f8b.webp"><img loading="lazy" alt="" src="/vitrine/vue-1-0-8-l.ab7ee46c08.webp"></picture>
   <picture><source media="(orientation:portrait)" srcset="/vitrine/vue-1-1-p.1aafc11bed.webp"><img loading="lazy" alt="" src="/vitrine/vue-1-1-l.5acf8d5fb5.webp"></picture></div>
   <canvas id="toile-impression" aria-hidden="true"></canvas>
+  <a class="passer" id="passer-impression" href="#par-metier" aria-label="Passer la scène d'impression">Passer</a>
   <div class="afficheur" aria-hidden="true"><div><span id="etat">Impression</span><strong>Couche <span id="nc">2</span> sur 12</strong><span id="nz">0,4</span> mm d'épaisseur</div><div id="jauge"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
  <div class="textes">
   <section><div><h2>Et voici comment elle naît.</h2><p>Faites défiler : votre carte se fabrique couche par couche, comme dans nos ateliers.</p></div></section>
@@ -179,7 +183,7 @@ h1{font-size:clamp(2.8rem,5.5vw,5.6rem)}.mots p{font-size:1.22rem;line-height:1.
    <a class="bt" id="achat3" href="/configurateur?fond=creme&amp;deco=bordeaux">Créer ma carte <b>[[p:carte-nfc-pro]] €</b></a></div></section>
  </div>
 </div>
-<section class="suite liens"><h2>Votre carte, par métier</h2><p>[[liens_metiers]]</p></section>
+<section class="suite liens" id="par-metier" tabindex="-1"><h2>Votre carte, par métier</h2><p>[[liens_metiers]]</p></section>
 <section class="suite faq"><h2>Questions fréquentes</h2><div>
 <details><summary>Ma carte fonctionne-t-elle sur iPhone et sur Android ?</summary><p>Oui, sur presque tous les téléphones. Les iPhone depuis le XS (2018) lisent le NFC tout seuls, écran allumé. Sur Android, la puce NFC doit simplement être activée dans les réglages. Pour les autres, il reste le QR code de secours.</p></details>
 <details><summary>Faut-il installer une application ?</summary><p>Non. Le NFC est lu par le téléphone lui-même, comme le paiement sans contact, et le QR code par l'appareil photo.</p></details>
@@ -221,6 +225,7 @@ $("rejouer").onclick=function(){if(scan.rejouer)scan.rejouer()};scan.geste=funct
 var serie=$("impression"),haut=null;function barre(){var b=scrollY>innerHeight*.72;$("barre").classList.toggle("plein",b);var z=serie.getBoundingClientRect();D.body.classList.toggle("nuit-section",z.top<60&&z.bottom>(innerWidth<820?innerHeight-40:60));var t=b?I.carte:I[h.dataset.objet],c=t[3]+b;if(c!==haut){haut=c;lien($("achat2"),t)}}
 var im=tous("#impression .fixe picture");function maj(){barre();if(imp.mode==="3d")return;var b=serie.getBoundingClientRect(),p=Math.min(1,Math.max(0,-b.top/(b.height-innerHeight))),k=Math.round(p*5);im.forEach(function(e,i){e.classList.toggle("vu",i===k)});serie.style.setProperty("--fin",k===5?1:0)}
 addEventListener("scroll",maj,{passive:true});maj();imp.quand(maj);
+$("passer-impression").onclick=function(e){e.preventDefault();var s=$("par-metier");s.scrollIntoView({behavior:"instant",block:"start"});s.focus({preventScroll:true})};
 var ts=tous(".teintes button");ts.forEach(function(b){b.onclick=function(){ts.forEach(function(x){x.setAttribute("aria-pressed",x===b)});var c=b.dataset.c.split(",");$("achat3").href="/configurateur?fond="+c[0]+"&deco="+c[1];$("achat3").lastChild.textContent=c[2]+" €";if(imp.teinte)imp.teinte.apply(null,b.dataset.t.split(","))}});
 function lancer(S,nom,d){S.partir(d);SHW_MOTEUR().then(function(){return SHW_SCENES[nom](S)}).catch(function(e){console.warn(e);S.abandon("erreur 3D")})}
 if(scan.mode==="attente")lancer(scan,"scan",performance.now());
