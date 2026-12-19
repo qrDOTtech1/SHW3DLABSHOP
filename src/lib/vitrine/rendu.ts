@@ -136,7 +136,7 @@ function blocsFiche({ p, ville, places }: Vue, g: Gamme, d: Donnees, tries: Prod
   const vues = d.galerie[p.code ?? ""] ?? [], photo = productImage(p.category, p.imageUrl, p.code), nom = typo(p.name), palier = paliers(p.priceTiers)[0], prix = `${euros(p.priceCents)}\u00a0€`;
   const alt = (v: { nom: string; grande: string }) => esc(altFichier(v.grande) || p.name + (v.nom ? `, ${v.nom.toLowerCase()}` : "")), voisins = [...tries.filter((x) => x.category === p.category), ...tries.filter((x) => x.category !== p.category && PHARES.includes(x.code ?? "")), ...tries].filter((x) => x.id !== p.id);
   return {
-    fiche_nom: () => nom, fiche_prix: () => prix, fiche_action: () => (personnalisable(p) ? "Personnaliser" : "Commander"),
+    fiche_nom: () => nom, fiche_prix: () => prix, fiche_action: () => (!personnalisable(p) ? "Commander" : /^(nfc|qr|card|souvenir|carte)$/.test(p.category) || p.code?.startsWith("carte-") ? "Créer la mienne" : "Créer le mien"),
     fiche_lien: () => (allume(p.code) ? esc(lienCreer(p.code!, { ouvrir: "1" })) : `${boutique}?p=${encodeURIComponent(p.id)}&amp;ouvrir=1`),   // « ouvrir=1 » : repère du script de la galerie (produit.html)
     fiche_tarif: () => `<b>${prix}</b>${p.compareAtCents && p.compareAtCents > p.priceCents ? `<s>${euros(p.compareAtCents)}\u00a0€</s>` : ""}${mentionAbonnement(p)?.sans ? `<span class="sans">${mentionAbonnement(p)!.texte}</span>` : ""}${palier ? `<span>${typo(libellePalier(palier).replace(/,00(?=\s*€)/g, "").replace(/\s+€/g, " €"))}</span>` : ""}`,
     fiche_abo: () => { const m = mentionAbonnement(p); return m && !m.sans ? `<p class="abo">${typo(`${m.texte}. ${m.precision}`)}</p>` : ""; },

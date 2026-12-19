@@ -196,7 +196,7 @@ const reglages = () => repli("plus", "Plus de réglages", null, () => [
 
 /* ---------- les questions ---------- */
 const hasard = () => { const t = (l) => l[Math.random() * l.length | 0], l = C.COULEURS.filter((c) => c.finition === "unie" || c.finition === "mate"); let f, a; do { f = t(l); a = t(l); } while (C.contrasteCouleurs(f.hex, a.hex) < 3 || f.id === E.cfg.fond); E.teintes(f.id, a.id); };
-const auDos = () => objet === "porte_cle" && h("p.aide", { maj: (n) => { n.hidden = !nomAuDos(); texte(n, "Avec ce style, votre nom est écrit au dos. Touchez « Retourner » pour le voir."); } });
+const auDos = () => objet === "porte_cle" && h("p.aide", { maj: (n) => { n.hidden = !nomAuDos(); texte(n, "Avec ce style, votre nom est écrit au dos. Touchez « Voir le dos » pour le voir."); } });
 const ECRANS = {
   perso: { titre: "Que voulez-vous ?", champs: ["perso"], corps: () => champ({ id: "perso", libelle: "Votre demande", aide: "(nom, texte, couleur, lien…)", lignes: 4, maxlength: 500, enterkeyhint: "enter", lire: () => E.perso, ecrire: (v) => E.modifier("perso", () => { E.perso = v; }), placeholder: "Ex. : Garage Martin, fond noir" }) },
   usage: { titre: "À quoi servira-t-il ?", corps: () => [B.usage(), h("p.aide", null, "Aucun logo de marque n'est imprimé (Google, Instagram…) : des étoiles et votre phrase, en relief.")] },
@@ -204,15 +204,15 @@ const ECRANS = {
   nom: { aide: () => sansNom && "Il n'est pas imprimé : ce porte-clé porte une phrase par face. Votre nom sert pour votre page de contact et pour l'envoi.", titre: () => (souvenir ? "Que voulez-vous écrire ?" : presentoir ? "Votre établissement ?" : "Votre nom ?"), champs: ["nom", "ligne2", "ligne3"], corps: () => [B.nom(), !sansNom && P.logo_client && h("div.logo-tot", null, h("p.titre-logo", null, h("b", null, "Votre logo"), " (facultatif, compris dans le prix)"), B.logo(), B.etatLogo()), (souvenir || presentoir) && B.ligne2(), !presentoir && B.ligne3(), pack && h("p.aide", null, `Vous le dessinez une seule fois : il est décliné sur tout le pack (${(P.pack_contents ?? []).map((x) => x.libelle ?? `${x.quantite} × ${C.OBJETS[x.objet]}`).join(", ")}).`)] },
   faces: { titre: "Que dit chaque face ?", champs: ["appelRecto", "appelVerso"], aide: "Deux puces, deux gestes. Ces phrases conviennent le plus souvent : vous pouvez les garder.", corps: B.faces },
   forme: { titre: "Quelle forme ?", champs: ["pastille", "nom"], corps: () => [alerte("nom"), alerte("pastille"), B.forme()] },
-  metier: { titre: () => (E.modeleOutil || sansNom ? "Quel style ?" : presentoir ? "Votre activité ?" : "Votre métier ?"), champs: presentoir ? [] : ["ligne2", "nom", "style"], aide: () => (E.modeleOutil ? "Le style d'origine convient très bien. Vous pouvez en prendre un autre." : sansNom ? "Il donne la forme et les couleurs." : `Touchez le plus proche : ${LA} se dessine autour de vos mots.`), corps: () => [!presentoir && B.ligne2(), !presentoir && alerte("nom"), alerte("style"), auDos(), B.metiers()] },
-  dessin: { titre: () => (P.logo_client && E.cfg.logoId ? "Votre logo" : P.logo_client ? "Votre logo ?" : "Quel dessin ?"), aide: () => (P.logo_client && E.cfg.logoId ? "Il est déjà en place. S'il vous convient, touchez Suivant." : P.logo_client ? "Votre logo est compris dans le prix. Si vous n'en avez pas, touchez Suivant." : "Il accompagne votre nom."), corps: () => [B.logo(), B.etatLogo(), h("div", { maj: (n) => { const s = !E.cfg.logoId; if (n._s === s) return; n._s = s; n.replaceChildren(...(s ? [!sansDessin && P.logo_client && h("h2", null, "Ou un dessin tout prêt"), !sansDessin && B.dessins()].flat().filter(Boolean) : [])); vif(); } })] },
-  couleurs: { titre: () => (unicolore() ? "Votre couleur ?" : "Vos couleurs ?"), champs: ["couleurs"], corps: () => [alerte("couleurs"), B.paires(), h("div.rang", null, bout("Surprenez-moi", hasard)), repli("plus", unicolore() ? "Toutes les couleurs" : "Choisir chaque couleur", () => { const { fond, accent } = C.couleurs(E.cfg); return unicolore() ? fond.nom : `${fond.nom} et ${accent.nom.toLowerCase()}`; }, () => [B.teintes("fond"), !unicolore() && B.teintes("accent")])] },
+  metier: { titre: () => (E.modeleOutil || sansNom ? "Quel style ?" : presentoir ? "Votre activité ?" : "Votre métier ?"), champs: presentoir ? [] : ["ligne2", "nom", "style"], aide: () => (E.modeleOutil ? "Le style d'origine convient très bien. Vous pouvez en prendre un autre." : sansNom ? "Il donne la forme et les couleurs." : `${C.modelesDe(objet).filter(([m]) => E.stylePossible(m)).length} choix, faites défiler. ${LA[0].toUpperCase() + LA.slice(1)} se dessine autour de vos mots.`), corps: () => [!presentoir && B.ligne2(), !presentoir && alerte("nom"), alerte("style"), auDos(), B.metiers()] },
+  dessin: { titre: () => (P.logo_client && E.cfg.logoId ? "Votre logo" : "Quel dessin ?"), aide: () => (P.logo_client && E.cfg.logoId ? "Il est déjà en place. S'il vous convient, touchez Suivant." : P.logo_client ? "Il accompagne votre nom. Pour un logo, revenez à l'écran du nom." : "Il accompagne votre nom."), corps: () => [h("div", { maj: (n) => { const s = !E.cfg.logoId; if (n._s === s) return; n._s = s; n.replaceChildren(...(s ? B.dessins() : [B.logo(), B.etatLogo()]).filter(Boolean)); vif(); } })] },
+  couleurs: { titre: () => (unicolore() ? "Votre couleur ?" : "Vos couleurs ?"), champs: ["couleurs"], aide: "Faites défiler pour voir toutes les idées.", corps: () => [alerte("couleurs"), B.paires(), h("div.rang", null, bout("Surprenez-moi", hasard)), repli("plus", unicolore() ? "Toutes les couleurs" : "Choisir chaque couleur", () => { const { fond, accent } = C.couleurs(E.cfg); return unicolore() ? fond.nom : `${fond.nom} et ${accent.nom.toLowerCase()}`; }, () => [B.teintes("fond"), !unicolore() && B.teintes("accent")])] },
   photos: { titre: () => (!objet ? "Combien ?" : P.with_nfc ? "Et quand on approche un téléphone ?" : "Et quand on vise le QR code ?"), champs: ["lien", "lienVerso", "noms"], corps: ecranPhotos },
   ou: { titre: "Où l'envoyer ?", champs: ["adresse", "rue", "cp", "ville", "pays"], corps: ecranOu },
   vous: { titre: "Et pour finir, vous ?", champs: ["email", "client-nom", "client-tel"], corps: ecranVous },
 };
-const questions = (!objet ? ["perso"] : presentoir ? ["usage", "metier", "nom", "dessin", "couleurs"] : souvenir ? ["souvenir", "nom", "couleurs"] : ["nom", P.bi_tag && "faces", objet === "porte_cle" && "forme", "metier", !sansNom && "dessin", "couleurs"]).filter(Boolean);
-const SUITE = [...questions, "photos", "ou", "vous"], etapeDe = (k) => (questions.includes(k) ? "dessin" : k === "photos" ? "photos" : "livraison"), ETAPES = [["dessin", "1. Dessin"], ["photos", objet ? "2. Photos" : "2. Quantité"], ["livraison", "3. Livraison"]];
+const questions = (!objet ? ["perso"] : presentoir ? ["usage", "metier", "nom", "dessin", "couleurs"] : souvenir ? ["souvenir", "nom", "couleurs"] : ["nom", P.bi_tag && "faces", objet === "porte_cle" && "forme", "metier", !sansNom && !sansDessin && "dessin", "couleurs"]).filter(Boolean);
+const SUITE = [...questions, "photos", "ou", "vous"], etapeDe = (k) => (questions.includes(k) ? "dessin" : k === "photos" ? "photos" : "livraison"), ETAPES = [["dessin", "1. Dessin"], ["photos", objet ? "2. Au scan" : "2. Quantité"], ["livraison", "3. Livraison"]];
 let ecran = SUITE[0], photosVues = true;
 
 /* ---------- photos exactes et scan ---------- */
@@ -284,8 +284,8 @@ function adresse() {
 /* ---------- coordonnées, récapitulatif, paiement ---------- */
 function ecranVous() {
   const c = (k, id, libelle, p) => champ({ id, libelle, lire: () => (k === "nom" ? E.nomClient() : k === "tel" ? E.telClient() : E.client[k]), ecrire: (v) => E.changer({ client: { ...E.client, [k]: v } }), ...p });
-  return [h("div.recap.imprime", { maj: imprimes }), c("email", "email", "Votre email", { aide: "(pour la photo et le suivi)", type: "email", inputmode: "email", autocomplete: "email", autocapitalize: "none", spellcheck: false, maxlength: 120 }), c("nom", "client-nom", "Votre nom", { aide: E.livraison === "ship" ? "(sur le colis)" : "", autocomplete: "name", maxlength: 100 }), c("tel", "client-tel", "Votre téléphone", { aide: "(facultatif)", type: "tel", autocomplete: "tel", maxlength: 30, enterkeyhint: "done" }),
-    h("div.recap", { maj: recap }), cadeau(), repli("plus", "Un code ou un message ?", () => E.promo, () => [champ({ id: "promo", libelle: "Code promo ou parrainage", maxlength: 40, autocapitalize: "characters", lire: () => E.promo, ecrire: (v) => E.changer({ promo: v.toUpperCase() }) }), champ({ id: "notes", libelle: "Votre message pour l'atelier", lignes: 3, maxlength: 1000, enterkeyhint: "enter", lire: () => E.notes, ecrire: (v) => E.changer({ notes: v }) })], Boolean(E.promo || E.notes)),
+  return [h("p.aide", { maj: imprimeBref }), c("email", "email", "Votre email", { aide: "(pour la photo et le suivi)", type: "email", inputmode: "email", autocomplete: "email", autocapitalize: "none", spellcheck: false, maxlength: 120 }), c("nom", "client-nom", "Votre nom", { aide: E.livraison === "ship" ? "(sur le colis)" : "", autocomplete: "name", maxlength: 100 }), c("tel", "client-tel", "Votre téléphone", { aide: "(facultatif)", type: "tel", autocomplete: "tel", maxlength: 30, enterkeyhint: "done" }),
+    h("div.recap.imprime", { maj: imprimes }), h("div.recap", { maj: recap }), cadeau(), repli("plus", "Un code ou un message ?", () => E.promo, () => [champ({ id: "promo", libelle: "Code promo ou parrainage", maxlength: 40, autocapitalize: "characters", lire: () => E.promo, ecrire: (v) => E.changer({ promo: v.toUpperCase() }) }), champ({ id: "notes", libelle: "Votre message pour l'atelier", lignes: 3, maxlength: 1000, enterkeyhint: "enter", lire: () => E.notes, ecrire: (v) => E.changer({ notes: v }) })], Boolean(E.promo || E.notes)),
     mention(), donnees.politique && h("p.aide", null, donnees.politique), donnees.stripe && $("#t-payer").content.cloneNode(true), mentionCgv()];
 }
 const mentionCgv = () => h("p.cgv", null, donnees.stripe ? "En payant, vous acceptez nos " : "En validant, vous acceptez nos ", h("a", { href: "/legal/cgv", target: "_blank", rel: "noopener" }, "conditions de vente"), ".");
@@ -302,6 +302,8 @@ function imprimes(n) {
   n.replaceChildren(...[h("h2", null, "Ce qui sera imprimé"), face("recto", 0), noms.length > 0 && h("p", null, (reste > 0 ? `Sur ${noms.length} des ${E.qte} exemplaires, un autre nom : ` : "Un nom par exemplaire : "), noms.flatMap((x, k) => (k ? [", ", ecrit(x)] : [ecrit(x)])), "."), face("verso", 1), ...doute.map((t) => h("p.alerte", null, t)),
     pack && h("p.aide", null, "Les mêmes mots sont repris sur tout le pack ; sur les plus petits objets, seulement le nom."), bout("Corriger", () => aller(questions.includes("nom") ? "nom" : questions[0]), "lien")].filter(Boolean));
 }
+/** En haut du dernier écran, juste les mots imprimés ; le détail face par face est sous les champs à remplir. */
+function imprimeBref(n) { const d = h("div"); imprimes(d); const l = [...d.querySelectorAll("b")].map((b) => b.textContent).filter((t) => !/approchez votre téléphone/i.test(t)); n.hidden = !objet || !l.length; n.replaceChildren("Imprimé : ", h("b", null, l.slice(0, 3).join(", ")), l.length > 3 ? "…" : ""); }
 function recap(n) {
   const x = E.prix(), l = (a, b, cl) => h("div" + (cl ? "." + cl : ""), null, h("span", null, a), h("span", null, b)), c = E.cfg && C.couleurs(E.cfg);
   n.replaceChildren(...[l((E.qte > 1 ? E.qte + " × " : "") + P.name, [x.base < x.avant && h("s", null, euros(x.avant * E.qte)), euros(x.base * E.qte)]),
@@ -331,7 +333,7 @@ for (const [t, v] of [["pointerover", true], ["pointerout", false]]) document.ad
 function barre() {
   const x = E.prix(), fin = ecran === "vous", c = E.cfg && Object.values(C.couleurs(E.cfg)).find((y) => C.FINITIONS[y.finition].supplement); texte(totalN, court(x.total));
   infoPrix = x.supp > 0 ? `dont ${court(x.supp * E.qte)} : ${c ? c.nom.toLowerCase() + (x.supp > C.FINITIONS[c.finition].supplement ? " et options" : "") : "options"}` : E.qte > 1 ? `les ${E.qte}, ` + (E.livraison === "ship" ? "livraison offerte" : "retrait à l'atelier") : [E.livraison === "ship" ? "Livraison offerte en France" : "Retrait à l'atelier", ...x.off.gifts].join(", "); direInfo();
-  retour.hidden = ecran === SUITE[0]; $("#payer").hidden = fin; texte(suite, envoi ? "Un instant…" : fin ? (donnees.stripe ? "Payer " + court(x.total) : "Valider ma commande") : ecran === questions.at(-1) && objet ? "Mes photos" : "Suivant"); suite.disabled = envoi; cgv.hidden = !fin; texte(alarme, refus);
+  retour.hidden = ecran === SUITE[0]; $("#payer").hidden = fin; texte(suite, envoi ? "Un instant…" : fin ? (donnees.stripe ? "Payer " + court(x.total) : "Valider ma commande") : "Suivant"); suite.disabled = envoi; cgv.hidden = !fin; texte(alarme, refus);
 }
 
 /* ---------- avancer, reculer, historique du navigateur ---------- */
@@ -344,7 +346,9 @@ function verifier(vers) {
   compter(); const l = AVANT[vers] ? [...AVANT[vers].flatMap((q) => E.manque(q)), ...avis.filter((p) => !p.avis)] : pbs.filter((p) => !p.avis && champsDe(ecran).includes(p.champ)); if (!l.length) return true;
   const p = l[0], k = ecranDe(p.champ); E.montrer.add(p.champ); if (k !== ecran) aller(k); vif(); viserChamp(p.champ); refus = cherche(p.champ) ? "" : p.texte; barre(); return false;
 }
-function avancer() { if (ecran === "vous") { if (verifier("payer")) payer(); return; } const k = SUITE[SUITE.indexOf(ecran) + 1]; if (verifier(k)) aller(k); }
+/** Logo déjà donné : on ne le redemande pas. */
+const ecranApres = (k) => { const s = SUITE[SUITE.indexOf(k) + 1]; return s === "dessin" && P.logo_client && E.cfg.logoId ? ecranApres(s) : s; };
+function avancer() { if (ecran === "vous") { if (verifier("payer")) payer(); return; } const k = ecranApres(ecran); if (verifier(k)) aller(k); }
 /** « Payer 25 € » : toujours là, mène à la prochaine étape qui manque (photos, livraison, coordonnées). Une vraie personne touchait le prix pour continuer (19/12). */
 const versPaiement = () => { const k = etapeDe(ecran) === "dessin" ? "photos" : SUITE[SUITE.indexOf(ecran) + 1]; if (k && verifier(k)) aller(k); };
 /** Même chose depuis le plein écran : on en sort d'abord, l'historique reste juste. */
@@ -421,7 +425,7 @@ function placer() {
     S3?.cadrer({ x: r.x / b.width, y: r.y / b.height, w: r.w / b.width, h: r.h / b.height });
   });
 }
-const G = { annuler: (d) => bout("Annuler", () => E.annuler(d), "g", { maj: (n) => { n.disabled = !E.peutAnnuler(d); if (d) n.hidden = n.disabled && !E.peutRetablir(d); } }), retablir: (d) => bout("Rétablir", () => E.retablir(d), "g", { maj: (n) => { n.disabled = !E.peutRetablir(d); if (d) n.hidden = n.disabled; } }), retourner: () => bout("Retourner", retourner, "g", { maj: (n) => texte(n, verso ? "Voir le devant" : "Retourner") }) };
+const G = { annuler: (d) => bout("Annuler", () => E.annuler(d), "g", { maj: (n) => { n.disabled = !E.peutAnnuler(d); n.hidden = n.disabled && !E.peutRetablir(d); } }), retablir: (d) => bout("Rétablir", () => E.retablir(d), "g", { maj: (n) => { n.disabled = !E.peutRetablir(d); n.hidden = n.disabled; } }), retourner: () => bout("Voir le dos", retourner, "g", { maj: (n) => texte(n, verso ? "Voir le devant" : "Voir le dos") }) };
 function retourner() { verso = !verso; cible = null; if (S3) { S3.viser(null); S3.face(verso ? "verso" : "recto"); } else peindre(); vif(); placer(); }
 function gestes() {
   const et = etapeDe(ecran), g = $("#gestes"), pretes = ecran === "photos" && photos.etat === "pret", cle = et + pretes + photosVues + bouge; if (g._c === cle || !objet) return; g._c = cle;
