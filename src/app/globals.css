@@ -66,3 +66,30 @@
 .prose-blog table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .prose-blog th, .prose-blog td { border: 1px solid hsl(var(--border)); padding: 0.5rem 0.75rem; text-align: left; }
 .prose-blog th { background: hsl(var(--muted)); font-weight: 600; }
+
+/* ── Pages publiques : habillage de la vitrine (vitrine/sources/commun.css), posé sur toute page qui a l'en-tête commun.
+      La commande (tuiles « produit-… ») garde son écran actuel. ── */
+main:has(> .site-tete):not(:has([id^="produit-"])) {
+  --background: 24 14% 7%; --foreground: 35 49% 92%; --card: 26 14% 10%; --card-foreground: 35 49% 92%; --primary-foreground: 23 100% 5%;
+  --muted: 26 14% 10%; --muted-foreground: 30 16% 69%; --accent: 27 14% 16%; --accent-foreground: 35 49% 92%; --border: 28 12% 22%; --input: 28 12% 26%;
+  background: hsl(var(--background)); color: hsl(var(--foreground)); font-family: var(--police-texte), "Segoe UI", system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.5;
+}
+.light main:has(> .site-tete):not(:has([id^="produit-"])) {
+  --background: 0 0% 100%; --foreground: 22 75% 6%; --card: 0 0% 100%; --card-foreground: 22 75% 6%; --primary: 22 100% 53%; --primary-foreground: 23 100% 5%;
+  --muted: 26 23% 95%; --muted-foreground: 22 14% 35%; --accent: 30 21% 91%; --accent-foreground: 22 75% 6%; --border: 24 14% 85%; --input: 24 14% 78%;
+}
+main:has(> .site-tete):not(:has([id^="produit-"])) :is(h1, h2, h3) { text-wrap: balance; letter-spacing: -.03em; }
+main:has(> .site-tete):not(:has([id^="produit-"])) h1 { font: 900 clamp(2.5rem, 5.2vw, 4.9rem)/1 var(--police-affiche), Impact, sans-serif; font-stretch: 78%; letter-spacing: -.015em; text-transform: uppercase; }
+main:has(> .site-tete):not(:has([id^="produit-"])) h2 { font-size: clamp(1.75rem, 3vw, 2.7rem); line-height: 1.05; font-weight: 780; }
+main:has(> .site-tete):not(:has([id^="produit-"])) h3 { font-size: 1.25rem; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
+main:has(> .site-tete):not(:has([id^="produit-"])) .text-xs { font-size: .98rem; line-height: 1.45; }
+main:has(> .site-tete):not(:has([id^="produit-"])) .text-sm { font-size: 1.04rem; line-height: 1.5; }
+main:has(> .site-tete):not(:has([id^="produit-"])) .max-w-6xl { max-width: 84rem; }
+main:has(> .site-tete):not(:has([id^="produit-"])) :is(.rounded-lg, .rounded-xl, .rounded-2xl) { border-radius: 16px; }
+main:has(> .site-tete):not(:has([id^="produit-"])) > :not(.site-tete, .site-pied) :is(button:not([aria-label]), a.bg-primary, a.rounded-md.border), .site-bouton { min-height: 50px; border-radius: 99px; padding-inline: 1.5rem; font-size: 1.0625rem; font-weight: 680; }
+.site-bouton { align-items: center; white-space: nowrap; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+main:has(> .site-tete) :focus-visible { outline: 3px solid hsl(var(--foreground)); outline-offset: 3px; }
+.site-menu summary::-webkit-details-marker { display: none; }
+.site-pied { background: hsl(var(--muted)); }
+.site-pied::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, #0055a4 33.34%, #fff 33.34% 66.67%, #ef4135 66.67%); }
+.site-tete + * .prose-blog, main:has(> .site-tete) .prose-blog { font-size: 1.12rem; max-width: 68ch; }
