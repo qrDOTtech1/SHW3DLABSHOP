@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { pagesActives } from "@/lib/vitrine/etat";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,9 @@ export async function GET() {
   try {
     await Promise.race([db.$queryRaw`SELECT 1`, new Promise((_, ko) => setTimeout(() => ko(new Error("base trop lente")), 4000))]);
     if (!servi) {
-      for (const c of ["/", `/b/${process.env.SHOP_SLUG?.trim() || "shw-3dlab"}`]) {
+      // nouvelle vitrine allumée : /services ne doit plus renvoyer vers l'accueil (vu une seconde après la mise en ligne du 19/12)
+      const services = (await pagesActives()).includes("services") ? ["/services"] : [];
+      for (const c of [...services, "/", `/b/${process.env.SHOP_SLUG?.trim() || "shw-3dlab"}`]) {
         const r = await fetch(`http://127.0.0.1:${process.env.PORT || 3000}${c}`, { cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(8000) });
         await r.arrayBuffer();
         if (r.status !== 200) throw new Error(`${c} répond ${r.status}`);
