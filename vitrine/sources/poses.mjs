@@ -1,0 +1,13 @@
+// Images 2D de secours sur fond transparent (elles vont aux deux thèmes) : node poses.mjs, depuis un dossier avec playwright-core et sharp
+import { createRequire } from "node:module"; import path from "node:path"; import { fileURLToPath } from "node:url"; import fs from "node:fs";
+const req = createRequire(path.join(process.cwd(), "x.js")), { chromium } = req("playwright-core"), sharp = req("sharp"), ici = path.dirname(fileURLToPath(import.meta.url)), P = "file:///" + path.join(ici, "..").replace(/\\/g, "/") + "/";
+const b = await chromium.launch({ channel: "chrome", args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] }), nu = "html,body,.scene,.vue,.suite{background:none!important}.vue{clip-path:none!important}#barre,.mots,.choix,.achat-mobile,.saut,.stade,.intro{display:none!important}";
+const faits = [];
+await Promise.all([["l", 1440, 900, 1600], ["p", 390, 844, 760]].map(async ([o, w, h, l]) => {
+  const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 }); await p.goto(P + "ACCUEIL.html"); await p.waitForFunction(() => S_SCAN.mode === "3d", null, { timeout: 20000 }); await p.addStyleTag({ content: nu });
+  for (const k of ["carte", "presentoir", "porte_cle"]) { if (k !== "carte") await p.evaluate((k) => document.querySelector(`.choix [data-objet=${k}]`).click(), k); await p.waitForFunction(() => document.documentElement.dataset.geste === "repos" || 1); await p.waitForTimeout(700); await p.waitForFunction(() => document.documentElement.dataset.geste === "ouvert", null, { timeout: 15000 }); await p.waitForTimeout(1500);
+    faits.push([await p.screenshot({ omitBackground: true }), `2-${k}-${o}`, l]); } }));
+const p = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }); await p.goto(P + "SERVICES.html"); await p.addStyleTag({ content: nu }); await p.evaluate(() => document.getElementById("atelier").scrollIntoView({ block: "center" })); await p.waitForFunction(() => S_ATELIER.mode === "3d", null, { timeout: 20000 });
+await p.evaluate(() => { const c = document.getElementById("curseur"); c.dispatchEvent(new Event("pointerdown")); c.value = .5; }); await p.waitForTimeout(1600); const v = await p.$("#atelier"); faits.push([await v.screenshot({ omitBackground: true }), "4-piece", 900]);
+const det = await sharp(faits.at(-1)[0]).webp({ quality: 82 }).toBuffer(); fs.writeFileSync(path.join(ici, "photos/piece.webp"), det);
+await b.close(); for (const [t, n, l] of faits) { const i = await sharp(t).resize(l).webp({ quality: 74, effort: 6 }).toFile(path.join(ici, "poses", n + ".webp")); console.log(n, Math.round(i.size / 1024), "Ko"); }

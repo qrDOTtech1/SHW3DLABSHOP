@@ -1,4 +1,5 @@
 "use client";
+import { carteVersCommande } from "@/lib/vitrine/carte";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { createPublicOrder } from "./actions";
@@ -95,6 +96,16 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
   React.useEffect(() => { document.getElementById("config-corps")?.scrollTo({ top: 0 }); }, [etape]);
 
   React.useEffect(() => { if (product && objet) track("config_ouvert", { produit: product.id, objet }); }, [product?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  React.useEffect(() => {               // arrivée du nouveau configurateur : la carte déjà dessinée s'ouvre, avec sa quantité
+    if (new URLSearchParams(location.search).get("depuis") !== "carte") return;
+    const p = products.find((x) => x.code === "carte-nfc-pro");
+    let c: ReturnType<typeof carteVersCommande> = null;
+    try { c = carteVersCommande(JSON.parse(sessionStorage.getItem("shw-commande") ?? "null")); } catch { /* stockage refusé */ }
+    if (!p || !c) return;
+    setProduct(p); setSelectedAddons([]); setQty(c.quantite); setCfg(configPour(p, c.cfg)); setEtape(1);
+    track("produit", { produit: p.id, detail: "configurateur" });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function pick(p: Product) {
     setProduct(p); setSelectedAddons([]); setQty(1); setCfg(configPour(p, cfg, initialModele && initialModele in MODELES ? initialModele : undefined)); setEtape(1);

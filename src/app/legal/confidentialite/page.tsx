@@ -19,6 +19,7 @@ export default function Confidentialite() {
       <h2>2. Finalités et base légale</h2>
       <ul className="list-disc pl-5">
         <li>Exécution de la commande : fabrication, livraison, suivi, facturation (contrat)</li>
+        <li>Formulaire de demande : nom, email, téléphone si vous l&apos;indiquez, message et fichiers, pour vous répondre (mesures avant contrat, à votre demande)</li>
         <li>Emails de suivi de commande et, après livraison, demande d&apos;avis (intérêt légitime)</li>
         <li>Obligations comptables : conservation des factures 10 ans (obligation légale)</li>
       </ul>
@@ -36,7 +37,7 @@ export default function Confidentialite() {
       </p>
 
       <h2>5. Durée de conservation</h2>
-      <p>Données de commande : 3 ans après la dernière commande ; factures : 10 ans.</p>
+      <p>Données de commande : 3 ans après la dernière commande ; factures : 10 ans ; demandes envoyées par le formulaire, avec leurs fichiers : 12 mois.</p>
 
       <h2>6. Vos droits</h2>
       <p>

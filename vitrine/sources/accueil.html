@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr" data-objet="carte"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carte de visite NFC et QR fabriquée en France — SHW3D (démo du mélange)</title>
+<meta name="robots" content="noindex">
+<style>{{inclure:accueil.css}}</style>
+<script>{{inclure:theme.js}}</script><script>{{inclure:amorce.js}}</script></head>
+<body>
+<a class="saut" href="#gamme">Aller à la gamme</a>
+{{inclure:entete.html}}
+<main id="haut">
+<div class="scene" id="scan">
+ <div class="fixe" role="img" aria-label="Un téléphone lit un objet SHW3D et la page s'ouvre">
+  <picture class="vu" data-k="carte"><source media="(orientation:portrait)" srcset="{{pose:2-carte-p}}"><img alt="" src="{{pose:2-carte-l}}"></picture>
+  <picture data-k="presentoir"><source media="(orientation:portrait)" srcset="{{pose:2-presentoir-p}}"><img alt="" src="{{pose:2-presentoir-l}}"></picture>
+  <picture data-k="porte_cle"><source media="(orientation:portrait)" srcset="{{pose:2-porte_cle-p}}"><img alt="" src="{{pose:2-porte_cle-l}}"></picture></div>
+ <canvas id="toile-scan" aria-hidden="true"></canvas>
+ <div class="mots"><h1>La carte de visite qu'on garde.</h1><p id="dit" aria-live="polite">Votre client approche son téléphone et touche la notification. Votre fiche contact s'affiche, sans appli.</p>
+  <div class="act"><a class="bt" id="achat1" href="CONFIGURATEUR.html">Créer ma carte <b>{{p:carte-nfc-pro}} €</b></a><button class="bt vide rejouer" id="rejouer">Refaire le geste</button></div><span class="fr"><i></i>Fabriqué en France</span></div>
+ <div class="choix" role="tablist" aria-label="Choisir un objet"><button role="tab" data-objet="carte" aria-selected="true">Carte NFC Pro<b>{{p:carte-nfc-pro}} €</b></button><button role="tab" data-objet="presentoir" aria-selected="false" tabindex="-1">Présentoir avis<b>{{p:presentoir-avis}} €</b></button><button role="tab" data-objet="porte_cle" aria-selected="false" tabindex="-1">Porte-clé NFC<b>{{p:porte-cle-nfc}} €</b></button><span class="aide">Attrapez le téléphone,<br>et essayez.</span></div>
+</div>
+<section class="choix2" id="choix" aria-label="C'est pour qui ?"><a href="SOLUTION.html#moi" style="--c:#f7c521;--e:#1c1200"><div><img loading="lazy" alt="" src="{{detoure:porte-cle|560}}"><h2 class="affiche">Pour moi</h2><p>Un cadeau, une réparation, une idée à fabriquer.</p></div></a><a href="SOLUTION.html#pro" style="--c:#7d2638;--e:#fff"><div><img loading="lazy" alt="" src="{{detoure:presentoir|560}}"><h2 class="affiche">Pour mon activité</h2><p>Cartes, avis Google, site, appareils sur mesure.</p></div></a></section>
+<section class="suite" id="gamme"><h2>Les incontournables</h2><p class="chapo">Fabriqués à la commande, à votre nom. Vous voyez votre pièce sous tous les angles avant de payer, et la livraison est offerte en France.{{cadeau}} Un porte-clé NFC est offert dès {{p:cadeau}} €.{{/cadeau}}</p>
+<ul class="phares cascade">
+{{phares}}
+</ul>
+<p class="suite-lien"><a class="bt vide" href="BOUTIQUE.html">Voir les 16 produits</a></p></section>
+<section class="suite duo essai"><div><h2>Essayez, comme vos clients.</h2><p>Scannez ce code avec votre téléphone. C'est exactement la page qui s'ouvre avec une carte SHW3D, avec le bouton « Ajouter aux contacts ».</p><a class="bt" href="https://shw3d.pro/demo" target="_blank" rel="noopener">Voir la démo sur cet écran</a></div>{{svg:demo-qr.svg}}</section>
+<section class="suite services" id="services"><h2 class="affiche">On ne fait pas que des cartes.</h2><div class="pans attend" id="pans"><a href="SERVICES.html#appareils" style="--c:#2c64d8;--n:0"><div><img loading="lazy" alt="" src="{{detoure:apex|460}}"><h3>Appareils connectés</h3><p>Conçus sur mesure</p></div></a><a class="sombre" href="SERVICES.html#reparation" style="--c:var(--j);--n:1"><div><img loading="lazy" alt="" src="{{detoure:piece|460}}"><h3>Répa&shy;ration</h3><p>Votre pièce refaite, sur devis</p></div></a><a class="sombre" href="SERVICES.html#surmesure" style="--c:var(--o);--n:1"><div><img loading="lazy" alt="" src="{{detoure:support-btp|460}}"><h3>Impression à la demande</h3><p>Du prototype à la petite série</p></div></a><a class="" href="SERVICES.html#sites" style="--c:#20384a;--n:2"><div><img class="plein" loading="lazy" alt="" src="{{pose:4-site}}"><h3>Création et refonte de site</h3><p>Une démo avant de décider</p></div></a><a href="SERVICES.html#contact-autre" style="--c:var(--v);--n:4"><div><img loading="lazy" alt="" src="{{detoure:bulle|460}}"><h3>Autre demande</h3><p>Écrivez-nous, on vous répond</p></div></a></div><p class="suite-lien"><a class="bt vide" href="SERVICES.html">Voir tous nos services</a></p></section>
+<div id="impression" data-mode="attente">
+ <div class="plan"><div class="fixe" role="img" aria-label="Une carte de visite crème et bordeaux, imprimée en 3D couche par couche">
+  <picture class="vu"><source media="(orientation:portrait)" srcset="{{pose:1-0-p}}"><img loading="lazy" alt="" src="{{pose:1-0-l}}"></picture>
+  <picture><source media="(orientation:portrait)" srcset="{{pose:1-0.2-p}}"><img loading="lazy" alt="" src="{{pose:1-0.2-l}}"></picture>
+  <picture><source media="(orientation:portrait)" srcset="{{pose:1-0.4-p}}"><img loading="lazy" alt="" src="{{pose:1-0.4-l}}"></picture>
+  <picture><source media="(orientation:portrait)" srcset="{{pose:1-0.6-p}}"><img loading="lazy" alt="" src="{{pose:1-0.6-l}}"></picture>
+  <picture><source media="(orientation:portrait)" srcset="{{pose:1-0.8-p}}"><img loading="lazy" alt="" src="{{pose:1-0.8-l}}"></picture>
+  <picture><source media="(orientation:portrait)" srcset="{{pose:1-1-p}}"><img loading="lazy" alt="" src="{{pose:1-1-l}}"></picture></div>
+  <canvas id="toile-impression" aria-hidden="true"></canvas>
+  <div class="afficheur" aria-hidden="true"><div><span id="etat">Impression</span><strong>Couche <span id="nc">2</span> sur 12</strong><span id="nz">0,4</span> mm d'épaisseur</div><div id="jauge"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
+ <div class="textes">
+  <section><div><h2>Et voici comment elle naît.</h2><p>Faites défiler : votre carte se fabrique couche par couche, comme dans nos ateliers.</p></div></section>
+  <section><div><h2>0,2 mm à la fois.</h2><p>Douze couches, deux couleurs de filament. Le décor n'est pas collé dessus : il fait partie de la carte.</p></div></section>
+  <section><div><h2>Pause. On pose la puce.</h2><p>À 1,4 mm, la machine s'arrête. La puce NFC se loge au cœur de la carte. Ni pile, ni batterie.</p></div></section>
+  <section><div><h2>Puis la matière se referme.</h2><p>La puce devient invisible, protégée par le plastique. Elle ne peut pas se décoller.</p></div></section>
+  <section><div><h2>Votre nom se sent sous le doigt.</h2><p>Les deux dernières couches montent le texte et le logo en relief.</p></div></section>
+  <section><div><h2>À vous de la dessiner.</h2><p>Votre nom, votre métier, vos couleurs : vous la voyez en 3D pendant que vous l'écrivez.</p>
+   <div class="teintes" role="group" aria-label="Couleurs de la carte"><button aria-pressed="true" data-t="#efe6d2,#6d1f2c,unie,unie" data-c="creme,bordeaux,{{p:carte-nfc-pro}}"><i style="--a:#efe6d2;--b:#6d1f2c"></i>Crème et bordeaux</button><button aria-pressed="false" data-t="#1d1d1f,#c9a227,unie,soie" data-c="noir,or,{{p:carte-nfc-pro+3}}"><i style="--a:#1d1d1f;--b:#c9a227"></i>Noir et or soie</button><button aria-pressed="false" data-t="#3a3d42,#f26b1d,unie,unie" data-c="anthracite,orange,{{p:carte-nfc-pro}}"><i style="--a:#3a3d42;--b:#f26b1d"></i>Anthracite et orange</button></div>
+   <a class="bt" id="achat3" href="CONFIGURATEUR.html?fond=creme&amp;deco=bordeaux">Créer ma carte <b>{{p:carte-nfc-pro}} €</b></a></div></section>
+ </div>
+</div>
+<section class="suite liens"><h2>Votre carte, par métier</h2><p>{{liens_metiers}}</p></section>
+<section class="suite faq"><h2>Questions fréquentes</h2><div>
+<details><summary>Ma carte fonctionne-t-elle sur iPhone et sur Android ?</summary><p>Oui, sur presque tous les téléphones. Les iPhone depuis le XS (2018) lisent le NFC tout seuls, écran allumé. Sur Android, la puce NFC doit simplement être activée dans les réglages. Pour les autres, il reste le QR code de secours.</p></details>
+<details><summary>Faut-il installer une application ?</summary><p>Non. Le NFC est lu par le téléphone lui-même, comme le paiement sans contact, et le QR code par l'appareil photo.</p></details>
+<details><summary>Je peux changer mes informations plus tard ?</summary><p>Oui, sans toucher à la carte. Sur les cartes modifiables (NFC Pro, Bi Tag, porte-clés, packs), vous changez votre page depuis votre espace client : 3 mois offerts (6 avec le Pack Artisan), puis {{p:abo}} € par mois, sans engagement. La Carte QR, la NFC Essentiel et le présentoir avis sont réglés une fois pour toutes à la commande, sans abonnement.</p></details>
+<details><summary>Et si j'arrête l'abonnement ?</summary><p>Votre page reste en ligne et continue de fonctionner. Elle cesse simplement d'être modifiable.</p></details>
+<details><summary>Et si quelque chose ne va pas ?</summary><p>Satisfait ou refait. Envoyez-nous une photo, et nous refaisons la carte ou la remboursons.</p></details></div></section>
+</main>
+{{inclure:pied.html}}
+<div class="achat-mobile"><a class="bt" id="achat2" href="CONFIGURATEUR.html">Créer ma carte <b>{{p:carte-nfc-pro}} €</b></a></div>
+<script>
+(function(){var D=document,h=D.documentElement,$=function(i){return D.getElementById(i)},tous=function(s){return[].slice.call(D.querySelectorAll(s))};
+var scan=window.S_SCAN=SHW_SCENE($("scan")),imp=window.S_IMP=SHW_SCENE($("impression")),bs=tous(".choix button");
+var I={carte:["Votre client approche son téléphone et touche la notification. Votre fiche contact s'affiche, sans appli.","Créer ma carte","{{p:carte-nfc-pro}} €","CONFIGURATEUR.html","La fiche contact est ouverte. Un bouton, et vous êtes dans son répertoire."],
+presentoir:["Un téléphone approché, une notification touchée : votre page d'avis est là.","Créer mon présentoir","{{p:presentoir-avis}} €","https://shw3d.pro/produits/presentoir-avis","Votre page d'avis est ouverte. Il ne reste qu'à choisir les étoiles."],
+porte_cle:["Votre carte de visite, accrochée à vos clés.","Créer mon porte-clé","{{p:porte-cle-nfc}} €","https://shw3d.pro/produits/porte-cle-nfc","La même fiche contact, toujours dans votre poche."]};
+function lien(a,t){a.innerHTML=t[1]+" <b>"+t[2]+"</b>";a.href=t[3]}
+function choisir(k){bs.forEach(function(b){var o=b.dataset.objet===k;b.setAttribute("aria-selected",o);b.tabIndex=o?0:-1});h.dataset.objet=k;$("dit").textContent=I[k][scan.mode==="3d"?0:4];lien($("achat1"),I[k]);barre();
+tous("#scan .fixe picture").forEach(function(p){p.classList.toggle("vu",p.dataset.k===k)});if(scan.objet)scan.objet(k)}
+bs.forEach(function(b,i){b.onclick=function(){choisir(b.dataset.objet)};b.onkeydown=function(e){var d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;if(d){e.preventDefault();var n=bs[(i+d+3)%3];n.focus();choisir(n.dataset.objet)}}});
+$("rejouer").onclick=function(){if(scan.rejouer)scan.rejouer()};scan.geste=function(e,k){$("dit").textContent=I[k][e==="ouvert"?4:0]};scan.quand(function(m){if(m==="2d")$("dit").textContent=I[h.dataset.objet][4]});
+var serie=$("impression"),haut=null;function barre(){var b=scrollY>innerHeight*.72;$("barre").classList.toggle("plein",b);var z=serie.getBoundingClientRect();D.body.classList.toggle("nuit-section",z.top<60&&z.bottom>(innerWidth<820?innerHeight-40:60));var t=b?I.carte:I[h.dataset.objet],c=t[3]+b;if(c!==haut){haut=c;lien($("achat2"),t)}}
+var im=tous("#impression .fixe picture");function maj(){barre();if(imp.mode==="3d")return;var b=serie.getBoundingClientRect(),p=Math.min(1,Math.max(0,-b.top/(b.height-innerHeight))),k=Math.round(p*5);im.forEach(function(e,i){e.classList.toggle("vu",i===k)});serie.style.setProperty("--fin",k===5?1:0)}
+addEventListener("scroll",maj,{passive:true});maj();imp.quand(maj);
+var ts=tous(".teintes button");ts.forEach(function(b){b.onclick=function(){ts.forEach(function(x){x.setAttribute("aria-pressed",x===b)});var c=b.dataset.c.split(",");$("achat3").href="CONFIGURATEUR.html?fond="+c[0]+"&deco="+c[1];$("achat3").lastChild.textContent=c[2]+" €";if(imp.teinte)imp.teinte.apply(null,b.dataset.t.split(","))}});
+function lancer(S,nom,d){S.partir(d);SHW_MOTEUR().then(function(){return SHW_SCENES[nom](S)}).catch(function(e){console.warn(e);S.abandon("erreur 3D")})}
+if(scan.mode==="attente")lancer(scan,"scan",performance.now());
+// l'impression ne se charge qu'à l'approche : le haut de page reste léger
+var pp=$("pans"),po=new IntersectionObserver(function(e){if(e[0].isIntersecting){pp.classList.remove("attend");po.disconnect()}},{threshold:.25});if(imp.raison==="animations réduites")pp.classList.remove("attend");else po.observe(pp);
+if(imp.mode==="attente"){var o=new IntersectionObserver(function(e){if(e.some(function(x){return x.isIntersecting})){o.disconnect();lancer(imp,"impression")}},{rootMargin:"160% 0px"});o.observe(serie)}
+})();
+</script>
+<script type="text/plain" id="moteur3d">{{code:accueil.js}}</script>
+</body></html>

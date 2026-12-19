@@ -167,6 +167,9 @@ export async function GET(request: Request) {
   const demos = await demosCron(now).catch((e) => { console.error("[cron] démos", e); return null; });
   const collecte = await collecteCron(now).catch((e) => { console.error("[cron] collecte", e); return null; });
 
+  // ── Demandes du formulaire : effacées avec leurs fichiers après 12 mois
+  await db.demande.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - 365 * 86_400_000) } } }).catch((e) => console.error("[cron] demandes", e));
+
   // ── Emails reçus dont le contenu n'a pas pu être récupéré (50 max par passage)
   const emailsRecuperes = await recupererEnAttente().catch((e) => { console.error("[cron] emails", e); return 0; });
 

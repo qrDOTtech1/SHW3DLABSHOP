@@ -28,20 +28,22 @@ type SendArgs = {
   html: string;
   businessId?: string | null;
   bookingId?: string | null;
+  /** Adresse de réponse imposée (demande du formulaire : la personne qui écrit). */
+  replyTo?: string;
 };
 
 /**
  * Sends a transactional email via Resend and logs it in email_logs.
  * NEVER throws — a failed email must not break a booking/payment flow.
  */
-export async function sendEmail({ type, to, subject, html, businessId, bookingId }: SendArgs) {
+export async function sendEmail({ type, to, subject, html, businessId, bookingId, replyTo: reponse }: SendArgs) {
   let resendId: string | null = null;
   let status = "sent";
 
   // customer-facing emails sent on behalf of a business reply to the PRO,
   // not to our sending domain
-  let replyTo: string | undefined;
-  if (businessId && type !== "new_booking_pro" && type !== "welcome") {
+  let replyTo: string | undefined = reponse;
+  if (!reponse && businessId && type !== "new_booking_pro" && type !== "welcome") {
     try {
       const biz = await db.business.findUnique({
         where: { id: businessId }, select: { email: true },
@@ -57,7 +59,7 @@ export async function sendEmail({ type, to, subject, html, businessId, bookingId
     } else {
       const resend = new Resend(process.env.RESEND_API_KEY);
       // Tout email part avec l'en-tête SHW3D (logo) : un fragment HTML est mis dans la mise en page commune.
-      if (!/<html[\s>]/i.test(html)) html = layout(subject, html);
+      if (!/<html[\s>]/i.test(html)) html = layout(subject.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!), html);
       const { data, error } = await resend.emails.send({
         from: process.env.RESEND_FROM_EMAIL ?? "SHW3D <onboarding@resend.dev>",
         to,

@@ -1,0 +1,254 @@
+{
+ "images": {
+  "presentoir": {
+   "420": "/vitrine/presentoir-420.92670d7d7d.webp",
+   "480": "/vitrine/presentoir-480.fea59089c1.webp",
+   "large": "/vitrine/presentoir-760.97780c492f.webp"
+  },
+  "carte-pro": {
+   "420": "/vitrine/carte-pro-420.5ea8e97dd1.webp",
+   "480": "/vitrine/carte-pro-480.9de223c433.webp",
+   "large": "/vitrine/carte-pro-760.ff61bcc60d.webp"
+  },
+  "bi-tag": {
+   "420": "/vitrine/bi-tag-420.249c9ab2f4.webp",
+   "480": "/vitrine/bi-tag-480.fe5fa7cd9d.webp",
+   "large": "/vitrine/bi-tag-760.7cdc450eaa.webp"
+  },
+  "pack-artisan": {
+   "420": "/vitrine/pack-artisan-420.d69f2ab6fe.webp",
+   "480": "/vitrine/pack-artisan-480.2466ac2918.webp",
+   "large": "/vitrine/pack-artisan-760.e3b46ccc41.webp"
+  },
+  "pack-lancement": {
+   "420": "/vitrine/pack-lancement-420.923c36d7ac.webp",
+   "480": "/vitrine/pack-lancement-480.38ddf7cfce.webp",
+   "large": "/vitrine/pack-lancement-760.3d4ddb4c1f.webp"
+  },
+  "essentiel": {
+   "420": "/vitrine/essentiel-420.3699946f77.webp",
+   "480": "/vitrine/essentiel-480.7f2b1058b1.webp",
+   "large": "/vitrine/essentiel-760.97d9d079b3.webp"
+  },
+  "porte-cle": {
+   "420": "/vitrine/porte-cle-420.92ece267f2.webp",
+   "480": "/vitrine/porte-cle-480.fff05e0ff9.webp",
+   "large": "/vitrine/porte-cle-760.c2e1ecf32d.webp"
+  },
+  "porte-cle-bi-tag": {
+   "420": "/vitrine/porte-cle-bi-tag-420.a56510eb1a.webp",
+   "480": "/vitrine/porte-cle-bi-tag-480.48630e2891.webp",
+   "large": "/vitrine/porte-cle-bi-tag-760.65ba48f8b2.webp"
+  },
+  "support": {
+   "420": "/vitrine/support-420.5a1b9df07d.webp",
+   "480": "/vitrine/support-480.1ed3fc9b1a.webp",
+   "large": "/vitrine/support-760.442d022090.webp"
+  },
+  "carte-qr": {
+   "420": "/vitrine/carte-qr-420.4c966862dc.webp",
+   "480": "/vitrine/carte-qr-480.2d18eca5e6.webp",
+   "large": "/vitrine/carte-qr-760.d8b0612f09.webp"
+  },
+  "aimantee": {
+   "420": "/vitrine/aimantee-420.fc861d5aaa.webp",
+   "480": "/vitrine/aimantee-480.b3429bccbb.webp",
+   "large": "/vitrine/aimantee-760.2a27f92136.webp"
+  },
+  "peigne": {
+   "420": "/vitrine/peigne-420.07fcc11552.webp",
+   "480": "/vitrine/peigne-480.a3f7d868c5.webp",
+   "large": "/vitrine/peigne-760.8bd9fb3586.webp"
+  },
+  "regle": {
+   "420": "/vitrine/regle-420.848c0bd19f.webp",
+   "480": "/vitrine/regle-480.d8f8928370.webp",
+   "large": "/vitrine/regle-760.f0e4027f81.webp"
+  },
+  "jauge": {
+   "420": "/vitrine/jauge-420.9a607f906b.webp",
+   "480": "/vitrine/jauge-480.029e0ac624.webp",
+   "large": "/vitrine/jauge-760.8d29e23c66.webp"
+  },
+  "pied": {
+   "420": "/vitrine/pied-420.62c98e218c.webp",
+   "480": "/vitrine/pied-480.23187fb3b8.webp",
+   "large": "/vitrine/pied-760.43accbe7cb.webp"
+  },
+  "denudeur": {
+   "420": "/vitrine/denudeur-420.29e7524e72.webp",
+   "480": "/vitrine/denudeur-480.023ae22a8f.webp",
+   "large": "/vitrine/denudeur-760.e655cf2201.webp"
+  },
+  "souvenir": {
+   "420": "/vitrine/souvenir-chanson-420.02f38dd205.webp",
+   "480": "/vitrine/souvenir-chanson-480.f0e6003ab1.webp",
+   "large": "/vitrine/souvenir-chanson-760.f930f0e902.webp"
+  }
+ },
+ "metiers": {
+  "coiffure": {
+   "modele": "coiffure",
+   "nom": "Coiffure, barbier et institut",
+   "image": "/vitrine/metier-coiffure-300.8d7ed9aa7e.webp"
+  },
+  "garage": {
+   "modele": "mecanique",
+   "nom": "Garage et mécanique",
+   "image": "/vitrine/metier-mecanique-300.77f569db18.webp"
+  },
+  "avocat": {
+   "modele": "avocat",
+   "nom": "Juridique et notariat",
+   "image": "/vitrine/metier-avocat-300.ea2cdfb736.webp"
+  },
+  "immobilier": {
+   "modele": "immobilier",
+   "nom": "Immobilier",
+   "image": "/vitrine/metier-immobilier-300.625f7d7f8a.webp"
+  },
+  "restaurant": {
+   "modele": "restaurant",
+   "nom": "Restaurant et traiteur",
+   "image": "/vitrine/metier-restaurant-300.b6f031a52f.webp"
+  },
+  "batiment": {
+   "modele": "btp",
+   "nom": "Bâtiment",
+   "image": "/vitrine/metier-btp-300.db9a1e19bc.webp"
+  },
+  "sante": {
+   "modele": "sante",
+   "nom": "Santé et bien-être",
+   "image": "/vitrine/metier-sante-300.349980c3aa.webp"
+  },
+  "photo": {
+   "modele": "photo",
+   "nom": "Photo et création",
+   "image": "/vitrine/metier-photo-300.89ca6854a0.webp"
+  },
+  "sport": {
+   "modele": "coach",
+   "nom": "Sport et coaching",
+   "image": "/vitrine/metier-coach-300.e3fbbe8521.webp"
+  },
+  "tech": {
+   "modele": "tech",
+   "nom": "Tech et conseil",
+   "image": "/vitrine/metier-tech-300.c065e16ef6.webp"
+  },
+  "fleuriste": {
+   "modele": "fleuriste",
+   "nom": "Fleurs et paysage",
+   "image": "/vitrine/metier-fleuriste-300.ea6f7c5512.webp"
+  },
+  "architecte": {
+   "modele": "architecte",
+   "nom": "Architecture et décoration",
+   "image": "/vitrine/metier-architecte-300.f301c5dd5f.webp"
+  },
+  "boutique": {
+   "modele": "commerce",
+   "nom": "Commerce et boutique",
+   "image": "/vitrine/metier-commerce-300.0164c31dcd.webp"
+  }
+ },
+ "produits": [
+  {
+   "c": "presentoir-avis",
+   "n": "Présentoir avis Google NFC",
+   "i": "presentoir",
+   "d": "Une plaque debout pour votre comptoir. Nom, étoiles en relief, QR de secours. Sans abonnement."
+  },
+  {
+   "c": "carte-nfc-pro",
+   "n": "Carte NFC Pro",
+   "i": "carte-pro",
+   "d": "Notre carte phare : deux couleurs, votre logo, NFC et QR. Équipe : 19 € la carte dès 4."
+  },
+  {
+   "c": "carte-bi-tag",
+   "n": "Carte Bi Tag",
+   "i": "bi-tag",
+   "d": "Deux puces, deux liens : votre contact d'un côté, un avis de l'autre."
+  },
+  {
+   "c": "pack-artisan",
+   "n": "Pack Artisan",
+   "i": "pack-artisan",
+   "d": "Carte, porte-clé et support assortis, plus 10 cartes QR."
+  },
+  {
+   "c": "pack-lancement",
+   "n": "Pack Lancement",
+   "i": "pack-lancement",
+   "d": "Une carte NFC Pro et 10 cartes QR assorties."
+  },
+  {
+   "c": "carte-nfc-essentiel",
+   "n": "Carte NFC Essentiel",
+   "i": "essentiel",
+   "d": "Une couleur, puce NFC, QR de secours. Réglée à la commande, sans abonnement."
+  },
+  {
+   "c": "porte-cle-nfc",
+   "n": "Porte-clé NFC",
+   "i": "porte-cle",
+   "d": "Neuf formes, nom gravé, toujours sur vous."
+  },
+  {
+   "c": "porte-cle-bi-tag",
+   "n": "Porte-clé Bi Tag",
+   "i": "porte-cle-bi-tag",
+   "d": "Le porte-clé à deux faces et deux liens."
+  },
+  {
+   "c": "support-cartes-nfc",
+   "n": "Support de cartes NFC",
+   "i": "support",
+   "d": "Vos cartes à portée de main, et une tablette NFC."
+  },
+  {
+   "c": "carte-qr",
+   "n": "Carte QR",
+   "i": "carte-qr",
+   "d": "Sans puce, pour distribuer. Les 10 : 49 €."
+  },
+  {
+   "c": "carte-aimantee",
+   "n": "Carte NFC aimantée",
+   "i": "aimantee",
+   "d": "Elle se colle sur le frigo de votre client."
+  },
+  {
+   "c": "carte-peigne",
+   "n": "Carte NFC peigne",
+   "i": "peigne",
+   "d": "Un vrai peigne sur le bord du bas."
+  },
+  {
+   "c": "carte-regle",
+   "n": "Carte NFC règle",
+   "i": "regle",
+   "d": "Une règle de 7 cm graduée sur le bord."
+  },
+  {
+   "c": "carte-jauge",
+   "n": "Carte NFC jauge",
+   "i": "jauge",
+   "d": "Une jauge de perçage de 3 à 10 mm."
+  },
+  {
+   "c": "carte-pied",
+   "n": "Carte NFC pied à coulisse",
+   "i": "pied",
+   "d": "De 0 à 45 mm, imprimé en place."
+  },
+  {
+   "c": "carte-denudeur",
+   "n": "Carte NFC dénudeur",
+   "i": "denudeur",
+   "d": "Quatre calibres de 1,5 à 6 mm²."
+  }
+ ]
+}

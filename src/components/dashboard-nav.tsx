@@ -6,9 +6,11 @@ import { cn } from "@/lib/utils";
 const items = [
   ["/dashboard", "Aperçu"],
   ["/dashboard/bookings", "Commandes"],
+  ["/dashboard/demandes", "Demandes"],
   ["/dashboard/services", "Produits"],
   ["/dashboard/cartes", "Cartes NFC/QR"],
   ["/dashboard/offres", "Offres"],
+  ["/dashboard/vitrine", "Vitrine"],
   ["/dashboard/stats", "Statistiques"],
   ["/dashboard/invoices", "Factures"],
   ["/dashboard/customers", "Clients"],

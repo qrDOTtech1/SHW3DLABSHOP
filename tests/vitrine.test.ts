@@ -1,0 +1,99 @@
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/db", () => ({ db: {} }));
+import { couleurParId, supplementCouleurs } from "@/lib/nfc-couleurs";
+import { legibilite, nfcConfigSchema, PICTOS, POLICES } from "@/lib/nfc-catalog";
+import { carteVersCommande, COULEUR, MODELE, PICTO, POLICE } from "@/lib/vitrine/carte";
+import { adresseReseau, demandeSchema, lireCorps, net, robot, typeFichier } from "@/lib/vitrine/demande";
+import { ecrire, META, type Gamme, type Produit } from "@/lib/vitrine/rendu";
+import { PAGES_VITRINE, pagePour } from "@/lib/vitrine/routes";
+
+const P = (code: string, priceCents: number, x: Partial<Produit> = {}): Produit => ({ id: code, code, name: code, description: null, category: "nfc", priceCents, compareAtCents: null, imageUrl: null, biTag: false, outil: null, sansAbonnement: false, priceTiers: null, contactAbonnementCents: null, ...x });
+const G: Gamme = { cadeauDes: 9900, produits: [P("carte-nfc-pro", 2650, { priceTiers: [{ min: 4, unitCents: 1900 }], contactAbonnementCents: 290 }), P("carte-qr", 900), P("pack-artisan", 6900, { category: "pack", compareAtCents: 11800 }), P("nouveau", 1234, { name: "Produit <b>neuf</b>", description: "Ajouté dans l'admin" })] };
+
+describe("pages de la nouvelle vitrine", () => {
+  for (const page of PAGES_VITRINE) it(`${page} : complète, sans reste de démo, fichiers et liens présents`, () => {
+    const h = ecrire(page, G);
+    expect(h).not.toMatch(/\[\[\/?[a-z]+(:[a-z-]+(\+\d+)?)?\]\]|\{\{|undefined\s*€|NaN\s*€|Ceci est une démo|\(démo\)|file:\/\//);
+    for (const [, f] of h.matchAll(/"(\/vitrine\/[^"?#]+\.[a-z0-9]+)"/g)) expect(existsSync(`public${f}`), f).toBe(true);
+    for (const [, l] of h.matchAll(/href="(\/[^"#?]*)/g)) if (!/\.\w+$/.test(l)) expect(l).toMatch(/^\/($|b\/|services|solution|ville|pourquoi-shw3d|cartes-nfc|configurateur|produits\/|legal\/|guides|blog|boutique\/portail|creation-site|exemples-sites|demo$|vitrine\/)/);
+    expect(h.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(h).toContain(`<link rel="canonical" href="https://shw3d.pro${META[page].chemin}">`);
+    expect(/noindex/.test(h)).toBe(page === "ville");
+  });
+  it("les prix et la gamme viennent de la base", () => {
+    const h = ecrire("boutique", G);
+    expect(h).toContain("26,50\u00a0€"); expect(h).toContain("Quatre produits"); expect(h).toContain("12,34\u00a0€"); expect(h).toContain("Produit &lt;b&gt;neuf&lt;/b&gt;"); expect(h).toContain("<s>118\u00a0€</s>");
+    expect(ecrire("accueil", G)).toContain("29,50");                       // or soie : + 3 €
+    expect(ecrire("boutique", { ...G, cadeauDes: null })).not.toContain("offert dès");
+  });
+  it("la carte souvenir n'apparaît que si elle est en vente", () => {
+    const sans = ecrire("solution", G), avec = ecrire("solution", { ...G, produits: [...G.produits, P("la-carte", 2100, { category: "souvenir" })] });
+    expect(sans).not.toContain('data-v="moi-souvenir"'); expect(sans).not.toContain("#moi-souvenir\"]"); expect(avec).toContain('data-v="moi-souvenir"'); expect(avec).toContain("21\u00a0€\",\"/produits/la-carte"); expect(avec).not.toMatch(/\[\[\/?[a-z]/);
+  });
+  it("la foire aux questions lue par Google est celle de la page", () => {
+    for (const [p, n] of [["accueil", 5], ["carte-nfc", 4]] as const) {
+      const f = [...ecrire(p, G).matchAll(/<script type="application\/ld\+json">([^]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).find((x) => x["@type"] === "FAQPage");
+      expect(f.mainEntity).toHaveLength(n); for (const q of f.mainEntity) { expect(q.name).toMatch(/^[^<>]{5,120}\?$/); expect(q.name).not.toContain("Menu"); expect(q.acceptedAnswer.text.length).toBeGreaterThan(20); }
+    }
+  });
+  it("chaque métier garde son lien vers sa page", () => {
+    for (const p of ["accueil", "carte-nfc"] as const) expect(new Set([...ecrire(p, G).matchAll(/href="\/cartes-nfc\/([a-z-]+)"/g)].map((m) => m[1])).size).toBe(13);
+  });
+  it("aucun fichier déposé n'est oublié ou inutile", () => {
+    const tout = PAGES_VITRINE.map((p) => ecrire(p, { ...G, produits: [...G.produits, P("s", 1900, { category: "souvenir" })] })).join("") + readFileSync("vitrine/pages/donnees.json", "utf8"), js = readdirSync("public/vitrine").filter((f) => f.endsWith(".js")).map((f) => readFileSync(`public/vitrine/${f}`, "utf8")).join("");
+    for (const f of readdirSync("public/vitrine")) expect(tout.includes(f) || js.includes(f), f).toBe(true);
+  });
+});
+
+describe("adresses", () => {
+  const q = (s = "") => new URLSearchParams(s), b = "shw-3dlab";
+  it("la commande, les cartes vendues et l'admin ne passent jamais par la vitrine", () => {
+    for (const c of ["/r/abc", "/dashboard", "/produits/carte-qr", "/b/shw-3dlab/confirmed/1", "/b/autre", "/cartes-nfc/avocat-notaire", "/a-propos", "/creation-site", "/api/t"]) expect(pagePour(c, q(), b)).toBeNull();
+    for (const s of ["p=1", "m=tech", "parrain=X", "depuis=carte", "name=a"]) expect(pagePour("/b/shw-3dlab", q(s), b)).toBeNull();
+    expect(pagePour("/configurateur", q("objet=porte_cle"), b)).toBeNull();
+  });
+  it("les pages de la vitrine, campagnes comprises", () => {
+    expect(pagePour("/", q("utm_source=google"), b)).toBe("accueil"); expect(pagePour("/b/shw-3dlab/", q("utm_source=x"), b)).toBe("boutique"); expect(pagePour("/configurateur", q("metier=garage"), b)).toBe("configurateur");
+  });
+});
+
+describe("du configurateur à la commande", () => {
+  const e = { metier: "coiffure", nom: "Léa Martin", l2: "Coiffure", l3: "06 12 34 56 78", picto: "ciseaux", police: "pacifico", fond: "noir", deco: "or", nb: 5, carbone: true, grattoir: true, braille: false };
+  it("toutes les valeurs du configurateur existent dans le moteur", () => {
+    for (const x of Object.values(COULEUR)) expect(couleurParId(x), x).toBeTruthy();
+    for (const x of POLICE) expect(x in POLICES, x).toBe(true); for (const x of PICTO) expect(x in PICTOS, x).toBe(true);
+    for (const m of Object.keys(MODELE)) expect(nfcConfigSchema.safeParse(carteVersCommande({ metier: m })!.cfg).success, m).toBe(true);
+    for (const x of ["or", "cuivre"]) expect(supplementCouleurs(COULEUR.noir, COULEUR[x])).toBe(300);
+    for (const x of Object.keys(COULEUR).filter((k) => !["or", "cuivre"].includes(k))) expect(supplementCouleurs(COULEUR.blanc, COULEUR[x]), x).toBe(0);
+  });
+  it("la carte dessinée arrive entière", () => {
+    const { cfg, quantite } = carteVersCommande(e)!;
+    expect(quantite).toBe(5); expect(cfg).toMatchObject({ modele: "coiffure", nom: "Léa Martin", ligne2: "Coiffure", ligne3: "06 12 34 56 78", fond: "noir", accent: "or-soie", police: "pacifico", picto: "ciseaux", surface: "carbone", grattoir: true, braille: false, qr: true });
+    expect(legibilite(cfg)).toEqual([]);
+  });
+  it("des données trafiquées ne cassent rien", () => {
+    expect(carteVersCommande(null)).toBeNull(); expect(carteVersCommande({ metier: "__proto__" })).toBeNull();
+    const c = carteVersCommande({ ...e, fond: "constructor", police: "<script>", nb: 1e9, nom: "x".repeat(500) })!;
+    expect(c.quantite).toBe(50); expect(c.cfg.nom).toHaveLength(40); expect(nfcConfigSchema.safeParse(c.cfg).success).toBe(true);
+  });
+});
+
+describe("formulaire", () => {
+  it("un envoi énorme sans taille annoncée est coupé en route", async () => {
+    let lus = 0; const flux = new ReadableStream({ pull(c) { lus++; c.enqueue(new Uint8Array(1_000_000)); } });
+    expect(await lireCorps(new Request("http://x", { method: "POST", body: flux, duplex: "half" } as RequestInit), 3_000_000)).toBeNull(); expect(lus).toBeLessThan(8);
+    expect((await lireCorps(new Request("http://x", { method: "POST", body: "abc" }), 10))?.byteLength).toBe(3);
+  });
+  it("adresse du serveur, pas celle du visiteur", () => {
+    expect(adresseReseau(new Headers({ "x-real-ip": "1.1.1.1", "x-forwarded-for": "6.6.6.6, 1.1.1.1" }))).toBe("1.1.1.1"); expect(adresseReseau(new Headers({ "x-forwarded-for": "6.6.6.6, 2.2.2.2" }))).toBe("2.2.2.2"); expect(net("a\u0000b")).toBe("ab");
+  });
+  it("formats, robots et champs", () => {
+    expect(typeFichier("Photo.JPG")).toBe("image/jpeg"); expect(typeFichier("piece.stl")).toBe("application/octet-stream");
+    for (const n of ["a.svg", "a.html", "a.exe", "a", "a.jpg.js"]) expect(typeFichier(n), n).toBeNull();
+    expect(robot("http://x", 9000)).toBe(true); expect(robot("", 300)).toBe(true); expect(robot("", null)).toBe(true); expect(robot("", "8000")).toBe(false);
+    expect(demandeSchema.safeParse({ sujet: "autre", nom: "Léa", email: "lea@", message: "x" }).success).toBe(false);
+    expect(demandeSchema.parse({ sujet: "piratage", nom: "Léa", email: "lea@exemple.fr", message: "Bonjour" }).sujet).toBe("autre");
+  });
+});

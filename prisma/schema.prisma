@@ -1094,3 +1094,43 @@ model DemoReglages {
 
   @@map("demo_reglages")
 }
+
+/// Interrupteur de la nouvelle vitrine (admin > Vitrine) : pages servies par vitrine/pages au lieu de l'ancien site.
+model VitrineReglages {
+  id         String   @id
+  pages      String[] @default([])
+  modifiePar String?  @map("modifie_par")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("vitrine_reglages")
+}
+
+/// Demandes du formulaire « Dites-nous ce qu'il vous faut » (services). Effacées avec leurs fichiers après 12 mois.
+model Demande {
+  id        String           @id @default(uuid())
+  sujet     String
+  nom       String
+  email     String
+  tel       String?
+  message   String
+  empreinte String?          // anti-abus : empreinte salée de l'adresse réseau, jamais l'adresse
+  traiteeLe DateTime?        @map("traitee_le")
+  createdAt DateTime         @default(now()) @map("created_at")
+  fichiers  DemandeFichier[]
+
+  @@index([createdAt])
+  @@index([empreinte, createdAt])
+  @@map("demandes")
+}
+
+model DemandeFichier {
+  id        String  @id @default(uuid())
+  demandeId String  @map("demande_id")
+  demande   Demande @relation(fields: [demandeId], references: [id], onDelete: Cascade)
+  nom       String
+  mime      String
+  data      Bytes
+
+  @@index([demandeId])
+  @@map("demande_fichiers")
+}

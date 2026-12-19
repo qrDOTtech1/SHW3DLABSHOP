@@ -5,13 +5,16 @@ import { GUIDES } from "@/lib/guides";
 import { publies } from "@/lib/blog";
 import { SHOP_SLUG, SITE } from "@/lib/seo";
 import { db } from "@/lib/db";
+import { pagesActives } from "@/lib/vitrine/etat";
 
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const maj = new Date();
   const produits = await db.service.findMany({ where: { isActive: true, code: { not: null }, business: { slug: SHOP_SLUG }, NOT: { code: { startsWith: "offre-" } } }, select: { code: true } }).catch(() => []);
+  const neuves = (await pagesActives().catch(() => [])) as string[];
   return [
+    ...(["services", "solution"] as const).filter((p) => neuves.includes(p)).map((p) => ({ url: `${SITE}/${p}`, lastModified: maj, changeFrequency: "monthly" as const, priority: 0.8 })),
     { url: `${SITE}/`, lastModified: maj, changeFrequency: "weekly", priority: 1 },
     { url: `${SITE}/b/${SHOP_SLUG}`, lastModified: maj, changeFrequency: "weekly", priority: 0.9 },
     { url: `${SITE}/bi-tag`, lastModified: maj, changeFrequency: "monthly", priority: 0.9 },
