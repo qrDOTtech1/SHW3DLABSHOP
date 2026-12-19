@@ -8,7 +8,7 @@ const BOUTIQUE = `/b/${process.env.SHOP_SLUG?.trim() || "shw-3dlab"}`;
 const MENU = [[BOUTIQUE, "Boutique"], ["/solution", "Trouver ma solution"], ["/services", "Tous nos services"], ["/pourquoi-shw3d", "Pourquoi SHW3D"], ["/boutique/portail", "Mes commandes"]] as const;
 const PIED = [[BOUTIQUE, "Boutique"], ["/cartes-nfc", "Carte de visite NFC"], ["/presentoir-avis-google", "Présentoir avis Google"], ["/bi-tag", "Carte Bi Tag"], ["/solution", "Trouver ma solution"], ["/services", "Tous nos services"],
   ["/reparation-piece-3d", "Réparation de pièce"], ["/impression-3d-sur-mesure", "Impression 3D sur mesure"], ["/creation-site", "Création de site"], ["/pourquoi-shw3d", "Pourquoi SHW3D"], ["/a-propos", "À propos"],
-  ["/services#contact", "Nous écrire"], ["/guides", "Guides"], ["/outils/lien-qr-code-avis-google", "QR code avis Google gratuit"], ["/blog", "Blog"], ["/legal/cgv", "CGV"], ["/legal/mentions-legales", "Mentions légales"], ["/legal/confidentialite", "Confidentialité"]] as const;
+  ["/cadeau-personnalise-chanson", "Cadeau personnalisé"], ["/services#contact", "Nous écrire"], ["/guides", "Guides"], ["/outils/lien-qr-code-avis-google", "QR code avis Google gratuit"], ["/blog", "Blog"], ["/legal/cgv", "CGV"], ["/legal/mentions-legales", "Mentions légales"], ["/legal/confidentialite", "Confidentialité"]] as const;
 
 /** En-tête commun des pages publiques. Sa présence donne à toute la page l'habillage de la vitrine (globals.css). */
 export function SiteHeader({ bandeau }: { bandeau?: string | null }) {
