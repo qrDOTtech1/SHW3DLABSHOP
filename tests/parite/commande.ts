@@ -38,7 +38,8 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: () => true }));
 vi.mock("@/lib/mailer", () => ({ sendEmail: async () => null }));
-vi.mock("@/lib/stripe", () => ({ stripe: {}, appUrl: (p: string) => `https://shw3d.pro${p}`, paiementEnLigne: () => false, optionsCompte: () => undefined, compteConnecte: () => null }));
+vi.mock("@/lib/stripe", () => ({ stripe: {}, appUrl: (p: string) => `https://shw3d.pro${p}`, paiementEnLigne: () => false, optionsCompte: () => undefined, compteConnecte: () => null,
+  creerPaiement: async () => { throw new Error("aucun paiement dans les tests"); } }));
 vi.mock("@/lib/liens", () => ({ creerLienCourt: async (url: string, _b: unknown, opts: unknown) => { etat.liens.push({ url, opts }); return `https://shw3d.pro/r/essai${etat.liens.length}ab`; } }));
 vi.mock("@/lib/nfc-render", () => ({ enqueueRender: async () => null, renderHash: (p: unknown) => JSON.stringify(p) }));
 
