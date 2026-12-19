@@ -2,7 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { paiementEnLigne } from "@/lib/stripe";
-import { OrderWizard, type Product } from "./order-wizard";
+import { cookies } from "next/headers";
+import { SHOP_SLUG } from "@/lib/seo";
+import { allumes } from "@/lib/vitrine/etat";
+import { CHAMPS_OFFRE, CHAMPS_PRODUIT, enProduit } from "@/lib/vitrine/produits-creer";
+import { cleEssai, COOKIE_ESSAI } from "@/lib/vitrine/routes";
+import { OrderWizard } from "./order-wizard";
 import { Logo } from "@/components/logo";
 import { FabriqueEnFrance } from "@/components/fabrique-en-france";
 import { PageView } from "@/components/page-view";
@@ -68,20 +73,12 @@ export default async function PublicShopPage({ params, searchParams }: {
   const services = await db.service.findMany({
     where: { businessId: business.id, isActive: true },
     orderBy: { priceCents: "asc" },
-    select: {
-      id: true, name: true, description: true, category: true, priceCents: true,
-      durationMinutes: true, imageUrl: true, withNfc: true, compareAtCents: true, priceTiers: true, couleursMax: true,
-      surfaceImposee: true, logoClient: true, nomsMultiples: true, packContents: true, code: true, sansAbonnement: true, biTag: true, outil: true, optionBraille: true, optionLed: true, optionGrattoir: true, contactMoisInclus: true, contactAbonnementCents: true,
-      addons: {
-        where: { isActive: true }, orderBy: { createdAt: "asc" },
-        select: { id: true, name: true, priceCents: true },
-      },
-    },
+    select: CHAMPS_PRODUIT,
   });
 
   const offers = await db.offer.findMany({
     where: { businessId: business.id, isActive: true }, orderBy: { sortOrder: "asc" },
-    select: { id: true, label: true, kind: true, serviceId: true, minQuantity: true, minTotalCents: true, discountPercent: true, giftLabel: true },
+    select: CHAMPS_OFFRE,
   });
   // ordre de la gamme (code stable du catalogue), puis par catégorie
   const ORDRE_CODES = ["pack-artisan", "carte-nfc-pro", "carte-bi-tag", "pack-lancement", "carte-nfc-essentiel", "carte-qr", "porte-cle-nfc", "porte-cle-bi-tag", "carte-aimantee", "carte-peigne", "carte-regle", "carte-jauge", "carte-pied", "carte-denudeur", "presentoir-avis"];
@@ -93,6 +90,10 @@ export default async function PublicShopPage({ params, searchParams }: {
   // offres de lancement (code « offre-… ») : hors gamme, visibles seulement par leur lien direct (?p=<id>)
   const offre = services.find((s) => s.code?.startsWith("offre-") && s.id === prefill.p);
   const visibles = offre ? [offre] : [...services].filter((s) => !s.code?.startsWith("offre-")).sort((a, b) => ordre(a) - ordre(b));
+
+  // produits passés au nouveau configurateur : le clic y mène, l'ancien écran ne s'ouvre plus
+  const essai = (await cookies()).get(COOKIE_ESSAI)?.value, allume = business.slug === SHOP_SLUG ? await allumes(Boolean(essai) && essai === await cleEssai()) : () => false;
+  const nouveaux = visibles.flatMap((s) => (allume(s.code) ? [s.code!] : []));
 
   return (
     <main className="flex min-h-screen flex-col">
@@ -114,15 +115,8 @@ export default async function PublicShopPage({ params, searchParams }: {
           slug={business.slug}
           initialModele={prefill.m}
           offers={offers}
-          products={visibles.map((s) => ({
-            id: s.id, name: s.name, description: s.description, category: s.category, with_nfc: s.withNfc,
-            price_cents: s.priceCents, compare_at_cents: s.compareAtCents, lead_days: Math.max(1, Math.round(s.durationMinutes / 1440)),
-            image_url: s.imageUrl, price_tiers: s.priceTiers, couleurs_max: s.couleursMax, surface_imposee: s.surfaceImposee,
-            logo_client: s.logoClient, noms_multiples: s.nomsMultiples, sans_abonnement: s.sansAbonnement, bi_tag: s.biTag, code: s.code, outil: s.outil, option_braille: s.optionBraille, option_led: s.optionLed, option_grattoir: s.optionGrattoir,
-            contact_mois: s.contactMoisInclus, contact_abonnement: s.contactAbonnementCents,
-            pack_contents: (s.packContents as Product["pack_contents"]) ?? null,
-            addons: s.addons.map((a) => ({ id: a.id, name: a.name, price_cents: a.priceCents })),
-          }))}
+          products={visibles.map(enProduit)}
+          nouveaux={nouveaux}
           stripeConnected={paiementEnLigne(business)}
           policy={business.cancellationPolicy}
           prefill={prefill}

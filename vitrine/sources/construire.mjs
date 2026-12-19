@@ -9,7 +9,14 @@ await Promise.all([mo.MeshoptEncoder.ready, mo.MeshoptSimplifier.ready]);
 const SITE = process.argv[3] === "--site" ? path.resolve(process.argv[4]) : null;
 const site = SITE ? path.join(SITE, "public") : path.join(ici, "../../../SHW3DLABSHOP/public"), cache = path.join(nm, "cache"); fs.mkdirSync(cache, { recursive: true });
 const b64 = (b) => Buffer.from(b).toString("base64");
-const PAGES = ["accueil", "configurateur", "pourquoi", "services", "ville", "boutique", "solution", "carte-nfc"], SERVEUR = ["produit", "creation-site", "exemples-sites"] /* écrites par le serveur : site seulement */, nums = SITE ? [...PAGES, ...SERVEUR] : process.argv.slice(3).length ? process.argv.slice(3) : [...PAGES, "parcours"];
+const PAGES = ["accueil", "configurateur", "pourquoi", "services", "ville", "boutique", "solution", "carte-nfc"], SERVEUR = ["produit", "creation-site", "exemples-sites", "creer"] /* écrites par le serveur : site seulement */, nums = SITE ? [...PAGES, ...SERVEUR].filter(complete) : process.argv.slice(3).length ? process.argv.slice(3) : [...PAGES, "parcours"];
+/** « creer » (nouveau configurateur) est fait de plusieurs modules : s'il en manque un, la page n'est pas construite et l'ancien parcours garde la main. */
+function complete(n) {
+  if (n !== "creer") return true;
+  const manque = ["creer.html", ...["creer.css", "page.js", "etat.js", "reseau.js", "catalogue.js", "compose.js", "logo.js", "ecritures.js", "scene.js"].map((f) => "creer/" + f)].filter((f) => !fs.existsSync(path.join(ici, f)));
+  if (manque.length) { console.warn("page creer NON construite, il manque :", manque.join(", ")); fs.rmSync(path.join(SITE, "vitrine/pages/creer.html"), { force: true }); }   // une page d'avant viserait des fichiers effacés
+  return !manque.length;
+}
 const MIME = { webp: "image/webp", svg: "image/svg+xml", woff2: "font/woff2" }, ecrits = new Set(), dehors = SITE && path.join(SITE, "public/vitrine");
 if (SITE) { fs.rmSync(dehors, { recursive: true, force: true }); fs.mkdirSync(dehors, { recursive: true }); fs.mkdirSync(path.join(SITE, "vitrine/pages"), { recursive: true }); }
 /** Un fichier : recopié dans la page pour la démo, déposé à part avec un nom unique pour le site. */
@@ -63,23 +70,25 @@ async function ecran(nom, l) {   // capture d'un exemple de site
   return adresse(fs.readFileSync(k), `site-${nom}-${l}`, "webp");
 }
 async function remplacer(t, re, f) { const m = [...t.matchAll(re)]; for (const x of m) { const v = await f(...x.slice(1)); t = t.split(x[0]).join(v); } return t; }
+const alias = { "@": path.join(ici, "../../src") };          // règles de la boutique (nfc-catalog, prix, offres…) : le même code que le serveur
 const greffon = { name: "m", setup(b) {
   b.onResolve({ filter: /^marque:/ }, (a) => ({ path: path.join(site, "brand", a.path.slice(7)) }));
   b.onResolve({ filter: /^modele:/ }, (a) => ({ path: a.path.slice(7), namespace: "m" }));
   b.onLoad({ filter: /.*/, namespace: "m" }, (a) => ({ contents: JSON.stringify(modele(a.path)), loader: "json" }));
+  // écritures : importées d'office elles restent dans le script ; avec import(), chacune est un fichier à nom unique, téléchargé seulement quand on la choisit (idem pour les gabarits)
   b.onLoad({ filter: /\.woff$/ }, async (a) => ({ contents: await subsetFont(fs.readFileSync(a.path), LATIN, { targetFormat: "sfnt" }), loader: "binary" }));
 } };
 const { html, METIERS, PRIX, donnees, GALERIE, ECRANS } = await import("./produits.mjs");
 const lots = {}; if (SITE) {
   const entrees = nums.flatMap((n) => [...fs.readFileSync(path.join(ici, `${n}.html`), "utf8").matchAll(/\{\{code:([^}]+)\}\}/g)].map((m) => m[1]));
-  const r = await esbuild.build({ entryPoints: entrees.map((f) => path.join(ici, f)), bundle: true, splitting: true, minify: true, format: "esm", target: "es2022", outdir: dehors, entryNames: "[name].[hash]", chunkNames: "commun.[hash]", metafile: true, loader: { ".svg": "text" }, nodePaths: [path.join(nm, "node_modules")], plugins: [greffon] });
-  for (const [f, o] of Object.entries(r.metafile.outputs)) if (o.entryPoint) { const suite = new Set(), suivre = (x) => { for (const i of r.metafile.outputs[x].imports) if (i.kind === "import-statement" && !suite.has(i.path)) { suite.add(i.path); suivre(i.path); } }; suivre(f); lots[path.basename(o.entryPoint)] = { src: "/vitrine/" + path.basename(f), suite: [...suite].map((x) => "/vitrine/" + path.basename(x)) }; }
+  const r = await esbuild.build({ entryPoints: entrees.map((f) => path.join(ici, f)), bundle: true, splitting: true, minify: true, format: "esm", target: "es2022", outdir: dehors, entryNames: "[name].[hash]", chunkNames: "commun.[hash]", metafile: true, loader: { ".svg": "text" }, alias, nodePaths: [path.join(nm, "node_modules")], plugins: [greffon] });
+  for (const [f, o] of Object.entries(r.metafile.outputs)) if (o.entryPoint) { const suite = new Set(), suivre = (x) => { for (const i of r.metafile.outputs[x].imports) if (i.kind === "import-statement" && !suite.has(i.path)) { suite.add(i.path); suivre(i.path); } }; suivre(f); const e = path.relative(ici, path.resolve(o.entryPoint)).replace(/\\/g, "/"); if (entrees.includes(e)) lots[e] = { src: "/vitrine/" + path.basename(f), suite: [...suite].map((x) => "/vitrine/" + path.basename(x)) }; }
 }
 const CHEMINS = { ACCUEIL: "/", BOUTIQUE: "[[boutique]]", SOLUTION: "/solution", SERVICES: "/services", POURQUOI: "/pourquoi-shw3d", CONFIGURATEUR: "/configurateur", "CARTE-NFC": "/cartes-nfc", VILLE: "/ville", "CREATION-SITE": "/creation-site", "EXEMPLES-SITES": "/exemples-sites" };
 for (const n of nums) {
   let h = fs.readFileSync(path.join(ici, `${n}.html`), "utf8");
   const bundle = async (f) => (await esbuild.build({ entryPoints: [path.join(ici, f)], bundle: true, minify: true, format: "iife", write: false, target: "es2022",
-    loader: { ".svg": "text" }, nodePaths: [path.join(nm, "node_modules")], plugins: [greffon] })).outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
+    loader: { ".svg": "text" }, alias, nodePaths: [path.join(nm, "node_modules")], plugins: [greffon] })).outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
   let bouton = "";
   while (/\{\{inclure:/.test(h)) h = await remplacer(h, /\{\{inclure:([^}]+)\}\}/g, (f) => fs.readFileSync(path.join(ici, f), "utf8"));
   h = h.replace(/\{\{bouton:([^|}]+)\|([^\n]+?)\}\}\n/, (_, l, b) => { bouton = `<a class="bt" href="${l}">${b}</a></header>`; return ""; });   // bouton d'en-tête propre à la page

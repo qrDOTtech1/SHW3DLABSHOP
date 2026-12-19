@@ -104,7 +104,7 @@ describe("pages de la nouvelle vitrine", () => {
     for (const p of PAGES_VITRINE) for (const [, s] of ecrire(p, G).matchAll(/<script>([^]*?)<\/script>/g)) expect(() => new Function(s), `${p} : ${s.slice(0, 60)}`).not.toThrow();
   });
   it("aucun fichier déposé n'est oublié ou inutile", () => {
-    const tout = PAGES_VITRINE.map((p) => ecrire(p, { ...G, produits: [...G.produits, P("s", 1900, { category: "souvenir" })] })).join("") + readFileSync("vitrine/pages/donnees.json", "utf8"), js = readdirSync("public/vitrine").filter((f) => f.endsWith(".js")).map((f) => readFileSync(`public/vitrine/${f}`, "utf8")).join("");
+    const tout = PAGES_VITRINE.map((p) => ecrire(p, { ...G, produits: [...G.produits, P("s", 1900, { category: "souvenir" })] })).join("") + readFileSync("vitrine/pages/donnees.json", "utf8") + (existsSync("vitrine/pages/creer.html") ? readFileSync("vitrine/pages/creer.html", "utf8") : ""), js = readdirSync("public/vitrine").filter((f) => f.endsWith(".js")).map((f) => readFileSync(`public/vitrine/${f}`, "utf8")).join("");
     for (const f of readdirSync("public/vitrine")) expect(tout.includes(f) || js.includes(f), f).toBe(true);
   });
 });

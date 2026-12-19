@@ -1,29 +1,24 @@
 "use client";
 import { carteVersCommande } from "@/lib/vitrine/carte";
+import { configPour, objetProduit, type Product } from "@/lib/commande-config";
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { lienCreer } from "@/lib/vitrine/routes";
 import { createPublicOrder } from "./actions";
 import { formatCents, formatEuros } from "@/lib/utils";
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Textarea } from "@/components/ui";
 import { NfcConfigurator, resumeConfig } from "@/components/nfc-configurator";
-import { defaultConfig, legibilite, MODELES, objetOf, productImage, supplement, type NfcConfig, applyVariante, VARIANTES } from "@/lib/nfc-catalog";
+import { legibilite, MODELES, objetOf, productImage, supplement, type NfcConfig, applyVariante, VARIANTES } from "@/lib/nfc-catalog";
 import { applyOffers, type OfferLike } from "@/lib/offers";
 import { libellePalier, paliers, prixUnitaire, prochainPalier } from "@/lib/prix";
-import { OBJETS, type NfcObjet } from "@/lib/nfc-catalog";
+import { OBJETS } from "@/lib/nfc-catalog";
 import { mentionAbonnement } from "@/lib/mention-abonnement";
 import { track } from "@/lib/track";
 import { X } from "lucide-react";
 import { AdresseInput } from "@/components/adresse-input";
 import { formaterAdresse, type AdresseLivraison } from "@/lib/adresse";
 
-type Addon = { id: string; name: string; price_cents: number };
-export type Product = {
-  id: string; name: string; description: string | null; category: string; with_nfc: boolean;
-  price_cents: number; compare_at_cents: number | null; lead_days: number; image_url: string | null; addons: Addon[];
-  price_tiers: unknown; couleurs_max: number; surface_imposee: string | null; logo_client: boolean; noms_multiples: boolean;
-  sans_abonnement?: boolean; bi_tag?: boolean; code?: string | null; outil?: string | null; option_braille?: boolean; option_led?: boolean; option_grattoir?: boolean; contact_mois?: number | null; contact_abonnement?: number | null;
-  pack_contents: { objet: NfcObjet; sansNfc?: boolean; quantite: number; libelle?: string }[] | null;
-};
+export type { Product };
 
 const FAMILLES = [["tout", "Tout"], ["cartes", "Cartes"], ["bitag", "Bi Tag"], ["porte_cle", "Porte-clés"], ["outils", "Cartes-outils"],
   ["presentoirs", "Présentoirs"], ["souvenirs", "Pour offrir"], ["packs", "Packs"]] as const;
@@ -46,28 +41,9 @@ const CHOIX_CARTE = [
 
 const mention = (p: Product) => mentionAbonnement({ category: p.category, sansAbonnement: p.sans_abonnement, contactMoisInclus: p.contact_mois, contactAbonnementCents: p.contact_abonnement });
 
-function objetProduit(p: Product): NfcObjet | null {
-  return p.category === "pack" ? "carte" : objetOf(p.category);
-}
-
-function configPour(p: Product, avant: NfcConfig | null, modeleDefaut = "mecanique"): NfcConfig | null {
-  const o = objetProduit(p);
-  if (!o) return null;
-  if (p.outil && o === "carte") modeleDefaut = `outil_${p.outil}`;                 // carte-outil : son modèle
-  else if (avant && avant.modele.startsWith("outil_")) avant = null;
-  const base = avant && avant.objet === o && avant.modele === (p.outil ? `outil_${p.outil}` : avant.modele) ? { ...avant, qr: !p.with_nfc ? true : avant.qr }
-    : { ...defaultConfig(o, avant?.modele ?? modeleDefaut, !p.with_nfc), qr: o === "carte" };   // cartes NFC : QR de secours au dos
-  return {
-    ...base, sansNfc: !p.with_nfc, unicolore: p.couleurs_max <= 1, biTag: Boolean(p.bi_tag) && p.with_nfc,
-    outil: (p.outil && o === "carte" ? p.outil : "aucun") as NfcConfig["outil"],
-    grattoir: p.option_grattoir ? base.grattoir : false, braille: p.option_braille ? base.braille : false, lumiere: p.option_led ? base.lumiere : "aucune",
-    surface: (p.surface_imposee as NfcConfig["surface"]) ?? (base.surface === "carbone" && o !== "carte" ? "originale" : base.surface),
-    logoId: p.logo_client ? base.logoId : undefined, noms: p.noms_multiples ? base.noms : [],
-  };
-}
-
-export function OrderWizard({ slug, products, offers, stripeConnected, policy, prefill, initialModele }: {
+export function OrderWizard({ slug, products, offers, stripeConnected, policy, prefill, initialModele, nouveaux = [] }: {
   slug: string; products: Product[]; offers: OfferLike[]; stripeConnected: boolean; policy: string | null;
+  nouveaux?: string[];                      // codes des produits passés au nouveau configurateur
   initialProductId?: string; initialModele?: string; prefill?: { name?: string; email?: string; phone?: string; parrain?: string };
 }) {
   const router = useRouter();
@@ -118,6 +94,7 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function pick(p: Product) {
+    if (p.code && nouveaux.includes(p.code)) { const { name, email, phone, parrain } = prefill ?? {}; window.location.href = lienCreer(p.code, { m: initialModele, parrain, name, email, phone }); return; }
     setProduct(p); setSelectedAddons([]); setQty(1); setCfg(configPour(p, cfg, initialModele && initialModele in MODELES ? initialModele : undefined)); setEtape(1);
     track("produit", { produit: p.id });
   }

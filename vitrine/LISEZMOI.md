@@ -6,7 +6,9 @@ Pages publiques de shw3d.pro (accueil, boutique, services, solution, pourquoi, c
 - `pages/` et `public/vitrine/` : fichiers construits, à commiter avec les sources, jamais modifiés à la main.
 - `src/lib/vitrine/` : prix, gamme et liens écrits par le serveur (`[[p:code-produit]]`, `[[catalogue]]`…), adresses, interrupteur, formulaire.
 
-Construire : `npm ci` dans ce dossier, puis `npm run site`. Vérifier : `npx vitest run tests/vitrine.test.ts` à la racine.
+Nouveau configurateur (`sources/creer/`, page « creer », adresse `/configurateur?produit=<code>`) : il s'allume produit par produit dans Admin > Vitrine, rangé dans `vitrine_reglages.pages` sous la forme `creer:<code>`. Allumé, tous les anciens liens du produit y mènent (`creerPour` dans `src/lib/vitrine/routes.ts`) ; éteint, ou page pas construite, l'ancien parcours répond. Il part au serveur par `POST /api/commande`, qui appelle la même action que l'ancien parcours. Vérifier : `npx vitest run tests/creer.test.ts`.
+
+Construire : `npm install` dans ce dossier (pas de fichier de verrou suivi), puis `npm run site`. Vérifier : `npx vitest run tests/vitrine.test.ts` à la racine.
 
 Un prix ne s'écrit jamais en chiffres dans une page : `{{p:code-produit}}`. Un produit ajouté dans l'admin apparaît tout seul dans la boutique.
 
