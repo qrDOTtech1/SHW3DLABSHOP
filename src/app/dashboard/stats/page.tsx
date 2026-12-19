@@ -84,6 +84,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
         <Liste titre="Pictogrammes essayés" items={s.demande.pictos} />
         <Liste titre="Produits regardés" items={s.demande.produits_vus} />
         <Liste titre="Sources de visites" items={s.audience.sources} />
+        <Liste titre="Commandes commencées, par source (liens ?src=)" items={s.audience.commandes_par_source} />
         <Liste titre="Appareils" items={s.audience.appareils} />
       </div>
       <p className="text-xs text-muted-foreground">

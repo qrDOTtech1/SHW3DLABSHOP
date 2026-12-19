@@ -129,7 +129,7 @@ function metaCreer({ produit: p }: DonneesCreer) {
 }
 
 // vue de page anonyme, même mesure que le reste du site (/api/t)
-export const MESURE = `<script>(function(){try{var r=document.referrer?new URL(document.referrer):null,i=r&&r.host===location.host,d=JSON.stringify({type:"vue",path:location.pathname,source:new URLSearchParams(location.search).get("utm_source")||(r&&!i?r.host:i?null:"direct"),appareil:matchMedia("(max-width: 768px)").matches?"mobile":"ordinateur",nouvelle:!i});navigator.sendBeacon("/api/t",new Blob([d],{type:"application/json"}))}catch(e){}})()</script>`;
+export const MESURE = `<script>(function(){try{var q=new URLSearchParams(location.search),s=q.get("src")||"",r=document.referrer?new URL(document.referrer):null,i=!!r&&r.host===location.host,g=/^[A-Za-z0-9-]{1,30}$/.test(s)?s.toLowerCase():"";try{if(g)sessionStorage.setItem("shw-src",g);else g=sessionStorage.getItem("shw-src")||""}catch(e){}var d=JSON.stringify({type:"vue",path:location.pathname,source:i?null:g||q.get("utm_source")||(r?r.host:"direct"),appareil:matchMedia("(max-width: 768px)").matches?"mobile":"ordinateur",nouvelle:!i});navigator.sendBeacon("/api/t",new Blob([d],{type:"application/json"}))}catch(e){}})()</script>`;       // même règle que src/lib/source-visite.ts (tests/source-visite.test.ts le vérifie)
 
 /** Parties variables d'une fiche produit. */
 function blocsFiche({ p, ville, places }: Vue, g: Gamme, d: Donnees, tries: Produit[], allume: Allume): Record<string, () => string> {

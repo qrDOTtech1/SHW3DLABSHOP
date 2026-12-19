@@ -44,7 +44,8 @@ export async function statsBoutique(jours = 30) {
 
   return {
     periode_jours: jours,
-    audience: { visites, pages_vues: nb("vue"), appareils: top(await par("vue", "appareil"), (k) => k), sources: top(await par("vue", "source"), (k) => k) },
+    audience: { visites, pages_vues: nb("vue"), appareils: top(await par("vue", "appareil"), (k) => k), sources: top(await par("vue", "source"), (k) => k, 20),
+      commandes_par_source: top(await par("commande_debut", "source"), (k) => k, 20) },
     tunnel: {
       visites, produits_choisis: nb("produit"), configurateur_ouvert: nb("config_ouvert"), commande_commencee: nb("commande_debut"),
       commandes: commandes.length, conversion_pct: pct(commandes.length, visites),
