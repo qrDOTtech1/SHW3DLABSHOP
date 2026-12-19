@@ -30,8 +30,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...produits.map((p) => ({ url: `${SITE}/produits/${p.code}`, lastModified: maj, changeFrequency: "weekly" as const, priority: 0.8 })),
     { url: `${SITE}/blog`, lastModified: maj, changeFrequency: "weekly", priority: 0.6 },
     ...publies().map((a) => ({ url: `${SITE}/blog/${a.slug}`, lastModified: maj, changeFrequency: "monthly" as const, priority: 0.7 })),
+    { url: `${SITE}/outils/lien-qr-code-avis-google`, lastModified: "2026-12-19", changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE}/guides`, lastModified: maj, changeFrequency: "monthly", priority: 0.6 },
-    ...GUIDES.map((g) => ({ url: `${SITE}/guides/${g.slug}`, lastModified: maj, changeFrequency: "monthly" as const, priority: 0.7 })),
+    ...GUIDES.map((g) => ({ url: `${SITE}/guides/${g.slug}`, lastModified: g.maj, changeFrequency: "monthly" as const, priority: 0.7 })),
     ...METIERS.map((m) => ({ url: `${SITE}/cartes-nfc/${m.slug}`, lastModified: maj, changeFrequency: "monthly" as const, priority: 0.7 })),
     ...["mentions-legales", "cgv", "confidentialite"].map((p) => ({ url: `${SITE}/legal/${p}`, priority: 0.2 })),
   ];

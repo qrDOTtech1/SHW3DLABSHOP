@@ -7,13 +7,13 @@ import { legal } from "@/lib/legal";
 
 export const dynamic = "force-dynamic";   // l'email de contact vient des variables d'environnement (legal())
 
-const DESCRIPTION = "Pièce de rechange, prototype, petite série ou objet sur mesure imprimé en 3D dans nos ateliers du Val-de-Marne (94) et de Vannes (56), pour les pros et les particuliers.";
+const DESCRIPTION = "Impression 3D sur mesure à Vannes (56) et dans le Val-de-Marne (94) : prototype, petite série, support ou objet unique, pour particuliers et professionnels.";
 
 export const metadata: Metadata = {
-  title: { absolute: "Pièce de rechange imprimée en 3D sur mesure | SHW3D" },
+  title: { absolute: "Impression 3D à Vannes et en Val-de-Marne | SHW3D" },
   description: DESCRIPTION,
   alternates: { canonical: "/impression-3d-sur-mesure" },
-  openGraph: { title: "Pièce de rechange et impression 3D sur mesure", description: DESCRIPTION },
+  openGraph: { title: "Impression 3D sur mesure, à Vannes et en Val-de-Marne", description: DESCRIPTION },
 };
 
 const CE_QUE = [
@@ -34,7 +34,7 @@ export default function ImpressionSurMesure() {
   const emailOk = /^\S+@\S+\.\S+$/.test(email);
   const sujet = encodeURIComponent("Demande d'impression 3D sur mesure");
   const service = {
-    "@context": "https://schema.org", "@type": "Service", name: "Impression 3D sur mesure et pièces de rechange",
+    "@context": "https://schema.org", "@type": "Service", name: "Impression 3D sur mesure",
     serviceType: "Impression 3D", description: DESCRIPTION, url: `${SITE}/impression-3d-sur-mesure`,
     provider: { "@id": `${SITE}/#organisation` }, areaServed: { "@type": "Country", name: "France" },
   };
@@ -43,10 +43,10 @@ export default function ImpressionSurMesure() {
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(service)} />
       <SiteHeader />
       <section className="mx-auto w-full max-w-6xl px-4 py-10">
-        <h1 className="text-4xl font-black tracking-tight sm:text-5xl">Pièce de rechange et impression 3D sur mesure</h1>
+        <h1 className="text-4xl font-black tracking-tight sm:text-5xl">Impression 3D sur mesure, à Vannes et en Val-de-Marne</h1>
         <p className="mt-4 max-w-3xl text-lg text-muted-foreground">
-          Pour les professionnels comme pour les particuliers, nous imprimons en 3D des pièces de rechange, des prototypes,
-          des petites séries et des objets sur mesure, dans nos deux ateliers : en Val-de-Marne (94) et à Vannes (56).
+          Vous avez une idée, un croquis ou un fichier 3D ? Nous l&apos;imprimons à l&apos;unité ou en petite série, pour les
+          particuliers comme pour les professionnels, dans nos deux ateliers : à Vannes (56) et dans le Val-de-Marne (94).
         </p>
 
         <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -62,6 +62,19 @@ export default function ImpressionSurMesure() {
           Une pièce cassée à remplacer ? Voir notre page dédiée :{" "}
           <Link href="/reparation-piece-3d" className="font-semibold underline hover:text-foreground">réparation par impression 3D</Link>.
         </p>
+
+        <h2 className="mt-12 text-xl font-bold">Deux ateliers, un envoi partout en France</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-lg border bg-background p-5">
+            <h3 className="font-semibold">Impression 3D à Vannes, dans le Morbihan</h3>
+            <p className="mt-1 text-sm text-muted-foreground">L&apos;atelier de Hugo. Si vous êtes à Vannes ou autour du golfe, vous pouvez demander le retrait à l&apos;atelier plutôt que l&apos;envoi.</p>
+          </div>
+          <div className="rounded-lg border bg-background p-5">
+            <h3 className="font-semibold">Impression 3D dans le Val-de-Marne, près de Paris</h3>
+            <p className="mt-1 text-sm text-muted-foreground">L&apos;atelier de Steven, à l&apos;est de Paris. Si vous habitez ou travaillez à côté, le retrait à l&apos;atelier est possible aussi.</p>
+          </div>
+        </div>
+        <p className="mt-3 text-sm text-muted-foreground">Ailleurs en France, nous vous envoyons la pièce. Écrivez-nous toujours avant de vous déplacer.</p>
 
         <h2 className="mt-12 text-center text-xl font-bold">Comment ça marche</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">

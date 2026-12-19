@@ -37,7 +37,7 @@ export default async function PageMetier({ params }: { params: Promise<{ metier:
   const fil = {
     "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "Accueil", item: SITE },
-      { "@type": "ListItem", position: 2, name: "Cartes NFC par métier", item: `${SITE}/cartes-nfc` },
+      { "@type": "ListItem", position: 2, name: "Cartes de visite par métier", item: `${SITE}/cartes-nfc` },
       { "@type": "ListItem", position: 3, name: m.nom, item: `${SITE}/cartes-nfc/${m.slug}` },
     ],
   };
@@ -49,9 +49,10 @@ export default async function PageMetier({ params }: { params: Promise<{ metier:
 
       <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 lg:grid-cols-2">
         <div>
-          <nav className="text-xs text-muted-foreground"><Link href="/cartes-nfc" className="hover:underline">Cartes NFC par métier</Link> › {m.nom}</nav>
+          <nav className="text-xs text-muted-foreground"><Link href="/cartes-nfc" className="hover:underline">Cartes de visite par métier</Link> › {m.nom}</nav>
           <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">{m.titre}</h1>
-          <p className="mt-4 text-lg text-muted-foreground">{m.intro}</p>
+          <p className="mt-4 text-lg">{m.accroche}</p>
+          <p className="mt-3 text-muted-foreground">{m.intro}</p>
           <div className="[&>div]:justify-start"><Bandeau /></div>
           <div className="mt-6 flex flex-wrap items-center gap-4">
             <Link href={lien} className="rounded-md bg-primary px-5 py-3 font-semibold text-primary-foreground">Créer ma carte</Link>
@@ -69,7 +70,11 @@ export default async function PageMetier({ params }: { params: Promise<{ metier:
             <div key={t} className="rounded-lg border p-4"><p className="font-semibold">{t}</p><p className="mt-1 text-sm text-muted-foreground">{d}</p></div>
           ))}
         </div>
-        <h2 className="mt-10 text-xl font-bold">Ce qui s&apos;ouvre quand on scanne</h2>
+        {m.idees && <>
+          <h2 className="mt-10 text-xl font-bold">Des idées pour votre métier</h2>
+          <ul className="mt-3 space-y-2">{m.idees.map(([t, u]) => <li key={u}><Link href={u} className="font-medium underline underline-offset-4 hover:text-primary">{t}</Link></li>)}</ul>
+        </>}
+        <h2 className="mt-10 text-xl font-bold">Ce qui s&apos;ouvre sur le téléphone</h2>
         <p className="mt-2 text-muted-foreground">
           Une page à votre nom avec un bouton « Ajouter aux contacts », et ce qui compte pour vous : {/^[A-Z][a-z]+[A-Z]/.test(m.scan) ? m.scan : m.scan.charAt(0).toLowerCase() + m.scan.slice(1)}
           {" "}Pas d&apos;application à installer : le NFC marche sur les iPhone récents et la quasi-totalité des Android, le QR code avec n&apos;importe quel appareil photo.
@@ -77,7 +82,7 @@ export default async function PageMetier({ params }: { params: Promise<{ metier:
         <div className="mt-6 grid grid-cols-2 gap-3">
           {photos.slice(1).map((p) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={p} src={p} alt={`Carte NFC ${m.nom}`} loading="lazy" className="w-full rounded-lg border bg-white" />
+            <img key={p} src={p} alt={`Carte de visite en relief, modèle ${m.nom}`} loading="lazy" className="w-full rounded-lg border bg-white" />
           ))}
         </div>
         <div className="mt-10 rounded-2xl bg-primary p-8 text-center text-primary-foreground">

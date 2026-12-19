@@ -27,13 +27,13 @@ export type MetierPresentoir = {
 
 export const METIERS_PRESENTOIR: MetierPresentoir[] = [
   { slug: "restaurant", modele: "restaurant", nom: "Restaurants et bars",
-    titre: "Plaque avis Google pour restaurant", description: "Présentoir avis Google NFC pour restaurant, bar ou café : vos clients laissent un avis depuis la table ou le comptoir, en un geste. Personnalisé à votre nom, fabriqué en France, sans abonnement.",
+    titre: "Plaque avis Google pour restaurant", description: "Plaque avis Google pour restaurant, bar ou café : QR code et puce NFC, à votre nom, sur la table ou au comptoir. Fabriquée en France, sans abonnement.",
     intro: "Le meilleur moment pour demander un avis, c'est au café, quand le repas vient de bien se passer. Posé sur la table ou près de la caisse, le présentoir fait la demande à votre place : le client approche son téléphone, une notification s'affiche, il la touche et arrive sur votre page d'avis Google. Il n'a plus qu'à choisir ses étoiles.",
     ou: [["Sur les tables", "Un présentoir par table ou pour deux tables, à côté du sel et du poivre."], ["À la caisse", "Au moment de l'addition, quand le client a son téléphone en main."], ["En terrasse", "La plaque est rigide et ne s'envole pas : le socle la tient droite."]],
     conseil: "Gardez le QR code de secours : il sert aux téléphones sans NFC et aux clients qui préfèrent scanner." },
   { slug: "coiffeur-barbier", modele: "coiffure", nom: "Coiffeurs, barbiers et instituts",
     titre: "Plaque avis Google pour coiffeur et barbier", description: "Plaque avis Google NFC pour salon de coiffure, barbier ou institut : un avis laissé au moment où la cliente se trouve belle. Personnalisée, fabriquée en France.",
-    intro: "Au moment de payer, la cliente se regarde une dernière fois dans le miroir : c'est là qu'elle est la plus contente de sa coupe. Le présentoir à côté du terminal de paiement transforme ce moment en avis Google, sans que vous ayez à le demander.",
+    intro: "Au moment de payer, la cliente se regarde une dernière fois dans le miroir : c'est là qu'elle est la plus contente de sa coupe. Le présentoir, à côté du terminal de paiement, rappelle à chaque cliente qu'elle peut donner son avis sur Google.",
     ou: [["À la caisse", "Juste à côté du terminal de paiement."], ["Au poste de coiffage", "Un petit présentoir par poste, au carré, devant le miroir."], ["En salle d'attente", "Version Instagram : vos réalisations pendant l'attente."]],
     conseil: "Prenez une deuxième plaque en version prise de rendez-vous : la cliente réserve la prochaine coupe avant de partir." },
   { slug: "commerce-boutique", modele: "commerce", nom: "Commerces et boutiques",
@@ -53,7 +53,7 @@ export const METIERS_PRESENTOIR: MetierPresentoir[] = [
     conseil: "Choisissez un fond sombre et un relief orange ou blanc : lisible même sous la lumière d'un atelier." },
   { slug: "artisan-batiment", modele: "btp", nom: "Artisans du bâtiment",
     titre: "Présentoir avis Google pour artisan du bâtiment", description: "Présentoir NFC avis Google pour artisan, plombier, électricien, menuisier : au showroom ou au bureau, vos clients laissent un avis en un geste. Fabriqué en France.",
-    intro: "Les avis Google comptent énormément quand on choisit un artisan. Au bureau, au showroom ou lors de la remise des clés d'un chantier, le présentoir permet au client satisfait de le dire tout de suite, sans chercher votre fiche.",
+    intro: "Les avis Google comptent énormément quand on choisit un artisan. Au bureau, au showroom ou lors de la remise des clés d'un chantier, le présentoir permet à chaque client de donner son avis tout de suite, sans chercher votre fiche.",
     ou: [["Au showroom", "Sur le comptoir où vous recevez les clients."], ["Au bureau", "Près de l'endroit où l'on signe les devis."], ["En fin de chantier", "Une petite plaque carrée à apporter lors de la réception des travaux."]],
     conseil: "Le présentoir se range dans la camionnette : la plaque se retire du socle et voyage à plat." },
   { slug: "coach-salle-de-sport", modele: "coach", nom: "Coachs et salles de sport",
@@ -74,7 +74,7 @@ export const metierPresentoir = (slug: string) => METIERS_PRESENTOIR.find((m) =>
 export const FAQ_PRESENTOIR: [string, string][] = [
   ["Comment fonctionne une plaque avis Google NFC ?", "Une puce NFC est noyée dans la plaque pendant l'impression. Votre client approche son téléphone de la plaque : une notification s'affiche, il la touche et arrive sur votre page d'avis, sans application. Sur certains Android, la page s'ouvre même sans cette étape. Pour les téléphones sans NFC, le QR code en relief mène à la même page."],
   ["Faut-il payer un abonnement ?", "Non. La puce et le QR code contiennent votre lien d'avis Google : il n'y a aucun service intermédiaire à payer chaque mois. Vous payez le présentoir, une seule fois."],
-  ["Où trouver mon lien d'avis Google ?", "Dans votre fiche d'établissement Google (Google Business Profile), bouton « Demander des avis » : copiez le lien proposé et collez-le dans le configurateur. Si vous ne le trouvez pas, nous vous aidons à le récupérer."],
+  ["Où trouver mon lien d'avis Google ?", "Dans votre fiche d'établissement Google, choisissez « Voir les avis », puis « Recevoir plus d'avis » : copiez le lien proposé et collez-le dans le configurateur. Si vous ne le trouvez pas, nous vous aidons à le récupérer."],
   ["Le logo Google est-il imprimé ?", "Non : le logo Google est une marque déposée. Votre présentoir porte des étoiles en relief, la phrase de votre choix et votre propre logo, ce qui le rend plus personnel qu'une plaque générique."],
   ["Fonctionne-t-il avec un iPhone ?", "Oui. Les iPhone récents lisent le NFC sans application : une notification s'affiche en haut de l'écran, il suffit de la toucher. La quasi-totalité des téléphones Android le lisent aussi. Le QR code de secours se scanne avec n'importe quel appareil photo."],
   ["Puis-je l'utiliser pour Instagram, la prise de rendez-vous ou le Wi-Fi ?", "Oui. Choisissez la version au moment de personnaliser : la phrase s'adapte (« Suivez-nous », « Prenez rendez-vous », « Wi-Fi gratuit ») et la puce ouvre le lien que vous indiquez."],

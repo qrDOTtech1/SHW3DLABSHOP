@@ -23,7 +23,7 @@ type Donnees = { images: Record<string, { 420: string; 480: string; large: strin
 export type Vue = { p: Fiche; ville?: string; places?: number | null };
 const DOSSIER = path.join(process.cwd(), "vitrine", "pages");
 const gabarits = new Map<string, string>();
-function lire(f: string) {
+export function lire(f: string) {
   let t = gabarits.get(f);
   if (!t) { t = readFileSync(path.join(DOSSIER, f), "utf8"); if (process.env.NODE_ENV === "production") gabarits.set(f, t); }
   return t;
@@ -38,8 +38,8 @@ export const META: Record<PageVitrine, { titre: string; description: string; che
     description: "Cartes de visite NFC et QR, porte-clés et présentoirs avis Google, fabriqués en France à votre nom. Abonnement facultatif." },
   boutique: { chemin: `/b/${SHOP_SLUG}`, titre: "Boutique : cartes NFC, QR, porte-clés et présentoirs — SHW3D",
     description: "Créez votre carte de visite NFC ou QR, votre porte-clé ou votre présentoir avis Google, avec ou sans abonnement : voyez les photos de votre objet avant de commander. Fabriqué en France." },
-  "carte-nfc": { chemin: "/cartes-nfc", titre: "Cartes de visite NFC par métier — SHW3D",
-    description: "Cartes de visite NFC et QR pensées pour chaque métier : coiffeurs, garages, avocats, agents immobiliers, restaurants, artisans… Fabriquées en France." },
+  "carte-nfc": { chemin: "/cartes-nfc", titre: "Carte de visite originale en relief, NFC ou QR — SHW3D",
+    description: "Une carte de visite originale, imprimée en 3D avec un vrai relief, à votre nom et à vos couleurs. Puce NFC ou QR code, modèles par métier. Fabriquée en France." },
   pourquoi: { chemin: "/pourquoi-shw3d", titre: "Pourquoi SHW3D : carte NFC en relief contre carte PVC, et qui nous sommes — SHW3D",
     description: "Carte NFC en relief fabriquée en France contre carte PVC imprimée : matière, design, couleurs, fabrication, liens et page de contact comparés." },
   configurateur: { chemin: "/configurateur", titre: "Créer sa carte de visite NFC en ligne, avec aperçu 3D — SHW3D",
@@ -114,7 +114,7 @@ function tete(page: PageVitrine, faq: [string, string][], vue?: Vue) {
 }
 
 // vue de page anonyme, même mesure que le reste du site (/api/t)
-const MESURE = `<script>(function(){try{var r=document.referrer?new URL(document.referrer):null,i=r&&r.host===location.host,d=JSON.stringify({type:"vue",path:location.pathname,source:new URLSearchParams(location.search).get("utm_source")||(r&&!i?r.host:i?null:"direct"),appareil:matchMedia("(max-width: 768px)").matches?"mobile":"ordinateur",nouvelle:!i});navigator.sendBeacon("/api/t",new Blob([d],{type:"application/json"}))}catch(e){}})()</script>`;
+export const MESURE = `<script>(function(){try{var r=document.referrer?new URL(document.referrer):null,i=r&&r.host===location.host,d=JSON.stringify({type:"vue",path:location.pathname,source:new URLSearchParams(location.search).get("utm_source")||(r&&!i?r.host:i?null:"direct"),appareil:matchMedia("(max-width: 768px)").matches?"mobile":"ordinateur",nouvelle:!i});navigator.sendBeacon("/api/t",new Blob([d],{type:"application/json"}))}catch(e){}})()</script>`;
 
 /** Parties variables d'une fiche produit. */
 function blocsFiche({ p, ville, places }: Vue, g: Gamme, d: Donnees, tries: Produit[]): Record<string, () => string> {

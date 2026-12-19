@@ -47,9 +47,17 @@ export function pointsFiche(p: Fiche, avecPrix = true): string[] {
   ].filter(Boolean) as string[];
 }
 
+/** Titre pour Google : les mots que les gens tapent. Le nom du produit, lui, reste celui de la base. */
+const TITRES: Record<string, string> = {
+  "carte-nfc-essentiel": "Carte de visite NFC simple", "carte-qr": "Carte de visite QR code en relief", "carte-aimantee": "Carte de visite aimantée, NFC", "carte-denudeur": "Carte de visite électricien, dénudeur",
+  "carte-peigne": "Carte de visite barbier, peigne", "carte-jauge": "Carte de visite jauge de perçage", "carte-pied": "Carte de visite pied à coulisse", "carte-regle": "Carte de visite règle, NFC", "porte-cle-nfc": "Porte-clé NFC personnalisé",
+};
+const couper = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, "").replace(/[\s,;:.]+$/, "")}…`);
+
 export function metaFiche(p: Fiche) {
-  return { titre: `${p.name} — ${formatEuros(p.priceCents)}`, image: productImage(p.category, p.imageUrl, p.code),
-    description: `${p.name} à ${formatEuros(p.priceCents)}${mentionAbonnement(p)?.sans ? ", sans abonnement" : ""} : ${p.description ?? ""}`.slice(0, 158),
+  const sans = mentionAbonnement(p)?.sans;
+  return { titre: `${TITRES[p.code ?? ""] ?? p.name}${sans && p.code === "carte-nfc-essentiel" ? " sans abonnement" : ""} — ${formatEuros(p.priceCents)}`, image: productImage(p.category, p.imageUrl, p.code),
+    description: couper(`${p.name} à ${formatEuros(p.priceCents)}${sans ? ", sans abonnement" : ""} : ${p.description ?? ""}`, 158),
     chemin: `/produits/${p.code}`, cachee: Boolean(p.code?.startsWith("offre-")) };   // offre envoyée à la main : jamais dans Google
 }
 

@@ -9,7 +9,7 @@ await Promise.all([mo.MeshoptEncoder.ready, mo.MeshoptSimplifier.ready]);
 const SITE = process.argv[3] === "--site" ? path.resolve(process.argv[4]) : null;
 const site = SITE ? path.join(SITE, "public") : path.join(ici, "../../../SHW3DLABSHOP/public"), cache = path.join(nm, "cache"); fs.mkdirSync(cache, { recursive: true });
 const b64 = (b) => Buffer.from(b).toString("base64");
-const PAGES = ["accueil", "configurateur", "pourquoi", "services", "ville", "boutique", "solution", "carte-nfc"], SERVEUR = ["produit", "creation-site", "exemples-sites"] /* écrites par le serveur : site seulement */, nums = SITE ? [...PAGES, ...SERVEUR] : process.argv.slice(3).length ? process.argv.slice(3) : [...PAGES, "parcours"];
+const PAGES = ["accueil", "configurateur", "pourquoi", "services", "ville", "boutique", "solution", "carte-nfc"], SERVEUR = ["produit", "creation-site", "exemples-sites", "texte", "outil-avis"] /* écrites par le serveur : site seulement */, nums = SITE ? [...PAGES, ...SERVEUR] : process.argv.slice(3).length ? process.argv.slice(3) : [...PAGES, "parcours"];
 const MIME = { webp: "image/webp", svg: "image/svg+xml", woff2: "font/woff2" }, ecrits = new Set(), dehors = SITE && path.join(SITE, "public/vitrine");
 if (SITE) { fs.rmSync(dehors, { recursive: true, force: true }); fs.mkdirSync(dehors, { recursive: true }); fs.mkdirSync(path.join(SITE, "vitrine/pages"), { recursive: true }); }
 /** Un fichier : recopié dans la page pour la démo, déposé à part avec un nom unique pour le site. */

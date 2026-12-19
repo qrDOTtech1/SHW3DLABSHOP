@@ -4,8 +4,8 @@ import { SiteFooter, SiteHeader } from "@/components/site";
 import { METIERS } from "@/lib/metiers";
 
 export const metadata: Metadata = {
-  title: "Cartes de visite NFC par métier",
-  description: "Cartes de visite NFC et QR pensées pour chaque métier : coiffeurs, garages, avocats, agents immobiliers, restaurants, artisans… Fabriquées en France.",
+  title: "Carte de visite originale en relief, NFC ou QR",
+  description: "Une carte de visite originale, imprimée en 3D avec un vrai relief, à votre nom et à vos couleurs. Puce NFC ou QR code, modèles par métier. Fabriquée en France.",
   alternates: { canonical: "/cartes-nfc" },
 };
 
@@ -14,7 +14,7 @@ export default function Metiers() {
     <main className="flex min-h-screen flex-col">
       <SiteHeader />
       <section className="mx-auto max-w-6xl px-4 py-10">
-        <h1 className="text-3xl font-black tracking-tight">Cartes de visite NFC par métier</h1>
+        <h1 className="text-3xl font-black tracking-tight">Une carte de visite originale, en vrai relief</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">Chaque modèle part d&apos;un design pensé pour votre activité. Vous changez ensuite le texte, la police, les couleurs et le logo.</p>
         <p className="mt-3 text-sm">Pour le comptoir : <Link href="/presentoir-avis-google" className="font-medium text-primary hover:underline">le présentoir avis Google NFC →</Link></p>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
