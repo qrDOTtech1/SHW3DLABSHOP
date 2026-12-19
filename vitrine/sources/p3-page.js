@@ -46,7 +46,7 @@ const dlg = $("#recap");
 $$("[data-commander]").forEach((b) => b.addEventListener("click", () => {
   const k = composer(e); if (k.alertes.length) { window.SHW.zone(k.faute); $$(".alerte").forEach((a) => { a.textContent = ""; requestAnimationFrame(() => { a.textContent = k.alertes[0]; }); }); return; }
   $("#recap-carte").innerHTML = svg(e); $("#recap-txt").textContent = `Carte NFC Pro « ${e.nom.trim()} », ${COULEURS[e.fond].nom.toLowerCase()} et ${COULEURS[e.deco].nom.toLowerCase()}, police ${POLICES[e.police]}${e.carbone ? ", face carbone" : ""}${e.grattoir ? ", bord gratte-givre" : ""}${e.braille ? ", nom en braille" : ""}.`; dlg.showModal();
-  try { sessionStorage.setItem("shw-commande", JSON.stringify(e)); } catch { /* stockage refusé */ }
+  const suite = $("#continuer"); if (suite) { let garde = false; try { sessionStorage.setItem("shw-commande", JSON.stringify(e)); garde = true; } catch { /* stockage refusé : la carte voyage dans l'adresse, après #, jamais envoyée au serveur */ } suite.hash = garde ? "" : "carte=" + encodeURIComponent(JSON.stringify(e)); }
 }));
 $$("[data-fermer]").forEach((b) => b.addEventListener("click", () => dlg.close())); dlg.addEventListener("click", (v) => { if (v.target === dlg) dlg.close(); });
 /* les gestes */

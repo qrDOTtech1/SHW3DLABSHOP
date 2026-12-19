@@ -98,11 +98,14 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
   React.useEffect(() => { if (product && objet) track("config_ouvert", { produit: product.id, objet }); }, [product?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   React.useEffect(() => {               // arrivée du nouveau configurateur : la carte déjà dessinée s'ouvre, avec sa quantité
-    if (new URLSearchParams(location.search).get("depuis") !== "carte") return;
+    const q = new URLSearchParams(location.search), voulu = q.get("ouvrir") === "1" ? products.find((x) => x.id === q.get("p")) : undefined;
+    if (voulu) { pick(voulu); return; }                       // clic sur « personnaliser » d'une fiche : le produit est déjà choisi
+    if (q.get("depuis") !== "carte") return;
     const p = products.find((x) => x.code === "carte-nfc-pro");
     let c: ReturnType<typeof carteVersCommande> = null;
-    try { c = carteVersCommande(JSON.parse(sessionStorage.getItem("shw-commande") ?? "null")); } catch { /* stockage refusé */ }
-    if (!p || !c) return;
+    try { c = carteVersCommande(JSON.parse(location.hash.startsWith("#carte=") ? decodeURIComponent(location.hash.slice(7)) : sessionStorage.getItem("shw-commande") ?? "null")); } catch { /* stockage refusé ou lien abîmé */ }
+    if (!p) return;
+    if (!c) { pick(p); return; }
     setProduct(p); setSelectedAddons([]); setQty(c.quantite); setCfg(configPour(p, c.cfg)); setEtape(1);
     track("produit", { produit: p.id, detail: "configurateur" });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

@@ -73,7 +73,7 @@ function famille(p: Produit) {
 }
 function tuile(p: Produit, d: Donnees, taille: 420 | 480, titre: "h2" | "h3", catalogue = false) {
   const t = d.produits.find((x) => x.c === p.code), img = t ? d.images[t.i][taille] : p.category === "souvenir" ? d.images.souvenir[taille] : productImage(p.category, p.imageUrl, p.code), avant = p.compareAtCents && p.compareAtCents > p.priceCents ? `<s>${euros(p.compareAtCents)}\u00a0€</s> ` : "";
-  const lien = p.code === "carte-nfc-pro" ? "/configurateur" : p.code ? `/produits/${encodeURIComponent(p.code)}` : `${boutique}?p=${p.id}`;
+  const lien = p.code === "carte-nfc-pro" ? "/configurateur" : p.code ? `/produits/${encodeURIComponent(p.code)}` : `${boutique}?p=${p.id}&ouvrir=1`;
   return `<li${catalogue ? ` data-c="${famille(p)}" data-p="${p.priceCents}"` : ""}><a href="${lien}"><div class="tuile">${img ? `<img loading="lazy" alt="${esc(p.name)}" src="${esc(img)}">` : ""}</div><${titre}>${esc(p.name)}</${titre}><b>${avant}${euros(p.priceCents)}\u00a0€</b><p>${esc(t?.d ?? p.description ?? "")}</p>${catalogue && p.sansAbonnement ? '<span class="sans">Fonctionne à vie, sans abonnement</span>' : ""}</a></li>`;
 }
 
@@ -115,7 +115,7 @@ export function ecrire(page: PageVitrine, g: Gamme): string {
   };
   let h = lire(`${page}.html`);
   h = g.cadeauDes ? h.replace(/\[\[\/?cadeau\]\]/g, "") : h.replace(/\[\[cadeau\]\][^]*?\[\[\/cadeau\]\]/g, "");
-  h = souvenir ? h.replace(/\[\[\/?souvenir\]\]/g, "").replace(/\[\[lien-souvenir\]\]/g, souvenir.code ? `/produits/${encodeURIComponent(souvenir.code)}` : `${boutique}?p=${souvenir.id}`)
+  h = souvenir ? h.replace(/\[\[\/?souvenir\]\]/g, "").replace(/\[\[lien-souvenir\]\]/g, souvenir.code ? `/produits/${encodeURIComponent(souvenir.code)}` : `${boutique}?p=${souvenir.id}&ouvrir=1`)
     : h.replace(/\[\[souvenir\]\][^]*?\[\[\/souvenir\]\]/g, "").replace(/\[\[lien-souvenir\]\]/g, "/services#contact");   // carte souvenir : visible seulement si elle est en vente
   h = h.replace(/\[\[p:([a-z-]+)(?:\+(\d+))?\]\]/g, (_, k: string, plus?: string) => { if (p[k] === undefined) throw new Error(`prix inconnu dans la vitrine : ${k}`); return euros(p[k] + Number(plus ?? 0) * 100); });
   h = h.replace(/\[\[([a-z_]+)\]\]/g, (tout, k: string) => (k in blocs ? blocs[k]() : tout));

@@ -43,7 +43,7 @@ export default async function PageBiTag() {
           <h2 className="text-2xl font-bold tracking-tight">La gamme Bi Tag</h2>
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             {produits.map((p) => (
-              <Link key={p.id} href={`/boutique?p=${p.id}`} className="group grid overflow-hidden rounded-xl border bg-background sm:grid-cols-2">
+              <Link key={p.id} href={`/b/${SHOP_SLUG}?p=${p.id}&ouvrir=1`} className="group grid overflow-hidden rounded-xl border bg-background sm:grid-cols-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={productImage(p.category, p.imageUrl, p.code) ?? ""} alt={p.name} className="aspect-[4/3] w-full bg-white object-cover" />
                 <div className="flex flex-col p-4">

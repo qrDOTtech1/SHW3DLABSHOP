@@ -17,7 +17,7 @@ describe("pages de la nouvelle vitrine", () => {
     const h = ecrire(page, G);
     expect(h).not.toMatch(/\[\[\/?[a-z]+(:[a-z-]+(\+\d+)?)?\]\]|\{\{|undefined\s*€|NaN\s*€|Ceci est une démo|\(démo\)|file:\/\//);
     for (const [, f] of h.matchAll(/"(\/vitrine\/[^"?#]+\.[a-z0-9]+)"/g)) expect(existsSync(`public${f}`), f).toBe(true);
-    for (const [, l] of h.matchAll(/href="(\/[^"#?]*)/g)) if (!/\.\w+$/.test(l)) expect(l).toMatch(/^\/($|b\/|services|solution|ville|pourquoi-shw3d|cartes-nfc|configurateur|produits\/|legal\/|guides|blog|boutique\/portail|creation-site|exemples-sites|demo$|vitrine\/)/);
+    for (const [, l] of h.matchAll(/href="(\/[^"#?]*)/g)) if (!/\.\w+$/.test(l)) expect(l).toMatch(/^\/($|b\/|services|solution|ville|pourquoi-shw3d|cartes-nfc|configurateur|produits\/|legal\/|guides|blog|boutique\/portail|creation-site|exemples-sites|a-propos|bi-tag|presentoir-avis-google|reparation-piece-3d|impression-3d-sur-mesure|demo$|vitrine\/)/);
     expect(h.match(/<h1[\s>]/g)).toHaveLength(1);
     expect(h).toContain(`<link rel="canonical" href="https://shw3d.pro${META[page].chemin}">`);
     expect(/noindex/.test(h)).toBe(page === "ville");
@@ -40,6 +40,12 @@ describe("pages de la nouvelle vitrine", () => {
   });
   it("chaque métier garde son lien vers sa page", () => {
     for (const p of ["accueil", "carte-nfc"] as const) expect(new Set([...ecrire(p, G).matchAll(/href="\/cartes-nfc\/([a-z-]+)"/g)].map((m) => m[1])).size).toBe(13);
+  });
+  it("les pages importantes pour Google restent liées partout", () => {
+    for (const p of PAGES_VITRINE.filter((x) => x !== "ville")) for (const l of ["presentoir-avis-google", "bi-tag", "reparation-piece-3d", "impression-3d-sur-mesure", "creation-site", "a-propos", "cartes-nfc", "guides", "blog"]) expect(ecrire(p, G), `${p} ${l}`).toContain(`href="/${l}"`);
+  });
+  it("les scripts écrits dans les pages sont du JavaScript valable", () => {
+    for (const p of PAGES_VITRINE) for (const [, s] of ecrire(p, G).matchAll(/<script>([^]*?)<\/script>/g)) expect(() => new Function(s), `${p} : ${s.slice(0, 60)}`).not.toThrow();
   });
   it("aucun fichier déposé n'est oublié ou inutile", () => {
     const tout = PAGES_VITRINE.map((p) => ecrire(p, { ...G, produits: [...G.produits, P("s", 1900, { category: "souvenir" })] })).join("") + readFileSync("vitrine/pages/donnees.json", "utf8"), js = readdirSync("public/vitrine").filter((f) => f.endsWith(".js")).map((f) => readFileSync(`public/vitrine/${f}`, "utf8")).join("");

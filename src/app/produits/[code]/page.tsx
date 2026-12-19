@@ -100,7 +100,7 @@ export default async function PageProduit({ params, searchParams }: { params: Pr
             {points.map((x) => <li key={x} className="flex gap-2"><span className="text-primary">✓</span>{x}</li>)}
           </ul>
           <div className="[&>div]:justify-start"><Bandeau /></div>
-          <Link href={`/boutique?p=${p.id}`} className="mt-6 inline-block"><Button size="lg" className="text-base">
+          <Link href={`/b/${SHOP_SLUG}?p=${p.id}&ouvrir=1`} className="mt-6 inline-block"><Button size="lg" className="text-base">
             {objet || p.category === "pack" ? "Personnaliser le mien" : "Commander"}</Button></Link>
           <p className="mt-2 text-xs text-muted-foreground">Vous voyez les photos de votre objet sous tous les angles avant de payer.</p>
         </div>
