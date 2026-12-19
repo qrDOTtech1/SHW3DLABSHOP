@@ -259,6 +259,10 @@ export function legibilite(cfg: NfcConfig): string[] {
     const { fond, accent } = couleurs(cfg);
     if (contrasteCouleurs(fond.hex, accent.hex) < 2) out.push("Ces deux couleurs sont trop proches pour que le QR code se lise : choisissez une couleur nettement plus claire ou plus foncée.");
   }
+  // deux combinaisons que le moteur ne sait pas loger (tests/fabrication.test.ts) : dites avant l'achat, jamais après
+  if (cfg.outil === "denudeur" && cfg.lumiere !== "aucune" && !cfg.sansNfc) out.push("La puce lumineuse ne tient pas sur la carte dénudeur : choisissez-la sans lumière.");
+  if (cfg.objet === "carte" && cfg.biTag && cfg.grattoir && Math.max(cfg.ligne2.length, cfg.ligne3.length) > 20)
+    out.push("Avec le bord gratte-givre, une ligne de la Bi Tag tient 20 caractères : raccourcissez-la ou retirez le gratte-givre.");
   if (cfg.biTag && !/^https?:\/\/\S{3,}$/.test(cfg.lienVerso)) out.push("Indiquez le lien de la face verso (par exemple votre page d'avis Google).");
   return out;
 }
