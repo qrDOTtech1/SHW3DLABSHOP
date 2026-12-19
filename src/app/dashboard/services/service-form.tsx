@@ -83,7 +83,7 @@ export function ServiceForm({ service, onDone }: { service?: Service; onDone?: (
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5"><Label>Carte de contact : mois modifiables offerts</Label>
-          <Input name="contact_mois" type="number" min={0} max={120} defaultValue={service?.contact_mois ?? ""} placeholder="vide = fixée à la commande" /></div>
+          <Input name="contact_mois" type="number" min={0} max={1200} defaultValue={service?.contact_mois ?? ""} placeholder="vide = fixée à la commande" /></div>
         <div className="space-y-1.5"><Label>puis prix par mois (€)</Label>
           <Input name="contact_abonnement_euros" type="number" min={0} step="0.01" defaultValue={service?.contact_abonnement ? service.contact_abonnement / 100 : ""} placeholder="2,90" /></div>
       </div>

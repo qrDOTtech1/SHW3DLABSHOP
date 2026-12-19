@@ -32,7 +32,7 @@ export const serviceSchema = z.object({
   option_grattoir: z.coerce.boolean(),
   option_braille: z.coerce.boolean(),
   option_led: z.coerce.boolean(),
-  contact_mois: z.coerce.number().int().min(0).max(120).optional().or(z.literal("")),
+  contact_mois: z.coerce.number().int().min(0).max(1200).optional().or(z.literal("")),
   contact_abonnement_euros: z.coerce.number().min(0).max(1000).optional().or(z.literal("")),
   paliers: z.string().max(200).optional().or(z.literal("")),
   compare_at_euros: z.coerce.number().min(0).max(100_000).optional().or(z.literal("")),

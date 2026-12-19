@@ -38,6 +38,10 @@ describe("carte souvenir", () => {
     expect(productImage("souvenir", null, "carte-souvenir")).toBe("/nfc-photos/souvenir-chanson-situation.jpg");
     for (const [k] of modelesDe("souvenir")) expect(existsSync("public" + vignetteModele("souvenir", k)), k).toBe(true);
   });
+  it("la fiche reste modifiable dans l'admin (1200 mois de modification du lien)", () => {
+    expect(lire("src/lib/validators.ts")).toMatch(/contact_mois: [^\n]*max\(1200\)/);
+    expect(lire("src/app/dashboard/services/service-form.tsx")).toMatch(/name="contact_mois"[^\n]*max=\{1200\}/);
+  });
   it("migration seule dans son fichier (aucune utilisation de la valeur dans la même transaction)", () => {
     const sql = lire("prisma/migrations/20261219150000_carte_souvenir/migration.sql").replace(/--.*$/gm, "").trim();
     expect(sql).toBe(`ALTER TYPE "ServiceCategory" ADD VALUE IF NOT EXISTS 'souvenir';`);
