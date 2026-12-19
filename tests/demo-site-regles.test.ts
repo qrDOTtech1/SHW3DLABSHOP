@@ -20,6 +20,11 @@ describe("démos : filtres des entreprises", () => {
     expect(exclu(E({ tranche_effectif_salarie: "12" }))).toBeNull();
     expect(exclu(E({ nombre_etablissements_ouverts: 4 }))).toBe("taille"); expect(exclu(E({ nombre_etablissements_ouverts: 3 }))).toBeNull();
   });
+  it("un miroitier ne reçoit pas une démo de peintre, un peintre-vitrier si", () => {
+    const peintre = (n: string) => "candidat" in filtrerEntreprise(E({ nom_complet: n }), "peintre");
+    for (const n of ["MIROITERIE PACA", "VITRERIE DU PORT", "MARTIN VITRIERS"]) expect(peintre(n), n).toBe(false);
+    for (const n of ["PEINTURE VITRERIE MARTIN", "VITRY PEINTURE", "MARTIN RENOVATION"]) expect(peintre(n), n).toBe(true);
+  });
   it("écarte les réseaux, par nom, enseigne ou domaine", () => {
     for (const n of ["MIDAS CRETEIL", "SARL POINT S ANGERS", "Répar'Stores Nantes", "GARAGE AD DUPONT", "CITROËN VANNES"]) expect(estReseau(n)).toBe(true);
     expect(estReseau("garage-euromaster-lyon.fr")).toBe(true); expect(exclu(E({}, { liste_enseignes: ["SPEEDY"] }))).toBe("reseau");

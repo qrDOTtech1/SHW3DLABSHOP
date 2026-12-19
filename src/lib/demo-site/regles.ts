@@ -60,6 +60,9 @@ export function filtrerEntreprise(r: EntrepriseSirene, metier: string): { candid
   const nj = String(r.nature_juridique ?? "");
   const individuel = nj.startsWith("1") || r.complements?.est_entrepreneur_individuel === true;
   if (individuel && !enseigne) return { exclu: "particulier" };
+  // Le code 43.34Z réunit peintres et vitriers : un miroitier recevait une démo de peintre (19/12). « Peinture et vitrerie » reste un peintre.
+  const tousNoms = norm([enseigne, brut].join(" "));
+  if (metier === "peintre" && /miroit|vitrer(ie|ies)|vitriers?|vitrages?/.test(tousNoms) && !/peint|decor|ravalement/.test(tousNoms)) return { exclu: "nom" };
   const nom = (enseigne || brut).split(/\s*[;/|]\s*/)[0].replace(/^(sarl|sasu|sas|eurl|snc|sa)\s+|\s+(sarl|sasu|sas|eurl|snc|sa)$/gi, "").trim();
   if (!nom || nj.startsWith("7") || nj.startsWith("8") || nj.startsWith("92") || (!enseigne && nomIllisible(brut))) return { exclu: "nom" };
   return { candidat: { siren: r.siren!, nom: nomPropre(nom), raison: brut, metier, codePostal: e.code_postal ?? "", ville: e.libelle_commune ?? "", commune: e.commune ?? "" } };
