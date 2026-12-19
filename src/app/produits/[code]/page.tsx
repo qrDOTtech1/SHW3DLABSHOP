@@ -45,7 +45,7 @@ export default async function PageProduit({ params, searchParams }: { params: Pr
   const objet = objetOf(p.category);
   const jours = Math.max(1, Math.round(p.durationMinutes / 1440));
   const points = [
-    p.biTag ? "Deux puces NFC : un lien par face (contact au recto, avis au verso)" : p.withNfc ? "Puce NFC intégrée et programmée : s'ouvre d'un simple contact" : "QR code imprimé : se scanne avec l'appareil photo",
+    p.biTag ? "Deux puces NFC : un lien par face (contact au recto, avis au verso)" : p.withNfc ? "Puce NFC intégrée et programmée : on approche le téléphone, on touche la notification" : "QR code imprimé : se scanne avec l'appareil photo",
     p.logoClient && "Votre logo en relief",
     "Textes, police, couleurs et finitions au choix (plus de 70 teintes)",
     p.category === "presentoir" ? "Votre lien personnalisé (avis Google, Instagram, prise de rendez-vous ou Wi-Fi), réglé à la commande : il fonctionne à vie, sans abonnement"

@@ -3,7 +3,7 @@ import { DrapeauFr } from "@/components/fabrique-en-france";
 
 /** Arguments d'achat : réassurance, fonctionnement, questions fréquentes (vitrine et boutique). */
 const ARGUMENTS = [
-  [Smartphone, "Un geste suffit", "Votre client approche son téléphone : votre carte de contact s'ouvre, il vous enregistre en un geste. Sans appli."],
+  [Smartphone, "Un geste suffit", "Votre client approche son téléphone : une notification s'affiche, il la touche et arrive sur votre carte de contact. Sans appli."],
   ["fr", "Fabriqué en France", "Fabriqué à la commande dans nos ateliers du Val-de-Marne et de Vannes, vérifié et photographié avant l'envoi."],
   [RotateCcw, "Satisfait ou refait", "Un défaut ? Une photo suffit : on refait ou on rembourse."],
   [Lock, "Paiement sécurisé", "Paiement par carte via Stripe, suivi de commande par email à chaque étape."],
@@ -22,7 +22,7 @@ export const FAQ = [
   ["Qu'est-ce qui s'ouvre au scan ?", "Votre carte de contact : une page à votre nom avec un bouton « Ajouter aux contacts », vos boutons d'appel, d'email, d'itinéraire, vos avis et vos réseaux. Vous pouvez aussi choisir qu'elle ouvre simplement un lien : votre site, votre page d'avis Google, votre Instagram."],
   ["Je peux changer mes informations plus tard ?", "Oui, sans toucher à la carte. La puce et le QR contiennent une adresse courte shw3d.pro qui ne change jamais ; c'est la page derrière que l'on modifie. Sur les cartes modifiables (NFC Pro, porte-clé, présentoir, packs), vous la changez vous-même depuis votre espace client : 3 mois offerts (6 avec le Pack Artisan), puis 2,90 € par mois, sans engagement. La Carte QR et la NFC Essentiel sont réglées une fois pour toutes à la commande, sans abonnement."],
   ["Et si j'arrête l'abonnement ?", "Votre page reste en ligne et continue de fonctionner. Elle cesse simplement d'être modifiable, et les statistiques s'arrêtent. Une carte achetée ne cesse jamais de marcher."],
-  ["Quelle différence entre NFC et QR ?", "Le NFC s'ouvre d'un simple contact, sans viser : c'est le plus rapide, et le plus agréable au comptoir ou en main propre. Le QR code se scanne avec l'appareil photo, à quelques dizaines de centimètres : pratique sur une affiche ou un menu, et moins cher. Nos cartes NFC ont les deux."],
+  ["Quelle différence entre NFC et QR ?", "Le NFC se lit en approchant le téléphone, sans viser : une notification s'affiche, on la touche. C'est le plus rapide, et le plus agréable au comptoir ou en main propre. Le QR code se scanne avec l'appareil photo, à quelques dizaines de centimètres : pratique sur une affiche ou un menu, et moins cher. Nos cartes NFC ont les deux."],
   ["La carte est-elle solide ?", "Elle est imprimée en 3D, en relief, et la puce est noyée dans la matière pendant l'impression, pas collée dessus. Elle ne se décolle pas, ne se froisse pas, et supporte très bien un portefeuille ou une boîte à gants."],
   ["Peut-on commander pour toute une équipe ?", "Oui. La NFC Pro passe à 19 € la carte dès 4 exemplaires, et chaque carte peut porter un nom différent, avec le même design pour tout le monde."],
   ["Quels délais, et comment c'est livré ?", "Chaque pièce est fabriquée à la commande dans l'un de nos deux ateliers, en Val-de-Marne ou à Vannes ; le délai est indiqué sur chaque produit. Vous recevez la photo de votre carte avant fabrication, puis un email à l'expédition. La livraison est offerte en France, et le retrait à l'atelier est possible."],

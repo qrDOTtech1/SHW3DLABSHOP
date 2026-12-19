@@ -19,7 +19,7 @@ const PRO: Record<string, { titre: string; modele: string; codes: string[]; accr
   artisan: { titre: "Artisans du bâtiment", modele: "btp", codes: ["offre-lancement-artisan", "carte-aimantee", "carte-regle"],
     accroche: "Laissée sur le frigo du client grâce à ses aimants : le jour d'une panne, c'est vous qu'il appelle." },
   resto: { titre: "Restaurants et traiteurs", modele: "restaurant", codes: ["presentoir-avis", "carte-bi-tag", "carte-nfc-pro"],
-    accroche: "Sur le comptoir, le client pose son téléphone et tombe sur votre page d'avis Google." },
+    accroche: "Sur le comptoir, le client approche son téléphone, touche la notification et arrive sur votre page d'avis Google." },
 };
 
 export const dynamic = "force-dynamic";

@@ -37,7 +37,7 @@ Mais il faut ouvrir l'appareil photo, tenir le téléphone bien stable au-dessus
 
 ## Méthode 3 — la puce NFC sur le comptoir
 
-Vous posez un petit présentoir sur le comptoir, votre client ou cliente approche son téléphone, la page d'avis s'ouvre. Aucun scan, aucune application. C'est le même geste que payer sans contact.
+Vous posez un petit présentoir sur le comptoir, votre client ou cliente approche son téléphone, touche la notification et arrive sur la page d'avis. Aucun scan, aucune application. C'est le même geste que payer sans contact.
 
 Pourquoi ça marche :
 

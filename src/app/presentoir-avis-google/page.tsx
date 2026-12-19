@@ -10,7 +10,7 @@ import { FAQ_PRESENTOIR, METIERS_PRESENTOIR, URL_PRESENTOIR, lienConfigurateur, 
 export const revalidate = 3600;
 
 const TITRE = "Plaque avis Google NFC personnalisée, sans abonnement";
-const DESCRIPTION = "Présentoir avis Google NFC et QR code, personnalisé à votre nom et à votre logo, fabriqué en France en impression 3D. Sans abonnement : vos clients laissent un avis d'un geste du téléphone.";
+const DESCRIPTION = "Présentoir avis Google NFC et QR code, personnalisé à votre nom et à votre logo, fabriqué en France en impression 3D. Sans abonnement : vos clients approchent leur téléphone, touchent la notification et arrivent sur votre page d'avis.";
 
 export const metadata: Metadata = {
   title: TITRE, description: DESCRIPTION, alternates: { canonical: URL_PRESENTOIR },
@@ -63,8 +63,8 @@ export default async function PagePresentoir() {
         <div>
           <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Présentoir et plaque avis Google NFC, personnalisés à votre nom</h1>
           <p className="mt-4 text-lg text-muted-foreground">
-            Vos clients satisfaits approchent leur téléphone de la plaque posée sur votre comptoir : votre page d&apos;avis Google
-            s&apos;ouvre aussitôt. Pas d&apos;application, pas de recherche, pas d&apos;abonnement. Un QR code en relief prend le relais pour
+            Vos clients satisfaits approchent leur téléphone de la plaque posée sur votre comptoir : une notification s&apos;affiche,
+            votre client la touche et arrive sur votre page d&apos;avis. Pas d&apos;application, pas de recherche, pas d&apos;abonnement. Un QR code en relief prend le relais pour
             les téléphones sans NFC.
           </p>
           <ul className="mt-4 space-y-1 text-sm">

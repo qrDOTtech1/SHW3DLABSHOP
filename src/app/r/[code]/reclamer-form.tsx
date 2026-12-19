@@ -18,7 +18,7 @@ export function ReclamerForm({ code, limite, destinataire, logoSrc }: { code: st
         <h1 className="mt-1 text-2xl font-bold leading-tight">Cette carte vous est offerte : personnalisez-la</h1>
       )}
       <p className="mt-2 text-sm text-neutral-600">
-        Elle deviendra votre carte de visite : vos clients l&apos;approchent de leur téléphone et votre fiche s&apos;ouvre
+        Elle deviendra votre carte de visite : vos clients l&apos;approchent de leur téléphone, touchent la notification et arrivent sur votre fiche
         (appeler, WhatsApp, avis Google, horaires…). Trois mois de modifications offerts.
       </p>
       {state?.success ? (

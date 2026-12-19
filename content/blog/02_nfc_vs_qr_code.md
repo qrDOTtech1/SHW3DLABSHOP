@@ -12,8 +12,8 @@ publie: false
 
 Tout le monde pose la question, personne ne répond honnêtement. Alors voilà.
 
-**NFC** = une puce invisible dans la carte. L'autre pose son téléphone, ça s'ouvre.
-**QR code** = un carré noir et blanc imprimé. L'autre vise avec son appareil photo, ça s'ouvre.
+**NFC** = une puce invisible dans la carte. L'autre approche son téléphone, touche la notification, ça s'ouvre.
+**QR code** = un carré noir et blanc imprimé. L'autre vise avec son appareil photo, touche le lien, ça s'ouvre.
 
 Les deux font la même chose : amener quelqu'un sur une page web. La différence, c'est la **friction**. Et la friction, dans un geste commercial, c'est tout.
 

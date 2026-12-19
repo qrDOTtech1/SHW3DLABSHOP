@@ -15,7 +15,7 @@ export const GUIDES: Guide[] = [
         "C'est la solution la moins chère, idéale pour une carte que vous distribuez en nombre : salons, comptoir, boîtes aux lettres. Une carte QR coûte à partir de 9 €.",
       ] },
       { h: "Le NFC : un seul geste", p: [
-        "Votre client approche simplement son téléphone de la carte : la page s'ouvre, sans viser ni ouvrir d'application. C'est plus rapide, et ça surprend toujours un peu, ce qui aide à se faire retenir.",
+        "Votre client approche simplement son téléphone de la carte : une notification s'affiche, un appui et la page s'ouvre, sans viser ni ouvrir d'application. C'est plus rapide, et ça surprend toujours un peu, ce qui aide à se faire retenir.",
         "Le NFC est lu par les iPhone depuis le XS (2018) et par la quasi-totalité des Android. Sur nos cartes NFC, un QR code de secours est aussi imprimé au dos.",
       ] },
       { h: "Notre conseil", p: [

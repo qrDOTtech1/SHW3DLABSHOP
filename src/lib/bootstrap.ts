@@ -21,7 +21,7 @@ const CATALOGUE: Article[] = [
     priceTiers: [{ min: 10, unitCents: 490, lot: true }, { min: 25, unitCents: 396, lot: true }],
     description: "Pour démarrer, sans NFC : un modèle métier, 1 ou 2 couleurs, votre nom, votre métier, votre téléphone et un QR vers votre site, Instagram ou Google. Carte plate qui glisse dans un portefeuille." },
   { code: "carte-nfc-essentiel", name: "Carte NFC Essentiel", category: "nfc", withNfc: true, priceCents: 1500, couleursMax: 1, sansAbonnement: true,
-    description: "Carte une couleur avec puce NFC intégrée et programmée : le téléphone ouvre votre lien d'un geste. QR de secours au dos." },
+    description: "Carte une couleur avec puce NFC intégrée et programmée : on approche le téléphone, on touche la notification et on arrive sur votre lien. QR de secours au dos." },
   { code: "carte-nfc-pro", contactMoisInclus: 3, contactAbonnementCents: 290, name: "Carte NFC Pro", category: "nfc", withNfc: true, priceCents: 2500, logoClient: true, nomsMultiples: true,
     priceTiers: [{ min: 4, unitCents: 1900 }],
     description: "Notre carte phare : 2 couleurs, modèle métier personnalisé, VOTRE logo, NFC + QR. Nous vous envoyons la photo avant l'impression, une retouche offerte. Équipe : 19 € la carte dès 4, un nom par carte." },
@@ -55,7 +55,7 @@ const CATALOGUE: Article[] = [
   // Prix valide par Steven le 16/12/2026 : 29 €.
   { code: "presentoir-avis", name: "Présentoir avis Google NFC", category: "presentoir", withNfc: true, priceCents: PRIX_PRESENTOIR_PROPOSE,
     sansAbonnement: true, logoClient: true,
-    description: "Une plaque debout pour votre comptoir : vos clients approchent leur téléphone (ou scannent le QR) et tombent directement sur votre page d'avis Google. Nom de votre établissement, étoiles en relief, votre logo ; aussi en version Instagram, prise de rendez-vous ou Wi-Fi. Fabriqué en France, sans abonnement." },
+    description: "Une plaque debout pour votre comptoir : vos clients approchent leur téléphone, touchent la notification (ou scannent le QR) et arrivent sur votre page d'avis Google. Nom de votre établissement, étoiles en relief, votre logo ; aussi en version Instagram, prise de rendez-vous ou Wi-Fi. Fabriqué en France, sans abonnement." },
   { code: "support-cartes-nfc", contactMoisInclus: 3, contactAbonnementCents: 290, name: "Support de cartes NFC", category: "card_holder", withNfc: true, priceCents: 2900,
     description: "Pour le bureau ou le comptoir : vos cartes de visite à portée de main, et une tablette NFC où le client pose son téléphone pour ouvrir votre lien." },
   { code: "pack-lancement", contactMoisInclus: 3, contactAbonnementCents: 290, name: "Pack Lancement", category: "pack", withNfc: true, priceCents: 3900, compareAtCents: 7400, logoClient: true,
@@ -77,6 +77,13 @@ const CATALOGUE: Article[] = [
     description: "Réservée à nos premiers clients : le Pack Artisan complet à 49 € au lieu de 69 €, et la modification de votre carte de contact offerte à vie." },
 ];
 
+/** Descriptions d'origine d'avant le 19/12 (« s'ouvre directement ») : le téléphone affiche d'abord une notification à
+ *  toucher. Remplacées si l'admin ne les a pas retouchées. */
+const DESCRIPTIONS_SANS_NOTIFICATION: Record<string, string> = {
+  "presentoir-avis": "Une plaque debout pour votre comptoir : vos clients approchent leur téléphone (ou scannent le QR) et tombent directement sur votre page d'avis Google. Nom de votre établissement, étoiles en relief, votre logo ; aussi en version Instagram, prise de rendez-vous ou Wi-Fi. Fabriqué en France, sans abonnement.",
+  "carte-nfc-essentiel": "Carte une couleur avec puce NFC intégrée et programmée : le téléphone ouvre votre lien d'un geste. QR de secours au dos.",
+};
+
 const OFFRES = [
   { label: "Porte-clé NFC offert dès 99 €", kind: "cadeau", minTotalCents: 9900, giftLabel: "Porte-clé NFC personnalisé offert", sortOrder: 0 },
 ];
@@ -95,7 +102,7 @@ const DESCRIPTIONS_TUTOIEMENT: Record<string, string> = {
  *  sont alignées sur la gamme (produits retirés désactivés, produits repris mis à jour). Rien de ce que l'admin a
  *  créé ou modifié n'est touché : on ne compare qu'aux valeurs d'origine exactes. */
 async function alignerVersionPrecedente(businessId: string) {
-  for (const [code, ancienne] of Object.entries(DESCRIPTIONS_TUTOIEMENT)) {
+  for (const [code, ancienne] of [...Object.entries(DESCRIPTIONS_TUTOIEMENT), ...Object.entries(DESCRIPTIONS_SANS_NOTIFICATION)]) {
     const a = CATALOGUE.find((x) => x.code === code);
     if (a) await db.service.updateMany({ where: { businessId, code, description: ancienne }, data: { description: a.description } });
   }

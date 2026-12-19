@@ -53,7 +53,7 @@ export default async function Home() {
           <div>
             <h1 className="text-4xl font-black tracking-tight sm:text-5xl">La carte de visite qu&apos;on garde.</h1>
             <p className="mt-4 text-lg text-muted-foreground">
-              Fabriquée à votre nom. Votre client pose son téléphone dessus et votre carte de contact s&apos;ouvre.
+              Fabriquée à votre nom. Votre client approche son téléphone, touche la notification et arrive sur votre carte de contact.
               Vous voyez votre carte sous tous les angles avant de la commander.
             </p>
             <div className="[&>div]:justify-start"><Bandeau /></div>
@@ -171,7 +171,7 @@ export default async function Home() {
           <img src="/nfc-photos/presentoir-restaurant-trois_quarts.jpg" alt="Présentoir avis Google NFC personnalisé" loading="lazy" className="w-full rounded-xl bg-white" />
           <div>
             <h2 className="text-2xl font-bold tracking-tight">Plaque avis Google NFC, à votre nom</h2>
-            <p className="mt-2 text-muted-foreground">Posée sur le comptoir, elle ouvre votre page d&apos;avis d&apos;un geste du téléphone. Étoiles en relief, QR code de secours, socle stable. Fabriquée en France, sans abonnement.</p>
+            <p className="mt-2 text-muted-foreground">Posée sur le comptoir, elle invite vos clients à approcher leur téléphone : une notification s&apos;affiche, ils la touchent et arrivent sur votre page d&apos;avis. Étoiles en relief, QR code de secours, socle stable. Fabriquée en France, sans abonnement.</p>
             <p className="mt-3 text-sm font-medium text-primary">Découvrir le présentoir avis Google →</p>
           </div>
         </Link>

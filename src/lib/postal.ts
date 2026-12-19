@@ -201,17 +201,17 @@ export function texteMot(o: { responsable: Responsable; metier: string; ville: s
       "Bonjour,", "",
       "La carte de visite en papier a été inventée au XVIIe siècle. Depuis, on a marché sur la Lune. Nous avons estimé qu'il était temps de passer à autre chose.", "",
       `Dans cette enveloppe, il y a donc une carte imprimée en 3D, en relief, dans notre atelier ${r.atelierDans}. Nous avons pris la liberté de la faire à votre nom. Certains appellent ça de l'audace. D'autres, de l'impolitesse. Nous laissons les juristes trancher.`, "",
-      "Posez un téléphone dessus : elle s'ouvre. Elle est à vous. Pour y mettre votre numéro, vos horaires et vos avis Google, scannez-la et saisissez ce code :",
+      "Approchez un téléphone, touchez la notification : votre fiche s'ouvre. Elle est à vous. Pour y mettre votre numéro, vos horaires et vos avis Google, scannez-la et saisissez ce code :",
     ],
     may: [
       "Bonjour,", "",
-      `Cet objet mérite deux minutes d'explication. C'est une carte de visite imprimée en 3D dans notre atelier ${r.atelierDans}, avec une puce dans son épaisseur. Un téléphone qui s'approche l'alimente une fraction de seconde, et votre fiche s'affiche. Pas de pile, rien à installer, et aucune notice de quarante pages. Nous avons vérifié.`, "",
+      `Cet objet mérite deux minutes d'explication. C'est une carte de visite imprimée en 3D dans notre atelier ${r.atelierDans}, avec une puce dans son épaisseur. Un téléphone qui s'approche l'alimente une fraction de seconde et affiche une notification ; on la touche, et voilà votre fiche. Pas de pile, rien à installer, et aucune notice de quarante pages. Nous avons vérifié.`, "",
       "Nous avons pris la liberté de la personnaliser à votre nom, pour que vous jugiez sur pièce. Elle vous appartient : scannez-la et saisissez ce code pour y mettre votre numéro, vos horaires et vos avis :",
     ],
     mix: [
       "Bonjour,", "",
       "Vous venez d'ouvrir une enveloppe qui contient votre propre carte de visite. Vous ne l'avez pas commandée. Nous en sommes parfaitement conscients.", "",
-      `Elle est imprimée en relief dans notre atelier ${r.atelierDans}, avec une puce dedans : approchez un téléphone, votre fiche s'ouvre. Pour y mettre votre numéro, vos horaires et vos avis Google, scannez-la et saisissez ce code :`,
+      `Elle est imprimée en relief dans notre atelier ${r.atelierDans}, avec une puce dedans : approchez un téléphone, touchez la notification, votre fiche s'ouvre. Pour y mettre votre numéro, vos horaires et vos avis Google, scannez-la et saisissez ce code :`,
     ],
   }[ton];
   const choix = {
