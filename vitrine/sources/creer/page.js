@@ -119,7 +119,7 @@ const B = {
   etoiles: () => ouiNon("Cinq étoiles en relief", "", () => E.cfg.etoiles, (v) => E.mettre("etoiles", v)),
   qrDevant: () => ouiNon("QR code de secours", "Pour les téléphones sans lecture sans contact.", () => E.cfg.qr, (v) => E.mettre("qr", v)),
   style: () => {
-    const l = C.modelesDe(objet).map(([k, m]) => [k, m.nom.split(" · ")[0]]); if (E.modeleOutil) l.unshift([E.modeleOutil, "D'origine"]);
+    const l = C.modelesDe(objet).filter(([k]) => E.stylePossible(k)).map(([k, m]) => [k, m.nom.split(" · ")[0]]); if (E.modeleOutil) l.unshift([E.modeleOutil, "D'origine"]);
     return choix(souvenir ? "Le souvenir" : "Le style", l, () => (E.choisi.modele || souvenir || E.cfg.modele === E.modeleOutil ? E.cfg.modele : ""), (k) => { E.modele(k); suivre("modele", { modele: k }); }, "images", (nom, _p, k) => [vignette(() => styleDe(k), C.vignetteModele(objet, k)), h("span", null, nom, h("b", { maj: (n) => { const c = styleDe(k); texte(n, E.choisi.couleurs ? "" : plusPrix(C.supplementCouleurs(c.fond, unicolore() ? c.fond : c.accent))); } }))]);
   },
   /** Le métier touché donne le style et le dessin ; le mot, lui, ne s'écrit que si on le touche. La proposition s'ouvre sous la vignette choisie, là où est le doigt. */

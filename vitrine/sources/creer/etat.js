@@ -37,6 +37,8 @@ export function creerEtat({ donnees, params = new URLSearchParams(), stock = nul
     adresse: { manuel: false, q: "", choix: null, complement: "", m: { rue: "", cp: "", ville: "", pays: PAYS_DEFAUT } }, images: {}, repris: false, montrer: new Set(), essai: uuid(), ancien: null };
   const estOutil = Boolean(P.outil && objet === "carte"), modeleOutil = estOutil ? `outil_${P.outil}` : null, souvenir = objet === "souvenir", presentoir = objet === "presentoir";
   E.modeleOutil = modeleOutil;
+  /** Sur ces trois cartes-outils, la bande du style « commerce » passe sur le nom, de la même couleur : il disparaît (moteur, 19/12). À rouvrir avec le moteur corrigé. */
+  E.stylePossible = (k) => !(k === "commerce" && estOutil && ["denudeur", "jauge", "pied"].includes(P.outil));
 
   /** Ce que le produit impose, quel que soit le modèle choisi (configPour remettrait le modèle d'origine d'une carte-outil). */
   const regles = (c) => ({ ...configPour(P, { ...c, modele: modeleOutil ?? c.modele }), modele: c.modele });
@@ -200,7 +202,7 @@ export function creerEtat({ donnees, params = new URLSearchParams(), stock = nul
     E.cfg = neuf(); const propre = (x) => { const r = nfcConfigSchema.safeParse({ ...E.cfg, ...x, nom: x.nom || E.cfg.nom }); return r.success && r.data.objet === objet ? regles(r.data) : null; };
     const m = params.get("m"), v = params.get("v"), metier = METIER_VERS_MODELE[params.get("metier")], autre = !memo && g?.dessins?.[g.dernier];
     // brouillon : on ne valide que ce qui compte pour le dessin, une page de contact à moitié remplie ne le fait pas perdre
-    const reprendre = (x) => { const { contact, noms, lien, lienVerso, ...c } = x.cfg ?? {}; if (!connu(c.modele) && c.modele !== modeleOutil) c.modele = E.cfg.modele; const ok = propre(c); if (!ok) return false; E.cfg = { ...ok, ...(typeof lien === "string" ? { lien } : {}), ...(typeof lienVerso === "string" ? { lienVerso } : {}), noms: Array.isArray(noms) ? noms.filter((n) => typeof n === "string").slice(0, 50) : [], contact: { mode: contact?.mode === "lien" ? "lien" : "carte", profil: { ...profilSchema.parse({}), ...contact?.profil } } }; return true; };
+    const reprendre = (x) => { const { contact, noms, lien, lienVerso, ...c } = x.cfg ?? {}; if ((!connu(c.modele) && c.modele !== modeleOutil) || !E.stylePossible(c.modele)) c.modele = E.cfg.modele; const ok = propre(c); if (!ok) return false; E.cfg = { ...ok, ...(typeof lien === "string" ? { lien } : {}), ...(typeof lienVerso === "string" ? { lienVerso } : {}), noms: Array.isArray(noms) ? noms.filter((n) => typeof n === "string").slice(0, 50) : [], contact: { mode: contact?.mode === "lien" ? "lien" : "carte", profil: { ...profilSchema.parse({}), ...contact?.profil } } }; return true; };
     const texteSur = (s) => Object.fromEntries(LIGNES.filter((k) => typeof s?.[k] === "string").map((k) => [k, s[k]]));
     if (memo && reprendre(memo)) { E.saisi = texteSur(memo.saisi); E.choisi = { ...memo.choisi }; E.qte = Math.min(500, Math.max(1, memo.qte | 0 || 1)); E.addons = (memo.addons ?? []).filter((i) => P.addons.some((a) => a.id === i)); E.repris = Boolean((E.saisi.nom ?? "").trim()); if (memo.ancien?.cfg && nfcConfigSchema.safeParse({ ...E.cfg, ...memo.ancien.cfg, nom: memo.ancien.cfg.nom || "x" }).success) E.ancien = memo.ancien; }
     else if (autre && autre.objet !== "souvenir" && !souvenir) {           // déjà dessiné un autre objet : le nom et le style suivent

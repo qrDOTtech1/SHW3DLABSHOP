@@ -183,3 +183,13 @@ describe("données écrites dans la page", () => {
     for (const [tout, f, a] of trios) expect(supplementCouleurs(f, a), tout).toBe(0);
   });
 });
+
+describe("cartes-outils : styles proposés", () => {
+  it("le style « commerce » cache le nom sous sa bande sur le dénudeur, la jauge et le pied : il n'y est pas proposé, et un ancien brouillon revient au style d'origine", async () => {
+    const { creerEtat, CLE } = await import(/* @vite-ignore */ `../vitrine/sources/creer/etat.js`) as unknown as { creerEtat: (x: object) => { stylePossible: (k: string | null) => boolean; modeleOutil: string | null }; CLE: string };
+    for (const s of SERVICES.filter((x) => x.outil)) {
+      const E = creerEtat({ donnees: donnees(s), params: new URLSearchParams(), stock: null, stockSession: null }), bloque = ["denudeur", "jauge", "pied"].includes(s.outil!);
+      expect(E.stylePossible("commerce"), s.code).toBe(!bloque); expect(E.stylePossible("avocat")).toBe(true); expect(E.stylePossible(E.modeleOutil)).toBe(true); void CLE;
+    }
+  });
+});
