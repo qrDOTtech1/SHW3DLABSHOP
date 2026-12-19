@@ -2,7 +2,7 @@
 
 import { db } from "@/lib/db";
 import { publicOrderSchema } from "@/lib/validators";
-import { stripe, appUrl, paiementEnLigne, optionsCompte, compteConnecte } from "@/lib/stripe";
+import { creerPaiement, appUrl, paiementEnLigne, optionsCompte, compteConnecte } from "@/lib/stripe";
 import { sendEmail } from "@/lib/mailer";
 import { bookingConfirmationEmail, newBookingProEmail } from "@/lib/emails";
 import { headers } from "next/headers";
@@ -276,7 +276,7 @@ export async function createPublicOrder(slug: string, input: unknown) {
   if (payOnline) {
     // Checkout Session : compte de la plateforme (mode direct) ou compte connecté (mode connect).
     try {
-      const session = await stripe.checkout.sessions.create(
+      const session = await creerPaiement(
         {
           mode: "payment",
           customer_email: d.customer_email,

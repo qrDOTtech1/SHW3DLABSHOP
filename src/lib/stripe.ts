@@ -25,6 +25,33 @@ export const stripe = new Proxy({} as Stripe, {
   },
 });
 
+/** Première version de l'API Stripe qui accepte « branding_settings » sur une page de paiement. Utilisée pour cet appel seulement. */
+const API_MARQUE = "2025-09-30.clover";
+type Seance = Stripe.Checkout.SessionCreateParams;
+
+/**
+ * Ouvre une page de paiement au nom de SHW3D : le compte Stripe porte un autre nom commercial et sert aussi à une autre activité,
+ * on ne change donc rien au compte. La marque n'est qu'un habillage : si Stripe la refuse, on recommence sans elle,
+ * car une erreur ici ferait passer la commande en « paiement à la remise ». Une demande refusée n'a rien créé : pas de doublon.
+ */
+export async function creerPaiement(params: Seance, options?: Stripe.RequestOptions): Promise<Stripe.Checkout.Session> {
+  const marque = {
+    ...params,
+    branding_settings: { display_name: "SHW3D", button_color: "#ff6410", border_style: "rounded", icon: { type: "url", url: "https://shw3d.pro/brand/apple-touch-icon.png" } },
+    // relevé bancaire (cartes) : « <préfixe du compte>* SHW3D »
+    ...(params.mode === "payment" ? { payment_intent_data: { ...params.payment_intent_data, statement_descriptor_suffix: "SHW3D" } } : {}),
+    // cette version facture les nouveaux abonnements autrement par défaut : on garde le fonctionnement actuel
+    ...(params.mode === "subscription" ? { subscription_data: { ...params.subscription_data, billing_mode: { type: "classic" } } } : {}),
+  } as Seance;
+  try {
+    return await stripe.checkout.sessions.create(marque, { ...options, apiVersion: API_MARQUE });
+  } catch (e) {
+    if ((e as { type?: string }).type !== "StripeInvalidRequestError") throw e;
+    console.error("[stripe] habillage SHW3D refusé, page de paiement ordinaire :", (e as Error).message);
+    return stripe.checkout.sessions.create(params, options);
+  }
+}
+
 export function appUrl(path = "") {
   return `${process.env.NEXT_PUBLIC_APP_URL}${path}`;
 }

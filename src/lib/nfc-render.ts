@@ -25,7 +25,7 @@ function secret() {
 export function renderHash(params: Record<string, unknown>): string {
   const { _config, ...p } = params as Record<string, unknown>;
   void _config;
-  return createHmac("sha256", secret()).update(JSON.stringify({ ...p, _vues: 5 })).digest("hex").slice(0, 40);   // version des rendus : 5 = QR lisible tel quel (fenetre, pause manuelle, 17/12)
+  return createHmac("sha256", secret()).update(JSON.stringify({ ...p, _vues: 6 })).digest("hex").slice(0, 40);   // version des rendus : 6 = logo large agrandi, mise en page resserree (19/12)
 }
 
 /** Met une config en file de rendu (idempotent). Renvoie l'empreinte et l'état courant. */

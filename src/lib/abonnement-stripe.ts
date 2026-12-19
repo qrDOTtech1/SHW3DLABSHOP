@@ -1,7 +1,7 @@
 import "server-only";
 import type Stripe from "stripe";
 import { db } from "@/lib/db";
-import { stripe, appUrl, paiementEnLigne, optionsCompte, modeStripe } from "@/lib/stripe";
+import { creerPaiement, stripe, appUrl, paiementEnLigne, optionsCompte, modeStripe } from "@/lib/stripe";
 import { echeanceApresPaiement, finEssai, rappelFinEssaiDu } from "@/lib/abonnement";
 import { sendEmail } from "@/lib/mailer";
 import { carteFinEssaiEmail } from "@/lib/emails";
@@ -35,7 +35,7 @@ export async function lienAbonnement(id: string, s: { customerId: string; busine
   if (c.l.abonnement === "actif" || c.l.abonnement === "resilie") return { error: "L'abonnement est déjà en place." };
   if (!paiementEnLigne(c.b.business)) return { error: "Paiement en ligne indisponible pour le moment : écrivez-nous." };
   const essai = finEssai(c.l.modifiableJusquau);
-  const session = await stripe.checkout.sessions.create({
+  const session = await creerPaiement({
     mode: "subscription",
     customer_email: c.b.customer.email ?? undefined,
     line_items: [{ quantity: 1, price_data: { currency: "eur", unit_amount: prix, recurring: { interval: "month" },
