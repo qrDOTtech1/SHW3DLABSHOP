@@ -6,7 +6,7 @@ import { createPublicOrder } from "./actions";
 import { formatCents, formatEuros } from "@/lib/utils";
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Textarea } from "@/components/ui";
 import { NfcConfigurator, resumeConfig } from "@/components/nfc-configurator";
-import { defaultConfig, legibilite, MODELES, objetOf, productImage, supplement, type NfcConfig } from "@/lib/nfc-catalog";
+import { defaultConfig, legibilite, MODELES, objetOf, productImage, supplement, type NfcConfig, applyVariante, VARIANTES } from "@/lib/nfc-catalog";
 import { applyOffers, type OfferLike } from "@/lib/offers";
 import { libellePalier, paliers, prixUnitaire, prochainPalier } from "@/lib/prix";
 import { OBJETS, type NfcObjet } from "@/lib/nfc-catalog";
@@ -99,7 +99,11 @@ export function OrderWizard({ slug, products, offers, stripeConnected, policy, p
 
   React.useEffect(() => {               // arrivée du nouveau configurateur : la carte déjà dessinée s'ouvre, avec sa quantité
     const q = new URLSearchParams(location.search), voulu = q.get("ouvrir") === "1" ? products.find((x) => x.id === q.get("p")) : undefined;
-    if (voulu) { pick(voulu); return; }                       // clic sur « personnaliser » d'une fiche : le produit est déjà choisi
+    if (voulu) {                                              // clic sur « personnaliser » d'une fiche : produit, modèle (?m) et version du présentoir (?v) déjà choisis
+      const v = q.get("v"); pick(voulu);
+      if (v && Object.hasOwn(VARIANTES, v)) setCfg((c) => (c?.objet === "presentoir" ? applyVariante(c, v) : c));
+      return;
+    }
     if (q.get("depuis") !== "carte") return;
     const p = products.find((x) => x.code === "carte-nfc-pro");
     let c: ReturnType<typeof carteVersCommande> = null;

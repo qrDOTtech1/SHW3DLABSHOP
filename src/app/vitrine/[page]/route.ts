@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { META, rendre } from "@/lib/vitrine/rendu";
+import { fiche, placesOffre } from "@/lib/fiche";
+import { introuvable, META, rendre, type Vue } from "@/lib/vitrine/rendu";
 import { estPage } from "@/lib/vitrine/routes";
 
 export const dynamic = "force-dynamic";
@@ -9,6 +10,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ page: st
   const { page } = await params;
   if (!estPage(page)) return new NextResponse("Page introuvable", { status: 404 });
   if (req.headers.get("x-vitrine") !== "1") return new NextResponse(null, { status: 307, headers: { Location: META[page].chemin } });
-  const h = await rendre(page), essai = req.headers.get("x-vitrine-essai") === "1";
-  return new NextResponse(h, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-cache", Vary: "Cookie", ...(essai ? { "X-Robots-Tag": "noindex" } : {}) } });
+  const essai = req.headers.get("x-vitrine-essai") === "1"; let vue: Vue | undefined;
+  if (page === "produit") {
+    const p = await fiche(req.headers.get("x-vitrine-produit") ?? "");
+    if (p) { const ville = (new URL(req.url).searchParams.get("ville") ?? "").trim().slice(0, 60); vue = { p, ville, places: await placesOffre(p, ville) }; }
+  }
+  const perdu = page === "produit" && !vue, h = perdu ? await introuvable() : await rendre(page, vue);
+  return new NextResponse(h, { status: perdu ? 404 : 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-cache", Vary: "Cookie", ...(essai ? { "X-Robots-Tag": "noindex" } : {}) } });
 }

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fiche produit</title>
+<style>{{inclure:commun.css}}
+.fiche{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);padding-top:67px}
+.scene{position:sticky;top:67px;height:calc(100vh - 67px);min-height:30rem;display:flex;flex-direction:column;background:var(--c,#7d2638);transition:background .45s;overflow:hidden}
+.scene::before{content:"";position:absolute;inset:0;background:radial-gradient(75% 65% at 50% 44%,#ffffff2e,#0000 70%),linear-gradient(#0000 62%,#00000038)}
+.plateau{position:relative;flex:1;min-height:0;perspective:1200px}.plateau img{position:absolute;inset:7% 9%;width:82%;height:86%;object-fit:contain;transform:translate(var(--x,0),var(--y,0)) rotateX(var(--rx,0)) rotateY(var(--ry,0));transition:transform .25s ease-out}.plateau img.photo{inset:0;width:100%;height:100%;object-fit:cover;transform:none}
+@media(prefers-reduced-motion:no-preference){.plateau img.change{animation:pose .5s cubic-bezier(.2,.9,.25,1)}}@keyframes pose{from{opacity:0;translate:9% 0;rotate:5deg;scale:.94}}
+.vues{position:relative;display:flex;gap:.6rem;padding:0 1.2rem 1.2rem;overflow-x:auto;scrollbar-width:none}.vues button{flex:none;width:7.2rem;padding:.35rem .35rem .45rem;border:0;border-radius:14px;background:#00000038;color:#fff;cursor:pointer;font-weight:620;font-size:.95rem;line-height:1.2;box-shadow:inset 0 0 0 2px #0000;transition:background .2s,box-shadow .2s}.vues img{display:block;width:100%;height:4.4rem;object-fit:contain;margin-bottom:.25rem}.vues button:hover{background:#00000059}.vues button[aria-pressed=true]{background:#00000066;box-shadow:inset 0 0 0 2.5px #fff}.vues :focus-visible{outline-color:#fff;outline-offset:-5px}
+.achat{padding:clamp(1.6rem,3.4vw,3.2rem) var(--cote) 3rem clamp(1.6rem,3.6vw,3.6rem);display:flex;flex-direction:column;align-items:flex-start}
+.fil{font-size:1rem;color:var(--doux)}.fil a{display:inline-flex;align-items:center;min-height:44px;text-underline-offset:.25em}.achat h1{font-size:clamp(2.6rem,4.5vw,4.9rem)!important;line-height:.98!important}
+.prix{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .9rem;margin-top:1.1rem}.prix b{font-size:2.5rem;line-height:1;font-weight:780;letter-spacing:-.03em}.prix s{font-size:1.3rem;color:var(--doux)}.prix span{font-weight:650}.prix .sans{align-self:center;padding:.22rem .85rem;border-radius:99px;background:#16907d;color:#fff}[data-theme=clair] .prix .sans{background:#0f6f60}
+.achat .texte{margin-top:1.1rem;font-size:1.18rem;line-height:1.45;max-width:46ch}.places{margin-top:1rem;font-weight:680;padding:.35rem 1rem;border-radius:99px;background:var(--or);color:#190900}.places.non{background:var(--papier2);color:var(--encre)}
+.boutons{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.5rem}.boutons .bt{min-height:58px;font-size:1.12rem;padding-inline:1.8rem}.boutons .bt:not(.vide){background:var(--or);color:#190900}.achat .mini{margin-top:.8rem;color:var(--doux)}
+.points{margin-top:1.6rem;width:100%;border-bottom:1px solid var(--trait)}.points li{display:flex;gap:.9rem;padding:.72rem 0;border-top:1px solid var(--trait);line-height:1.4}.points li::before{content:"";flex:none;width:.95rem;height:.5rem;margin-top:.38rem;border:solid var(--or);border-width:0 0 3px 3px;transform:rotate(-45deg)}[data-theme=clair] .points li::before{border-color:#c24400}
+.garanties{display:flex;flex-wrap:wrap;gap:.4rem 1.3rem;margin-top:1.2rem;font-weight:620}
+.etapes{counter-reset:e;display:grid;grid-template-columns:repeat(3,1fr);gap:2rem;margin-top:2.2rem}.etapes li{counter-increment:e;border-top:3px solid var(--or);padding-top:.9rem}.etapes li::before{content:counter(e);font:900 3rem/1 Affiche,Impact,sans-serif}.etapes h3{font-size:1.35rem;margin-top:.3rem;line-height:1.2}.etapes p{color:var(--doux);margin-top:.3rem;font-size:1.08rem;max-width:34ch}
+.marche{background:var(--papier2)}.voisins ul{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-top:2.2rem}.voisins a{display:grid;grid-template-columns:1fr auto;gap:.1rem .8rem;align-content:start;text-decoration:none}.voisins .tuile{grid-column:1/-1;aspect-ratio:4/3}.voisins h3{font-size:1.15rem;line-height:1.2;font-weight:700;margin-top:.7rem}.voisins b{font-size:1.15rem;font-weight:780;margin-top:.7rem;white-space:nowrap}.voisins p{grid-column:1/-1;color:var(--doux);line-height:1.4;margin-top:.15rem}.voisins s{font-weight:450;font-size:.78em;color:var(--doux)}
+.fin{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1.4rem 3rem}.fin .bt{margin-top:0}
+@media(max-height:620px) and (min-width:821px){.scene{position:relative;top:0}}
+@media(max-width:1100px){.voisins ul{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:820px),(orientation:portrait){.fiche{grid-template-columns:minmax(0,1fr)}.scene{position:relative;top:0;height:auto;min-height:0}.plateau{flex:none;height:min(82vw,52vh)}.vues{padding:0 1.1rem 1rem}.vues button{width:6.2rem}.vues img{height:3.6rem}.achat{padding:1rem 1.1rem 2.4rem}.achat h1{font-size:clamp(2.5rem,11.5vw,4.6rem)!important}.boutons{width:100%}.boutons .bt{flex:1 1 100%}.etapes{grid-template-columns:1fr;gap:1.4rem}.voisins ul{gap:1.4rem .8rem}.voisins a{grid-template-columns:1fr}.voisins b{margin-top:0}}
+</style><script>{{inclure:theme.js}}</script></head><body>
+<a class="saut" href="#achat">Aller au produit</a>
+{{bouton:[[fiche_lien]]|[[fiche_action]] <b>[[fiche_prix]]</b>}}
+{{inclure:entete.html}}
+<main>
+<article class="fiche">[[fiche_scene]]
+<div class="achat" id="achat"><nav class="fil" aria-label="Fil d'Ariane"><a href="BOUTIQUE.html">La gamme</a>&nbsp; › &nbsp;[[fiche_nom]]</nav>
+<h1 class="affiche">[[fiche_nom]]</h1>
+<p class="prix">[[fiche_tarif]]</p>[[fiche_texte]][[fiche_places]]
+<div class="boutons"><a class="bt" id="acheter" href="[[fiche_lien]]">[[fiche_action]] <b>[[fiche_prix]]</b></a>[[fiche_second]]</div>
+<p class="mini">Vous voyez les photos de votre objet sous tous les angles avant de payer.</p>
+<ul class="points">[[fiche_points]]</ul>
+<p class="garanties"><span class="fr"><i></i>Fabriqué en France</span><span>Satisfait ou refait</span><span>Livraison offerte en France</span></p></div></article>
+<section class="suite marche"><h2>Comment ça marche</h2><ol class="etapes"><li><h3>Choisissez</h3><p>Un modèle, votre police, vos couleurs.</p></li><li><h3>Visualisez</h3><p>Les photos de votre objet, sous tous les angles.</p></li><li><h3>Recevez</h3><p>Votre pièce fabriquée à la commande, prête à l'emploi.</p></li></ol></section>
+<section class="suite voisins"><h2>À voir aussi</h2><ul>[[fiche_voisins]]</ul></section>
+<section class="fin"><h2 class="affiche">Un doute ? Deux questions suffisent.</h2><a class="bt" href="SOLUTION.html">Trouver ma solution</a></section>
+</main>
+{{inclure:pied.html}}
+<div class="achat-mobile"><a class="bt" href="[[fiche_lien]]">[[fiche_action]] <b>[[fiche_prix]]</b></a></div>
+<script>
+(function(){var m=document.querySelector(".achat-mobile");new IntersectionObserver(function(l){m.classList.toggle("cache",l[0].isIntersecting)},{rootMargin:"-70px 0px 0px"}).observe(document.getElementById("acheter"))})();
+(function(){var s=document.querySelector(".scene"),g=document.getElementById("vue"),b=[].slice.call(document.querySelectorAll(".vues button"));if(!g)return;
+b.forEach(function(x){var vite=function(){if(!x.pret){x.pret=1;new Image().src=x.dataset.g}};x.onpointerenter=x.onfocus=vite;x.onclick=function(){b.forEach(function(y){y.setAttribute("aria-pressed",y===x)});s.style.setProperty("--c",x.dataset.c);g.classList.remove("change");g.src=x.dataset.g;g.alt=x.dataset.a;void g.offsetWidth;g.classList.add("change");
+if(x.dataset.m)document.querySelectorAll('a[href*="ouvrir=1"]').forEach(function(a){a.href=a.getAttribute("href").replace(/&[mv]=\w+/,"")+"&"+x.dataset.m})}});
+
+if(g.className==="photo"||!matchMedia("(hover:hover) and (prefers-reduced-motion:no-preference)").matches)return;
+s.onpointermove=function(e){var r=s.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;g.style.cssText="--x:"+x*14+"px;--y:"+y*10+"px;--rx:"+-y*9+"deg;--ry:"+x*12+"deg"};s.onpointerleave=function(){g.style.cssText=""}})();
+</script>
+</body></html>

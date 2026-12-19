@@ -9,7 +9,7 @@ await Promise.all([mo.MeshoptEncoder.ready, mo.MeshoptSimplifier.ready]);
 const SITE = process.argv[3] === "--site" ? path.resolve(process.argv[4]) : null;
 const site = SITE ? path.join(SITE, "public") : path.join(ici, "../../../SHW3DLABSHOP/public"), cache = path.join(nm, "cache"); fs.mkdirSync(cache, { recursive: true });
 const b64 = (b) => Buffer.from(b).toString("base64");
-const PAGES = ["accueil", "configurateur", "pourquoi", "services", "ville", "boutique", "solution", "carte-nfc"], nums = SITE ? PAGES : process.argv.slice(3).length ? process.argv.slice(3) : [...PAGES, "parcours"];
+const PAGES = ["accueil", "configurateur", "pourquoi", "services", "ville", "boutique", "solution", "carte-nfc"], SERVEUR = ["produit", "creation-site", "exemples-sites"] /* écrites par le serveur : site seulement */, nums = SITE ? [...PAGES, ...SERVEUR] : process.argv.slice(3).length ? process.argv.slice(3) : [...PAGES, "parcours"];
 const MIME = { webp: "image/webp", svg: "image/svg+xml", woff2: "font/woff2" }, ecrits = new Set(), dehors = SITE && path.join(SITE, "public/vitrine");
 if (SITE) { fs.rmSync(dehors, { recursive: true, force: true }); fs.mkdirSync(dehors, { recursive: true }); fs.mkdirSync(path.join(SITE, "vitrine/pages"), { recursive: true }); }
 /** Un fichier : recopié dans la page pour la démo, déposé à part avec un nom unique pour le site. */
@@ -44,11 +44,23 @@ async function photo(nom, l = 560) {
   if (!fs.existsSync(k)) await sharp(path.join(site, nom)).resize(l).webp({ quality: 72 }).toFile(k);
   return adresse(fs.readFileSync(k), path.basename(nom) + "-" + l, "webp");
 }
-async function detoure(nom, l) {   // photo détourée, marges transparentes coupées
+/** Objet et son ombre ; une ombre longue est fondue près de l'objet pour qu'il reste au milieu. */
+async function centrer(s) {
+  const { data: d, info: { width: w, height: h } } = await sharp(await sharp(s).trim({ background: "#00000000", threshold: 3 }).png().toBuffer()).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  let bord = 0; for (let y = 0; y < h; y += 2) for (let x = w - 1; x > bord; x--) if (d[(y * w + x) * 4 + 3] > 150) { bord = x; break; }
+  const reste = Math.round(bord * .09), l = Math.min(w, bord + reste); if (l < w) for (let y = 0; y < h; y++) for (let x = bord; x < l; x++) d[(y * w + x) * 4 + 3] *= (1 - (x - bord) / reste) ** 1.5;
+  return sharp(d, { raw: { width: w, height: h, channels: 4 } }).extract({ left: 0, top: 0, width: l, height: h }).png().toBuffer();
+}
+async function detoure(nom, l, ombre) {   // photo détourée, marges transparentes coupées ; ombre : on garde aussi l'ombre douce
   const s = path.join(ici, "photos", nom + ".webp"); if (!fs.existsSync(s)) return "data:,";
-  const k = path.join(cache, `d_${nom}_${l}_${fs.statSync(s).mtimeMs | 0}.webp`);
-  if (!fs.existsSync(k)) await sharp(await sharp(s).trim({ background: "#00000000", threshold: 40 }).png().toBuffer()).resize(l, Math.round(l * .75), { fit: "inside", withoutEnlargement: true }).webp({ quality: 80 }).toFile(k);
+  const k = path.join(cache, `d_${nom}_${l}${ombre ? "o2" : ""}_${fs.statSync(s).mtimeMs | 0}.webp`);
+  if (!fs.existsSync(k)) await sharp(ombre ? await centrer(s) : await sharp(s).trim({ background: "#00000000", threshold: 40 }).png().toBuffer()).resize(l, Math.round(l * .75), { fit: "inside", withoutEnlargement: true }).webp({ quality: 80 }).toFile(k);
   return adresse(fs.readFileSync(k), path.basename(nom) + "-" + l, "webp");
+}
+async function ecran(nom, l) {   // capture d'un exemple de site
+  const k = path.join(cache, `e_${nom}_${l}_${fs.statSync(path.join(ici, "ecrans", nom + ".webp")).size}.webp`);
+  if (!fs.existsSync(k)) await sharp(path.join(ici, "ecrans", nom + ".webp")).resize(l).webp({ quality: 74 }).toFile(k);
+  return adresse(fs.readFileSync(k), `site-${nom}-${l}`, "webp");
 }
 async function remplacer(t, re, f) { const m = [...t.matchAll(re)]; for (const x of m) { const v = await f(...x.slice(1)); t = t.split(x[0]).join(v); } return t; }
 const greffon = { name: "m", setup(b) {
@@ -57,18 +69,21 @@ const greffon = { name: "m", setup(b) {
   b.onLoad({ filter: /.*/, namespace: "m" }, (a) => ({ contents: JSON.stringify(modele(a.path)), loader: "json" }));
   b.onLoad({ filter: /\.woff$/ }, async (a) => ({ contents: await subsetFont(fs.readFileSync(a.path), LATIN, { targetFormat: "sfnt" }), loader: "binary" }));
 } };
-const { html, METIERS, PRIX, donnees } = await import("./produits.mjs");
+const { html, METIERS, PRIX, donnees, GALERIE, ECRANS } = await import("./produits.mjs");
 const lots = {}; if (SITE) {
   const entrees = nums.flatMap((n) => [...fs.readFileSync(path.join(ici, `${n}.html`), "utf8").matchAll(/\{\{code:([^}]+)\}\}/g)].map((m) => m[1]));
   const r = await esbuild.build({ entryPoints: entrees.map((f) => path.join(ici, f)), bundle: true, splitting: true, minify: true, format: "esm", target: "es2022", outdir: dehors, entryNames: "[name].[hash]", chunkNames: "commun.[hash]", metafile: true, loader: { ".svg": "text" }, nodePaths: [path.join(nm, "node_modules")], plugins: [greffon] });
   for (const [f, o] of Object.entries(r.metafile.outputs)) if (o.entryPoint) { const suite = new Set(), suivre = (x) => { for (const i of r.metafile.outputs[x].imports) if (i.kind === "import-statement" && !suite.has(i.path)) { suite.add(i.path); suivre(i.path); } }; suivre(f); lots[path.basename(o.entryPoint)] = { src: "/vitrine/" + path.basename(f), suite: [...suite].map((x) => "/vitrine/" + path.basename(x)) }; }
 }
-const CHEMINS = { ACCUEIL: "/", BOUTIQUE: "[[boutique]]", SOLUTION: "/solution", SERVICES: "/services", POURQUOI: "/pourquoi-shw3d", CONFIGURATEUR: "/configurateur", "CARTE-NFC": "/cartes-nfc", VILLE: "/ville" };
+const CHEMINS = { ACCUEIL: "/", BOUTIQUE: "[[boutique]]", SOLUTION: "/solution", SERVICES: "/services", POURQUOI: "/pourquoi-shw3d", CONFIGURATEUR: "/configurateur", "CARTE-NFC": "/cartes-nfc", VILLE: "/ville", "CREATION-SITE": "/creation-site", "EXEMPLES-SITES": "/exemples-sites" };
 for (const n of nums) {
   let h = fs.readFileSync(path.join(ici, `${n}.html`), "utf8");
   const bundle = async (f) => (await esbuild.build({ entryPoints: [path.join(ici, f)], bundle: true, minify: true, format: "iife", write: false, target: "es2022",
     loader: { ".svg": "text" }, nodePaths: [path.join(nm, "node_modules")], plugins: [greffon] })).outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
+  let bouton = "";
   while (/\{\{inclure:/.test(h)) h = await remplacer(h, /\{\{inclure:([^}]+)\}\}/g, (f) => fs.readFileSync(path.join(ici, f), "utf8"));
+  h = h.replace(/\{\{bouton:([^|}]+)\|([^\n]+?)\}\}\n/, (_, l, b) => { bouton = `<a class="bt" href="${l}">${b}</a></header>`; return ""; });   // bouton d'en-tête propre à la page
+  if (bouton) h = h.replace(/<a class="bt" href="CONFIGURATEUR\.html">[^\n]*<\/header>/, () => bouton);
   h = h.replace("{{barre}}", n === "accueil" ? "" : "plein").replace(`href="${n.toUpperCase()}.html">`, `href="${n.toUpperCase()}.html" aria-current="page">`);
   if (["accueil", "boutique", "solution", "carte-nfc"].includes(n)) { for (const k in html) h = h.replace(`{{${k}}}`, () => SITE ? `[[${k}]]` : html[k]);
     if (h.includes("{{json_images}}")) { const o = {}; for (const k of [...METIERS.map((m) => "metier-" + m[1]), "porte-cle", "pied", "support-btp", "support", "souvenir-chanson", "souvenir-mariage", "souvenir-naissance", "souvenir-voyage", "piece", "presentoir", "pack-artisan", "apex", "homedeck"]) o[k] = await detoure(k, 560); o.site = adresse(fs.readFileSync(path.join(ici, "poses/4-site.webp")), "4-site", "webp"); h = h.replace("{{json_images}}", () => JSON.stringify(o)); } }
@@ -76,7 +91,7 @@ for (const n of nums) {
   if (SITE) { let pre = "";
     h = h.replace(/<script type="text\/plain" id="moteur3d">\{\{code:([^}]+)\}\}<\/script>/g, (_, f) => { pre += [lots[f].src, ...lots[f].suite].map((s) => `<link rel="modulepreload" href="${s}" fetchpriority="low">`).join(""); return `<script type="text/plain" id="moteur3d" data-src="${lots[f].src}"></script>`; }).replace(/<script>\{\{code:([^}]+)\}\}<\/script>/g, (_, f) => `<script type="module" src="${lots[f].src}"></script>`);
     h = h.replace(/<title>[^]*?<\/title>(\s*<meta name="robots" content="noindex">)?/, "[[tete]]").replace("</head>", pre + "</head>").replace(/(href="|")https:\/\/shw3d\.pro\//g, "$1/").replace(/(<a [^>]*href="\/[^"]*"[^>]*?) target="_blank" rel="noopener"/g, "$1");
-    h = h.replace(/\b(ACCUEIL|BOUTIQUE|SOLUTION|SERVICES|POURQUOI|CONFIGURATEUR|CARTE-NFC|VILLE)\.html/g, (_, k) => CHEMINS[k]).replace("</body>", "[[mesure]]</body>").replace(/\{\{p:([^}]+)\}\}/g, "[[p:$1]]").replace(/\{\{(\/?cadeau|\/?souvenir|nb|lien-souvenir)\}\}/g, "[[$1]]");
+    h = h.replace(/\b(ACCUEIL|BOUTIQUE|SOLUTION|SERVICES|POURQUOI|CONFIGURATEUR|CARTE-NFC|VILLE|CREATION-SITE|EXEMPLES-SITES)\.html/g, (_, k) => CHEMINS[k]).replace("</body>", "[[mesure]]</body>").replace(/\{\{p:([^}]+)\}\}/g, "[[p:$1]]").replace(/\{\{(\/?cadeau|\/?souvenir|nb|lien-souvenir)\}\}/g, "[[$1]]");
   } else h = h.replace(/\{\{\/?(?:cadeau|souvenir)\}\}/g, "").replace(/\{\{lien-souvenir\}\}/g, "https://shw3d.pro").replace("{{nb}}", "Seize").replace(/\{\{p:([a-z-]+)(?:\+(\d+))?\}\}/g, (_, k, plus) => { if (!(k in PRIX)) throw Error("prix inconnu " + k); return String(plus ? PRIX[k] + +plus : PRIX[k]).replace(".", ","); });
   h = await remplacer(h, /\{\{code:([^}]+)\}\}/g, bundle);
   const axes = (a) => a && Object.fromEntries(a.split(";").map((x) => { const [k, v] = x.split("="); const [i, j] = v.split("-").map(Number); return [k, { min: i, max: j }]; }));
@@ -95,6 +110,8 @@ for (const n of nums) {
 if (SITE) {   // ce dont le serveur a besoin pour écrire la gamme : images déjà déposées, textes validés
   const d = { images: {}, metiers: {}, produits: donnees }; for (const p of donnees) d.images[p.i] = { 420: await detoure(p.i, 420), 480: await detoure(p.i, 480), large: await detoure(p.i, 760) };
   d.images.souvenir = { 420: await detoure("souvenir-chanson", 420), 480: await detoure("souvenir-chanson", 480), large: await detoure("souvenir-chanson", 760) };
+  d.galerie = {}; for (const [c, vues] of Object.entries(GALERIE)) d.galerie[c] = await Promise.all(vues.map(async ([i, nom, coul, choix]) => ({ nom, coul, choix, grande: await detoure(i, 1300, true), petite: await detoure(i, 420) })));
+  d.sites = {}; for (const [m, coul] of Object.entries(ECRANS)) d.sites[m] = { coul, vues: await Promise.all([1, 2, 3].map((i) => ecran(`${m}-${i}`, 1100))), petite: await ecran(`${m}-3`, 560), avant: await ecran(`${m}-1`, 560) };
   for (const [k, m, nom] of METIERS) d.metiers[k] = { modele: m, nom, image: await detoure("metier-" + m, 300) };
   fs.writeFileSync(path.join(SITE, "vitrine/pages/donnees.json"), JSON.stringify(d, null, 1) + "\n");
   const t = fs.readdirSync(dehors).reduce((a, f) => a + fs.statSync(path.join(dehors, f)).size, 0); console.log("fichiers du site", fs.readdirSync(dehors).length, Math.round(t / 1024), "Ko");

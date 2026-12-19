@@ -3,24 +3,62 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db", () => ({ db: {} }));
 import { couleurParId, supplementCouleurs } from "@/lib/nfc-couleurs";
-import { legibilite, nfcConfigSchema, PICTOS, POLICES } from "@/lib/nfc-catalog";
+import { legibilite, MODELES, nfcConfigSchema, PICTOS, POLICES, VARIANTES } from "@/lib/nfc-catalog";
 import { carteVersCommande, COULEUR, MODELE, PICTO, POLICE } from "@/lib/vitrine/carte";
 import { adresseReseau, demandeSchema, lireCorps, net, robot, typeFichier } from "@/lib/vitrine/demande";
-import { ecrire, META, type Gamme, type Produit } from "@/lib/vitrine/rendu";
-import { PAGES_VITRINE, pagePour } from "@/lib/vitrine/routes";
+import { pointsFiche, schemasFiche, type Fiche } from "@/lib/fiche";
+import { ecrire as ecrirePage, META, type Gamme, type Produit, type Vue } from "@/lib/vitrine/rendu";
+import { codeProduit, PAGES_VITRINE, pagePour, type PageVitrine } from "@/lib/vitrine/routes";
 
 const P = (code: string, priceCents: number, x: Partial<Produit> = {}): Produit => ({ id: code, code, name: code, description: null, category: "nfc", priceCents, compareAtCents: null, imageUrl: null, biTag: false, outil: null, sansAbonnement: false, priceTiers: null, contactAbonnementCents: null, ...x });
 const G: Gamme = { cadeauDes: 9900, produits: [P("carte-nfc-pro", 2650, { priceTiers: [{ min: 4, unitCents: 1900 }], contactAbonnementCents: 290 }), P("carte-qr", 900), P("pack-artisan", 6900, { category: "pack", compareAtCents: 11800 }), P("nouveau", 1234, { name: "Produit <b>neuf</b>", description: "Ajouté dans l'admin" })] };
+
+const F = (x: Partial<Fiche> = {}): Fiche => ({ id: "id1", code: "presentoir-avis", name: "Présentoir avis Google NFC", description: "Une plaque : \"avis\" <b>Google</b>.", priceCents: 2900, compareAtCents: null, category: "presentoir", imageUrl: null, withNfc: true, biTag: false, outil: null, sansAbonnement: true, contactMoisInclus: null, priceTiers: null, contactAbonnementCents: null, durationMinutes: 4320, logoClient: true, optionBraille: false, optionLed: false, ...x });
+const ecrire = (p: PageVitrine, g: Gamme, vue?: Vue) => ecrirePage(p, g, p === "produit" ? vue ?? { p: F() } : undefined);
+
+describe("fiches produit et création de site", () => {
+  it("la fiche affiche le produit, son prix et un bouton d'achat toujours visible", () => {
+    const h = ecrire("produit", G, { p: F({ compareAtCents: 3900 }) });
+    expect(h).toContain('<h1 class="affiche">Présentoir avis Google NFC</h1>'); expect(h).toContain("<s>39\u00a0€</s>"); expect(h).toContain("&lt;b&gt;Google&lt;/b&gt;");
+    expect(h.match(/\/b\/shw-3dlab\?p=id1&amp;ouvrir=1/g)).toHaveLength(3);          // en-tête, fiche, bas d'écran sur téléphone
+    expect(h).not.toContain('type="checkbox"'); for (const x of pointsFiche(F())) expect(h.replace(/&#39;/g, "'").replace(/\u00a0/g, " ")).toContain(x);
+  });
+  it("les données pour Google sont celles du produit", () => {
+    const l = [...ecrire("produit", G).matchAll(/<script type="application\/ld\+json">([^]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+    expect(l).toEqual(JSON.parse(JSON.stringify(schemasFiche(F())))); expect(l[0].offers.price).toBe("29.00");
+  });
+  it("l'offre envoyée à la main reste cachée de Google et affiche son compteur", () => {
+    const p = F({ code: "offre-lancement-artisan", category: "pack" });
+    expect(ecrire("produit", G, { p, ville: "Vannes <i>", places: 3 })).toMatch(/noindex, nofollow[^]*Offre encore disponible à Vannes &lt;i&gt;/);
+    expect(ecrire("produit", G, { p, ville: "Vannes", places: 0 })).toContain("Offre complète à Vannes"); expect(ecrire("produit", G, { p, ville: "", places: null })).not.toContain("Offre complète");
+  });
+  it("un produit ajouté dans l'admin a une fiche complète, sans photo préparée", () => {
+    const h = ecrire("produit", G, { p: F({ code: "nouveau", category: "other", imageUrl: "/x.jpg" }) }); expect(h).toContain('class="photo"'); expect(h).toContain("Commander <b>");
+  });
+  it("le modèle choisi dans la galerie existe à la commande", () => {
+    const g = JSON.parse(readFileSync("vitrine/pages/donnees.json", "utf8")).galerie as Record<string, { choix?: string }[]>;
+    for (const [c, vues] of Object.entries(g)) for (const { choix } of vues) if (choix) { const [k, v] = choix.split("="); expect(k === "v" ? Object.hasOwn(VARIANTES, v) : Object.hasOwn(MODELES, v), `${c} ${choix}`).toBe(true); }
+  });
+  it("création de site : dix métiers, prix de l'offre, questions lues par Google", () => {
+    const h = ecrire("creation-site", G), l = [...h.matchAll(/<script type="application\/ld\+json">([^]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+    expect(h.match(/data-m="/g)).toHaveLength(10); expect(h).toContain("<b>290\u00a0€</b>"); expect(l.map((x) => x["@type"])).toEqual(["Service", "FAQPage"]); expect(l[1].mainEntity).toHaveLength(5);
+    expect(ecrire("exemples-sites", G).match(/href="\/exemples-sites\/[a-z]+"/g)).toHaveLength(10);
+  });
+  it("adresses", () => {
+    expect(codeProduit("/produits/carte-qr")).toBe("carte-qr"); expect(codeProduit("/produits/A")).toBeNull(); expect(codeProduit("/produits/a/b")).toBeNull();
+    const p = (c: string) => pagePour(c, new URLSearchParams(), "shw-3dlab"); expect(p("/produits/carte-qr")).toBe("produit"); expect(p("/exemples-sites/garage")).toBeNull(); expect(p("/exemples-sites")).toBe("exemples-sites"); expect(p("/creation-site/")).toBe("creation-site");
+  });
+});
 
 describe("pages de la nouvelle vitrine", () => {
   for (const page of PAGES_VITRINE) it(`${page} : complète, sans reste de démo, fichiers et liens présents`, () => {
     const h = ecrire(page, G);
     expect(h).not.toMatch(/\[\[\/?[a-z]+(:[a-z-]+(\+\d+)?)?\]\]|\{\{|undefined\s*€|NaN\s*€|Ceci est une démo|\(démo\)|file:\/\//);
-    for (const [, f] of h.matchAll(/"(\/vitrine\/[^"?#]+\.[a-z0-9]+)"/g)) expect(existsSync(`public${f}`), f).toBe(true);
+    for (const [, f] of h.matchAll(/[" ](\/vitrine\/[^" ?#]+\.[a-z0-9]+)(?=[" ])/g)) expect(existsSync(`public${f}`), f).toBe(true);
     for (const [, l] of h.matchAll(/href="(\/[^"#?]*)/g)) if (!/\.\w+$/.test(l)) expect(l).toMatch(/^\/($|b\/|services|solution|ville|pourquoi-shw3d|cartes-nfc|configurateur|produits\/|legal\/|guides|blog|boutique\/portail|creation-site|exemples-sites|a-propos|bi-tag|presentoir-avis-google|reparation-piece-3d|impression-3d-sur-mesure|demo$|vitrine\/)/);
     expect(h.match(/<h1[\s>]/g)).toHaveLength(1);
     expect(h).toContain(`<link rel="canonical" href="https://shw3d.pro${META[page].chemin}">`);
-    expect(/noindex/.test(h)).toBe(page === "ville");
+    expect(/noindex/.test(h)).toBe(page === "ville" || page === "exemples-sites");
   });
   it("les prix et la gamme viennent de la base", () => {
     const h = ecrire("boutique", G);
@@ -43,7 +81,7 @@ describe("pages de la nouvelle vitrine", () => {
   });
   it("aucune promesse « à vie », ni dans les pages ni dans les textes du site", () => {
     for (const p of PAGES_VITRINE) expect(ecrire(p, { ...G, produits: G.produits.map((x) => ({ ...x, sansAbonnement: true })) }), p).not.toMatch(/à vie\b/i);
-    for (const f of ["src/app/page.tsx", "src/app/produits/[code]/page.tsx", "src/app/b/[slug]/order-wizard.tsx", "src/lib/postal.ts", ...readdirSync("content/blog").map((x) => `content/blog/${x}`)]) expect(readFileSync(f, "utf8").split("\n").filter((l) => /à vie\b/i.test(l) && !/^\s*(\/\/|\*)/.test(l)), f).toEqual([]);
+    for (const f of ["src/app/page.tsx", "src/lib/fiche.ts", "src/app/produits/[code]/page.tsx", "src/app/b/[slug]/order-wizard.tsx", "src/lib/postal.ts", ...readdirSync("content/blog").map((x) => `content/blog/${x}`)]) expect(readFileSync(f, "utf8").split("\n").filter((l) => /à vie\b/i.test(l) && !/^\s*(\/\/|\*)/.test(l)), f).toEqual([]);
   });
   it("les pages importantes pour Google restent liées partout", () => {
     for (const p of PAGES_VITRINE.filter((x) => x !== "ville")) for (const l of ["presentoir-avis-google", "bi-tag", "reparation-piece-3d", "impression-3d-sur-mesure", "creation-site", "a-propos", "cartes-nfc", "guides", "blog"]) expect(ecrire(p, G), `${p} ${l}`).toContain(`href="/${l}"`);
@@ -60,7 +98,7 @@ describe("pages de la nouvelle vitrine", () => {
 describe("adresses", () => {
   const q = (s = "") => new URLSearchParams(s), b = "shw-3dlab";
   it("la commande, les cartes vendues et l'admin ne passent jamais par la vitrine", () => {
-    for (const c of ["/r/abc", "/dashboard", "/produits/carte-qr", "/b/shw-3dlab/confirmed/1", "/b/autre", "/cartes-nfc/avocat-notaire", "/a-propos", "/creation-site", "/api/t"]) expect(pagePour(c, q(), b)).toBeNull();
+    for (const c of ["/r/abc", "/dashboard", "/b/shw-3dlab/confirmed/1", "/b/autre", "/cartes-nfc/avocat-notaire", "/a-propos", "/exemples-sites/garage", "/api/t"]) expect(pagePour(c, q(), b)).toBeNull();
     for (const s of ["p=1", "m=tech", "parrain=X", "depuis=carte", "name=a"]) expect(pagePour("/b/shw-3dlab", q(s), b)).toBeNull();
     expect(pagePour("/configurateur", q("objet=porte_cle"), b)).toBeNull();
   });

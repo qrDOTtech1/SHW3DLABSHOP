@@ -22,6 +22,8 @@ L = [  # clé, objet, modèle, textes, couleurs, vue, réglages en plus
   ("essentiel", "carte", "tech", T("Studio Thomas", "Développement"), ("#1f6feb", "#1f6feb"), "trois_quarts", {"unicolore": 1}),
   ("porte-cle", "porte_cle", "coiffure", T("Léa"), ("#c0603a", CREME), "trois_quarts", {}),
   ("porte-cle-btp", "porte_cle", "btp", T("Ouest"), ("#f5c400", NOIR), "trois_quarts", {}),
+  ("porte-cle-goutte", "porte_cle", "sante", T("Sophie"), ("#2fa39a", BLANC), "trois_quarts", {}),
+  ("porte-cle-hexagone", "porte_cle", "mecanique", T("Ouest"), (ORANGE, ANTH), "trois_quarts", {}),
   ("porte-cle-bi-tag", "porte_cle", "commerce", T("Léa"), ("#00b4b0", BLANC), "dos", {"bi_tag": 1}),
   ("support", "support", "restaurant", T("Chez Marius", "Cuisine de saison"), (CREME, BORD), "trois_quarts", {}),
   ("support-btp", "support", "btp", T("Rénov Ouest", "Électricité"), ("#f5c400", NOIR), "trois_quarts", {}),
@@ -38,7 +40,8 @@ L = [  # clé, objet, modèle, textes, couleurs, vue, réglages en plus
   "coiffure": ("Atelier Léa", "Coiffure · Barbier"), "mecanique": ("Garage Ouest", "Mécanique auto"), "avocat": ("Maître Claire", "Avocate"), "immobilier": ("Agence du Port", "Conseil immobilier"),
   "restaurant": ("Chez Marius", "Cuisine de saison"), "btp": ("Rénov Ouest", "Électricité"), "sante": ("Cabinet Sophie", "Kinésithérapie"), "photo": ("Studio Inès", "Photographe"),
   "coach": ("Coach Karim", "Coach sportif"), "tech": ("Studio Thomas", "Développement"), "fleuriste": ("Rose & Sauge", "Artisan fleuriste"), "architecte": ("Atelier Camille", "Architecture"), "commerce": ("Petite Boutique", "Mode · Cadeaux")}.items()]
-for cle, objet, modele, t, cols, vue, plus in L[k::n]:
+SEULES = sys.argv[4].split(",") if len(sys.argv) > 4 else None   # liste de clés, sinon tout
+for cle, objet, modele, t, cols, vue, plus in [x for x in L if not SEULES or x[0] in SEULES][k::n]:
     f = out / f"{cle}.webp"
     if f.exists() and f.read_bytes()[-1:] and int.from_bytes(f.read_bytes()[4:8], "little") + 8 == f.stat().st_size: continue
     try:
@@ -49,6 +52,6 @@ for cle, objet, modele, t, cols, vue, plus in L[k::n]:
         q = B.params_moteur(cn, mo, d)
         if objet == "presentoir": q["monte"] = 1
         ms = cn.generer(q); ms, c2, coupe = cn.pour_photo(ms, list(cols))
-        im = Image.open(RB.rendre(ms, c2, vue=vue, fond="transparent", taille=(1120, 840), coupe_z=coupe, dossier=tmp, finitions=["soie" if c == OR else "pla" for c in c2])).convert("RGBA")
-        im.resize((760, 570), Image.LANCZOS).save(f, quality=82, method=6); print(cle, "ok", f.stat().st_size // 1024, "Ko", flush=True)
+        im = Image.open(RB.rendre(ms, c2, vue=vue, fond="transparent", taille=(2240, 1680), coupe_z=coupe, dossier=tmp, finitions=["soie" if c == OR else "pla" for c in c2])).convert("RGBA")
+        im.resize((1520, 1140), Image.LANCZOS).save(f, quality=84, method=6); print(cle, "ok", f.stat().st_size // 1024, "Ko", flush=True)
     except Exception as e: print(cle, "ECHEC", type(e).__name__, str(e)[:300], flush=True)

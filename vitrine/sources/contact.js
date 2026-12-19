@@ -19,6 +19,6 @@
     fetch("/api/demande", { method: "POST", body: d }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw Error(j.error || ""); merci(); }); }).catch(function (x) { $("e-envoi").textContent = (x.message && !/fetch|network/i.test(x.message) ? x.message : "L'envoi n'a pas abouti.") + " Votre message est toujours là : réessayez, ou écrivez à steven@shw3d.pro."; }).then(function () { b.disabled = false; b.textContent = "Envoyer ma demande"; }); }
   function merci() {
     $("merci-txt").textContent = "Merci " + f.elements.nom.value.trim() + ". On vous répond à " + f.elements.email.value.trim() + ", en général le jour même."; f.hidden = true; $("merci").hidden = false; $("merci").focus({ preventScroll: true }); $("contact").scrollIntoView({ behavior: "smooth", block: "start" }); }
-  $("encore").onclick = function () { m.value = ""; f.elements.fichiers.value = ""; $("f-nom").textContent = "Ajouter une photo, un croquis ou un fichier 3D"; f.hidden = false; $("merci").hidden = true; choisir("autre"); m.focus(); };
-  choisir("autre"); lire(); addEventListener("hashchange", lire); if (/^#contact-/.test(location.hash)) addEventListener("load", function () { setTimeout(lire, 60); });
+  $("encore").onclick = function () { m.value = ""; f.elements.fichiers.value = ""; $("f-nom").textContent = "Ajouter une photo, un croquis ou un fichier 3D"; f.hidden = false; $("merci").hidden = true; choisir(base); m.focus(); };
+  var base = $("contact").dataset.base || "autre"; choisir(base); lire(); addEventListener("hashchange", lire); if (/^#contact-/.test(location.hash)) addEventListener("load", function () { setTimeout(lire, 60); });
 })();

@@ -8,7 +8,7 @@ import { cleEssai, frein, PAGES_VITRINE, type PageVitrine } from "@/lib/vitrine/
 import { basculer } from "./actions";
 
 export const dynamic = "force-dynamic";
-const NOMS: Record<PageVitrine, string> = { accueil: "Accueil", services: "Tous nos services", solution: "Trouver ma solution", pourquoi: "Pourquoi SHW3D", boutique: "Boutique", "carte-nfc": "Cartes NFC", configurateur: "Configurateur 3D", ville: "La ville (intro à part)" };
+const NOMS: Record<PageVitrine, string> = { accueil: "Accueil", services: "Tous nos services", solution: "Trouver ma solution", pourquoi: "Pourquoi SHW3D", boutique: "Boutique", "carte-nfc": "Cartes NFC", configurateur: "Configurateur 3D", ville: "La ville (intro à part)", produit: "Fiches produit", "creation-site": "Création de site", "exemples-sites": "Liste des exemples de sites" };
 
 export default async function Vitrine() {
   await requireBusiness();

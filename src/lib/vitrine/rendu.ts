@@ -2,10 +2,13 @@ import "server-only";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { db } from "@/lib/db";
+import { CONTENUS } from "@/lib/demo-site/metiers";
+import { GABARITS } from "@/lib/demo-site/rendu";
+import { metaFiche, pointsFiche, schemasFiche, type Fiche } from "@/lib/fiche";
 import { METIERS } from "@/lib/metiers";
-import { productImage, SUPPLEMENT_CARBONE } from "@/lib/nfc-catalog";
-import { OFFRE_SITE } from "@/lib/offre-site";
-import { paliers } from "@/lib/prix";
+import { objetOf, productImage, SUPPLEMENT_CARBONE } from "@/lib/nfc-catalog";
+import { OFFRE_SITE, PRIX_SITE } from "@/lib/offre-site";
+import { libellePalier, paliers } from "@/lib/prix";
 import { ORGANISATION, SHOP_SLUG, SITE, SITE_WEB } from "@/lib/seo";
 import type { PageVitrine } from "@/lib/vitrine/routes";
 
@@ -13,7 +16,10 @@ import type { PageVitrine } from "@/lib/vitrine/routes";
  * Nouvelle vitrine : les pages validées (vitrine/pages, produites par vitrine/sources/construire.mjs) sont servies telles
  * quelles ; seuls les prix, la gamme et les liens sont écrits ici. La 3D est chargée et calculée par le navigateur.
  */
-type Donnees = { images: Record<string, { 420: string; 480: string; large: string }>; metiers: Record<string, { modele: string; nom: string; image: string }>; produits: { c: string; n: string; i: string; d: string }[] };
+type Donnees = { images: Record<string, { 420: string; 480: string; large: string }>; metiers: Record<string, { modele: string; nom: string; image: string }>; produits: { c: string; n: string; i: string; d: string }[];
+  galerie: Record<string, { nom: string; coul: string; choix?: string; grande: string; petite: string }[]>; sites: Record<string, { coul: string; vues: string[]; petite: string; avant: string }> };
+/** Ce que la fiche produit affiche, lu en base par la route. */
+export type Vue = { p: Fiche; ville?: string; places?: number | null };
 const DOSSIER = path.join(process.cwd(), "vitrine", "pages");
 const gabarits = new Map<string, string>();
 function lire(f: string) {
@@ -26,7 +32,7 @@ const donnees = () => JSON.parse(lire("donnees.json")) as Donnees;
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 export const euros = (cents: number) => (cents % 100 ? (cents / 100).toFixed(2).replace(".", ",") : String(cents / 100));
 
-export const META: Record<PageVitrine, { titre: string; description: string; chemin: string; index?: false }> = {
+export const META: Record<PageVitrine, { titre: string; description: string; chemin: string; index?: false; robots?: string }> = {
   accueil: { chemin: "/", titre: "Carte de visite NFC et QR fabriquée en France — SHW3D",
     description: "Cartes de visite NFC et QR, porte-clés et présentoirs avis Google, fabriqués en France à votre nom. Sans abonnement obligatoire." },
   boutique: { chemin: `/b/${SHOP_SLUG}`, titre: "Boutique : cartes NFC, QR, porte-clés et présentoirs — SHW3D",
@@ -41,6 +47,11 @@ export const META: Record<PageVitrine, { titre: string; description: string; che
     description: "Cartes et objets NFC, réparation de pièces plastiques, impression 3D à la demande, appareils électroniques sur mesure et création de site. Conçu et fabriqué en France, à Vannes et dans le Val-de-Marne." },
   solution: { chemin: "/solution", titre: "Trouver ma solution : cadeau, réparation, carte NFC ou site — SHW3D",
     description: "Pour vous ou pour votre activité : deux questions pour trouver le bon objet, la bonne carte ou le bon service." },
+  produit: { chemin: "/produits/presentoir-avis", titre: "Produit — SHW3D", description: "" },   // remplacés par ceux du produit
+  "creation-site": { chemin: "/creation-site", titre: "Création de site pour artisans : votre métier en action — SHW3D",
+    description: `Un site qui montre votre métier en action, fait pour les artisans et les petites entreprises. ${PRIX_SITE}.` },
+  "exemples-sites": { chemin: "/exemples-sites", titre: "Dix exemples de sites pour les métiers — SHW3D", robots: "noindex, follow",
+    description: "Des sites qui montrent le métier en action : serrurerie, plomberie, électricité, couverture, garage et plus." },
   ville: { chemin: "/ville", titre: "La ville SHW3D", description: "Une balade en 3D dans la ville SHW3D.", index: false },
 };
 
@@ -86,25 +97,53 @@ export function tarifs(g: Gamme): Record<string, number> {
     min: prix.length ? Math.min(...prix) : 900, max: prix.length ? Math.max(...prix) : 6900, site: OFFRE_SITE.creation * 100, "site-mois": OFFRE_SITE.mois * 100 };
 }
 
-function tete(page: PageVitrine, faq: [string, string][]) {
-  const m = META[page], url = SITE + m.chemin, image = `${SITE}/nfc-photos/carte-mecanique-situation.jpg`, ld = (x: object) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, "\\u003c")}</script>`;
+function tete(page: PageVitrine, faq: [string, string][], vue?: Vue) {
+  const f = vue && metaFiche(vue.p), m: { titre: string; description: string; chemin: string; index?: false; robots?: string } = f ? { ...f, titre: `${f.titre} — SHW3D`, robots: f.cachee ? "noindex, nofollow" : undefined } : META[page];
+  const robots = m.robots ?? (m.index === false ? "noindex" : ""), url = SITE + m.chemin, image = SITE + (f?.image ?? "/nfc-photos/carte-mecanique-situation.jpg"), ld = (x: object) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, "\\u003c")}</script>`;
   const t = esc(m.titre), d = esc(m.description);
-  return `<title>${t}</title><meta name="description" content="${d}"><link rel="canonical" href="${esc(url)}">${m.index === false ? '<meta name="robots" content="noindex">' : ""}<meta name="theme-color" content="#14110f">`
-    + `<meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:url" content="${esc(url)}"><meta property="og:site_name" content="SHW3D — Boutique officielle"><meta property="og:locale" content="fr_FR"><meta property="og:type" content="website"><meta property="og:image" content="${image}"><meta name="twitter:card" content="summary_large_image">`
+  return `<title>${t}</title><meta name="description" content="${d}"><link rel="canonical" href="${esc(url)}">${robots ? `<meta name="robots" content="${robots}">` : ""}<meta name="theme-color" content="#14110f">`
+    + `<meta property="og:title" content="${vue ? esc(vue.p.name) : t}"><meta property="og:description" content="${d}"><meta property="og:url" content="${esc(url)}"><meta property="og:site_name" content="SHW3D — Boutique officielle"><meta property="og:locale" content="fr_FR"><meta property="og:type" content="website"><meta property="og:image" content="${image}"><meta name="twitter:card" content="summary_large_image">`
     + '<link rel="icon" href="/brand/favicon.ico"><link rel="icon" href="/brand/shw-icone.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">'
-    + (page === "accueil" ? ld(ORGANISATION) + ld(SITE_WEB) : "")
+    + (page === "accueil" ? ld(ORGANISATION) + ld(SITE_WEB) : "") + (vue ? schemasFiche(vue.p).map(ld).join("") : "")
+    + (page === "creation-site" ? ld({ "@context": "https://schema.org", "@type": "Service", name: "Création de site pour artisans et petites entreprises", serviceType: "Création de site internet", description: m.description, url, provider: { "@id": `${SITE}/#organisation` }, areaServed: { "@type": "Country", name: "France" } }) : "")
     + (faq.length ? ld({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, r]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: r } })) }) : "");
 }
 
 // vue de page anonyme, même mesure que le reste du site (/api/t)
 const MESURE = `<script>(function(){try{var r=document.referrer?new URL(document.referrer):null,i=r&&r.host===location.host,d=JSON.stringify({type:"vue",path:location.pathname,source:new URLSearchParams(location.search).get("utm_source")||(r&&!i?r.host:i?null:"direct"),appareil:matchMedia("(max-width: 768px)").matches?"mobile":"ordinateur",nouvelle:!i});navigator.sendBeacon("/api/t",new Blob([d],{type:"application/json"}))}catch(e){}})()</script>`;
 
-export function ecrire(page: PageVitrine, g: Gamme): string {
+/** Espaces insécables avant € : ; ! ? et dans les guillemets, pour les textes venus de la base. */
+const typo = (s: string) => esc(s).replace(/ ([€:!?»]|;(?=\s))/g, "\u00a0$1").replace(/« /g, "«\u00a0");
+
+/** Parties variables d'une fiche produit. */
+function blocsFiche({ p, ville, places }: Vue, g: Gamme, d: Donnees, tries: Produit[]): Record<string, () => string> {
+  const vues = d.galerie[p.code ?? ""] ?? [], photo = productImage(p.category, p.imageUrl, p.code), nom = typo(p.name), palier = paliers(p.priceTiers)[0], prix = `${euros(p.priceCents)}\u00a0€`;
+  const alt = (v: { nom: string }) => esc(p.name + (v.nom ? `, ${v.nom.toLowerCase()}` : "")), voisins = [...tries.filter((x) => x.category === p.category), ...tries.filter((x) => x.category !== p.category && PHARES.includes(x.code ?? "")), ...tries].filter((x) => x.id !== p.id);
+  return {
+    fiche_nom: () => nom, fiche_prix: () => prix, fiche_lien: () => `${boutique}?p=${encodeURIComponent(p.id)}&amp;ouvrir=1`, fiche_action: () => (objetOf(p.category) || p.category === "pack" ? "Personnaliser" : "Commander"),
+    fiche_tarif: () => `<b>${prix}</b>${p.compareAtCents && p.compareAtCents > p.priceCents ? `<s>${euros(p.compareAtCents)}\u00a0€</s>` : ""}${p.sansAbonnement ? '<span class="sans">Sans abonnement</span>' : ""}${palier ? `<span>${typo(libellePalier(palier).replace(/,00(?=\s*€)/g, "").replace(/\s+€/g, " €"))}</span>` : ""}`,
+    fiche_texte: () => (p.description ? `<p class="texte">${typo(p.description)}</p>` : ""),
+    fiche_places: () => (places == null || !ville ? "" : `<p class="places${places > 0 ? "" : " non"}">${places > 0 ? "Offre encore disponible" : "Offre complète"} à ${esc(ville)}</p>`),
+    fiche_points: () => pointsFiche(p).map((x) => `<li>${typo(x)}</li>`).join(""),
+    fiche_second: () => (p.code === "carte-nfc-pro" ? '<a class="bt vide" href="/configurateur">La dessiner en 3D</a>' : ""),
+    fiche_voisins: () => [...new Set(voisins)].slice(0, 4).map((x) => tuile(x, d, 420, "h3")).join("\n"),
+    fiche_scene: () => (vues.length ? `<div class="scene" style="--c:${vues[0].coul}"><div class="plateau"><img id="vue" fetchpriority="high" alt="${alt(vues[0])}" src="${vues[0].grande}"></div>${vues.length > 1 ? `<div class="vues" role="group" aria-label="Autres vues">${vues.map((v, i) => `<button type="button" aria-pressed="${!i}" data-g="${v.grande}" data-c="${v.coul}" data-a="${alt(v)}"${v.choix ? ` data-m="${v.choix}"` : ""}><img alt="" src="${v.petite}">${esc(v.nom)}</button>`).join("")}</div>` : ""}</div>`
+      : `<div class="scene"><div class="plateau">${photo ? `<img id="vue" class="photo" alt="${nom}" src="${esc(photo)}">` : ""}</div></div>`),
+  };
+}
+
+export function ecrire(page: PageVitrine, g: Gamme, vue?: Vue): string {
+  if (page === "produit" && !vue) throw new Error("fiche produit sans produit");
   const d = donnees(), p = tarifs(g), rang = (x: Produit) => { const i = d.produits.findIndex((y) => y.c === x.code); return i < 0 ? 999 : i; };
   const tries = [...g.produits].sort((a, b) => rang(a) - rang(b)), phares = [...PHARES.map((c) => tries.find((x) => x.code === c)).filter((x): x is Produit => Boolean(x)), ...tries.filter((x) => !PHARES.includes(x.code ?? ""))].slice(0, 4);
   const metier = (modele: string) => METIERS.find((m) => m.modele === modele), chemin = (m: { modele: string }) => `/cartes-nfc/${metier(m.modele)?.slug ?? ""}`, ms = Object.entries(d.metiers);
   const souvenir = g.produits.find((x) => x.category === "souvenir"), pro = g.produits.find((x) => x.code === "carte-nfc-pro"), palier = paliers(pro?.priceTiers)[0];
+  const sites = Object.entries(CONTENUS).filter(([k]) => d.sites[k]).sort(([a], [b]) => Object.keys(d.sites).indexOf(a) - Object.keys(d.sites).indexOf(b)), s1 = sites[0];
   const blocs: Record<string, () => string> = {
+    ...(vue ? blocsFiche(vue, g, d, tries) : {}),
+    sites_cadre: () => `<a class="cadre" id="cadre" href="/exemples-sites/${s1[0]}"><span class="nav"><i></i><i></i><i></i><span id="adr">Exemple : ${esc(s1[1].nom)}</span></span><span class="ecran" style="display:block"><img class="la" alt="" fetchpriority="high" src="${d.sites[s1[0]].vues[0]}"></span><em>Ouvrir cet exemple</em></a>`,
+    sites_boutons: () => sites.map(([k, m], i) => `<button type="button" aria-pressed="${!i}" data-m="${k}" data-c="${d.sites[k].coul}" data-v="${d.sites[k].vues.join(" ")}">${esc(m.nom)}</button>`).join(""),
+    sites_liste: () => sites.map(([k, m]) => `<li><a href="/exemples-sites/${k}" style="--c:${d.sites[k].coul}"><div class="vue"><img loading="lazy" alt="" src="${d.sites[k].avant}"><img loading="lazy" alt="" src="${d.sites[k].petite}"></div><div class="leg"><h2>${esc(m.nom)}</h2><p>${GABARITS[k].titre}</p></div></a></li>`).join("\n"),
     boutique: () => boutique, mesure: () => MESURE, nb: () => NOMBRES[tries.length] ?? String(tries.length),
     catalogue: () => tries.map((x) => tuile(x, d, 420, "h2", true)).join("\n"), phares: () => phares.map((x) => tuile(x, d, 480, "h3")).join("\n"),
     liens_metiers: () => ms.map(([, m]) => `<a href="${chemin(m)}">${esc(m.nom)}</a>`).join(" "),
@@ -120,7 +159,12 @@ export function ecrire(page: PageVitrine, g: Gamme): string {
   h = h.replace(/\[\[p:([a-z-]+)(?:\+(\d+))?\]\]/g, (_, k: string, plus?: string) => { if (p[k] === undefined) throw new Error(`prix inconnu dans la vitrine : ${k}`); return euros(p[k] + Number(plus ?? 0) * 100); });
   h = h.replace(/\[\[([a-z_]+)\]\]/g, (tout, k: string) => (k in blocs ? blocs[k]() : tout));
   const texte = (x: string) => x.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
-  const faq = [...h.matchAll(/<details(?: open)?><summary>([^<]*)<\/summary><p>([^]*?)<\/p><\/details>/g)].map((m): [string, string] => [texte(m[1]), texte(m[2])]);
-  return h.replace("[[tete]]", () => tete(page, faq));
+  const faq = [...h.matchAll(/<details(?: class="q")?(?: open)?><summary>([^<]*)<\/summary><p>([^]*?)<\/p><\/details>/g)].map((m): [string, string] => [texte(m[1]), texte(m[2])]);
+  return h.replace("[[tete]]", () => tete(page, faq, vue));
 }
-export async function rendre(page: PageVitrine) { return ecrire(page, await gamme()); }
+export async function rendre(page: PageVitrine, vue?: Vue) { return ecrire(page, await gamme(), vue); }
+/** Produit inconnu ou retiré : la boutique, avec un mot d'explication. */
+export async function introuvable() {
+  return ecrire("boutique", await gamme()).replace(/<title>[^<]*<\/title>/, "<title>Produit introuvable — SHW3D</title>").replace(/<link rel="canonical"[^>]*>/, '<meta name="robots" content="noindex">')
+    .replace(/(<h1 class="affiche">)[^<]*(<\/h1><p>)/, "$1Ce produit n'est plus là$2Il a été retiré ou l'adresse a changé. Voici ce que nous fabriquons aujourd'hui. ");
+}

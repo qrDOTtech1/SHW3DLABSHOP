@@ -48,7 +48,7 @@ describe("carte souvenir", () => {
   });
   it("un produit inactif n'apparaît nulle part et ne se commande pas", () => {
     const publics = ["src/app/page.tsx", "src/app/sitemap.ts", "src/app/feed-google.xml/route.ts", "src/app/configurateur/page.tsx",
-      "src/app/produits/[code]/page.tsx", "src/app/b/[slug]/page.tsx", "src/app/b/[slug]/actions.ts", "src/app/bi-tag/page.tsx",
+      "src/lib/fiche.ts", "src/app/b/[slug]/page.tsx", "src/app/b/[slug]/actions.ts", "src/app/bi-tag/page.tsx",
       "src/app/pro/[metier]/page.tsx", "src/lib/presentoir.ts", "src/lib/seo.ts"];
     for (const f of publics) {
       const appels = lire(f).split(/db\.service\.find(?:Many|First|Unique)\(/).slice(1);

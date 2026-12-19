@@ -37,3 +37,23 @@ export const html = {
   phares: PHARES.map((p) => carte(p, 480)).join("\n"), autres: AUTRES.map((p) => carte(p, 320)).join("\n"),
   metiers: METIERS.map(([k, m, n]) => `<li><a href="CONFIGURATEUR.html?metier=${k}"><div class="tuile"><img loading="lazy" alt="" src="{{detoure:metier-${m}|300}}"></div>${n}</a></li>`).join("\n"),
 };
+/** Galerie des fiches produit : [image, légende, couleur du plateau, modèle ouvert à la commande]. Ordre = ordre d'affichage. */
+const PACK = [["carte-btp", "La carte", "#2c4a9a"], ["porte-cle-btp", "Le porte-clé", "#16907d"], ["support-btp", "Le support", "#7d2638"]];
+export const GALERIE = {
+  "presentoir-avis": [["presentoir", "Avis Google", "#7d2638", "v=avis"], ["presentoir-instagram", "Instagram", "#2f6a50", "v=instagram"], ["presentoir-rdv", "Rendez-vous", "#c58a1c", "v=rdv"], ["presentoir-wifi", "Wi-Fi", "#2f62c4", "v=wifi"]],
+  "carte-nfc-pro": [["carte-pro", "Garage", "#16907d", "m=mecanique"], ["metier-coiffure", "Coiffure", "#b9822a", "m=coiffure"], ["metier-restaurant", "Restaurant", "#7d2638", "m=restaurant"], ["metier-btp", "Bâtiment", "#2c4a9a", "m=btp"], ["metier-fleuriste", "Fleuriste", "#4f7a55", "m=fleuriste"], ["metier-photo", "Photo", "#d8432f", "m=photo"]],
+  "carte-bi-tag": [["bi-tag-recto", "Côté contact", "#d39a24"], ["bi-tag", "Côté avis", "#7d2638"]],
+  "pack-artisan": [["pack-artisan", "Le pack", "#1f6f8b"], ...PACK],
+  "offre-lancement-artisan": [["pack-artisan", "Le pack", "#1f6f8b"], ...PACK],
+  "pack-lancement": [["pack-lancement", "Le pack", "#16907d"], ["carte-pro", "La carte NFC", "#2c4a9a"]],
+  "carte-nfc-essentiel": [["essentiel", "", "#ff6410"]],
+  "porte-cle-nfc": [["porte-cle", "Médaille", "#e0a526", "m=coiffure"], ["porte-cle-btp", "Étiquette", "#2c4a9a", "m=btp"], ["porte-cle-goutte", "Goutte", "#7d2638", "m=sante"], ["porte-cle-hexagone", "Hexagone", "#16907d", "m=mecanique"]],
+  "porte-cle-bi-tag": [["porte-cle-bi-tag", "Côté avis", "#2f62c4"]],
+  "support-cartes-nfc": [["support", "Restaurant", "#7d2638", "m=restaurant"], ["support-btp", "Bâtiment", "#1f6f8b", "m=btp"]],
+  "carte-qr": [["carte-qr", "Devant", "#1f6f8b"], ["carte-qr-dos", "Au dos", "#d8432f"]],
+  "carte-aimantee": [["aimantee", "", "#2f62c4"]], "carte-peigne": [["peigne", "", "#d39a24"]], "carte-regle": [["regle", "", "#2c4a9a"]],
+  "carte-jauge": [["jauge", "", "#ff6410"]], "carte-pied": [["pied", "", "#2c4a9a"]], "carte-denudeur": [["denudeur", "", "#e0a526"]],
+  "carte-souvenir": [["souvenir-chanson", "Notre chanson", "#e0a526", "m=souvenir_chanson"], ["souvenir-mariage", "Mariage", "#b9822a", "m=souvenir_mariage"], ["souvenir-naissance", "Naissance", "#ff7a3d", "m=souvenir_naissance"], ["souvenir-voyage", "Voyage", "#16907d", "m=souvenir_voyage"]],
+};
+/** Exemples de sites : couleur du fond, reprise du décor de chaque scène. Trois vues par métier dans ecrans/. */
+export const ECRANS = { plombier: "#1f5c46", serrurier: "#1b4f56", menuisier: "#3d5a42", chauffagiste: "#66444d", electricien: "#131f52", couvreur: "#3a4f60", peintre: "#3d2b49", carreleur: "#7a3a2b", finitions: "#34427a", garage: "#2b3b50" };

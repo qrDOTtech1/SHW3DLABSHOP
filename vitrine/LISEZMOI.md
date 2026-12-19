@@ -1,6 +1,6 @@
 # Nouvelle vitrine
 
-Pages publiques de shw3d.pro (accueil, boutique, services, solution, pourquoi, cartes NFC, configurateur, ville), allumées une par une dans Admin > Vitrine. Éteinte, une page rend la main à l'ancien site. Frein d'urgence : variable Railway `VITRINE=ancienne`.
+Pages publiques de shw3d.pro (accueil, boutique, services, solution, pourquoi, cartes NFC, configurateur, ville, fiches produit, création de site, liste des exemples), allumées une par une dans Admin > Vitrine. Éteinte, une page rend la main à l'ancien site. Frein d'urgence : variable Railway `VITRINE=ancienne`.
 
 - `sources/` : textes, styles, scènes 3D, modèles et images. **C'est ici qu'on modifie.**
 - `pages/` et `public/vitrine/` : fichiers construits, à commiter avec les sources, jamais modifiés à la main.
@@ -9,3 +9,5 @@ Pages publiques de shw3d.pro (accueil, boutique, services, solution, pourquoi, c
 Construire : `npm ci` dans ce dossier, puis `npm run site`. Vérifier : `npx vitest run tests/vitrine.test.ts` à la racine.
 
 Un prix ne s'écrit jamais en chiffres dans une page : `{{p:code-produit}}`. Un produit ajouté dans l'admin apparaît tout seul dans la boutique.
+
+Fiches produit : textes, prix et données Google viennent de `src/lib/fiche.ts` (commun à l'ancienne page). Photos, légendes, couleurs et modèle ouvert à la commande : `GALERIE` dans `sources/produits.mjs` ; un produit absent de cette liste garde sa photo habituelle. Photos refaites en grand avec `photos_transparentes.py`, `photos_souvenir.py` et `packs.py`. Captures des dix sites : `sources/ecrans/`.

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Création de site</title>
+<style>{{inclure:commun.css}}
+.ouverture{background:var(--c,#1f5c46);color:#fff;transition:background .5s;min-height:100vh;padding:calc(67px + clamp(1.6rem,4vh,3.4rem)) var(--cote) 2rem;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);gap:1.6rem clamp(1.6rem,4vw,4.5rem);align-content:center;align-items:center}.ouverture :focus-visible{outline-color:#fff}
+.ouverture h1{font-size:clamp(3rem,5.9vw,6.8rem)!important;line-height:1!important}.contact h2{line-height:1!important}.ouverture .dit{margin-top:1.3rem;font-size:1.25rem;line-height:1.4;max-width:34ch}
+.prix{display:flex;flex-wrap:wrap;align-items:baseline;gap:.1rem .6rem;margin-top:1.4rem;font-size:1.12rem;font-weight:600}.prix b{font-size:2.6rem;line-height:1.1;font-weight:780;letter-spacing:-.03em}.boutons{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.5rem}.boutons .bt{min-height:56px}.boutons .bt:not(.vide){background:var(--or);color:#190900}
+.cadre{position:relative;display:block;border-radius:16px;overflow:hidden;background:#0d0d0f;box-shadow:0 30px 80px #0008;text-decoration:none}.cadre .nav{display:flex;align-items:center;gap:.45rem;height:40px;padding:0 1rem;background:#1b1b1e;color:#cfcfd4;font-size:.95rem}.cadre .nav i{width:11px;height:11px;border-radius:50%;background:#55555c}.cadre .nav span{margin-left:.7rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ecran{position:relative;aspect-ratio:1280/760;overflow:hidden}.ecran img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s}.ecran img.la{opacity:1}
+.cadre em{position:absolute;right:1rem;bottom:1rem;font-style:normal;font-weight:680;background:#fff;color:#14110f;border-radius:99px;padding:.6rem 1.2rem;transition:transform .2s}.cadre:hover em{transform:scale(1.04)}
+.choix{grid-column:1/-1}.choix h2{font-size:1.2rem;letter-spacing:-.01em;font-weight:680}.choix div{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.7rem}.choix button{min-height:46px;padding:.3rem 1.15rem;border-radius:99px;border:0;background:#ffffff1f;color:#fff;font-weight:640;cursor:pointer}.choix button:hover{background:#ffffff38}.choix button[aria-pressed=true]{background:#fff;color:#14110f}.choix p{margin-top:.8rem;color:#ffffffd9}
+.deuxcol{display:grid;grid-template-columns:1fr 1.9fr;gap:1.6rem clamp(2rem,5vw,5rem)}.deuxcol dl,.deuxcol .questions{margin:0;border-bottom:1px solid var(--trait)}.deuxcol dl div{border-top:1px solid var(--trait);padding:1.15rem 0;display:grid;grid-template-columns:1fr 1.35fr;gap:.3rem 2rem}dt{font-size:1.22rem;font-weight:700;line-height:1.25}dd{margin:0;color:var(--doux);font-size:1.08rem}
+.passe{background:var(--papier2)}.etapes{counter-reset:e;display:grid;grid-template-columns:repeat(3,1fr);gap:2rem;margin-top:2.2rem}.etapes li{counter-increment:e;border-top:3px solid var(--or);padding-top:.9rem}.etapes li::before{content:counter(e);font:900 3rem/1 Affiche,Impact,sans-serif}.etapes h3{font-size:1.35rem;margin-top:.3rem;line-height:1.2}.etapes p{color:var(--doux);margin-top:.3rem;font-size:1.08rem;max-width:34ch}.qui{margin-top:2.4rem;font-size:1.25rem;font-weight:620}
+details.q{border-top:1px solid var(--trait)}details.q summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:1rem;padding:1.05rem 0;font-weight:680;font-size:1.15rem;line-height:1.3}details.q summary::-webkit-details-marker{display:none}details.q summary::after{content:"+";font-weight:500;font-size:1.5rem;line-height:1}details.q[open] summary::after{content:"–"}details.q p{padding:0 2.5rem 1.2rem 0;color:var(--doux);font-size:1.08rem;max-width:60ch}
+{{inclure:contact.css}}
+.contact{background:#b23f06}.dire .offre{font-weight:640}.dire .petit{font-size:1rem}
+@media(max-height:760px) and (min-width:821px){.ouverture h1{font-size:clamp(2.6rem,5vw,4.8rem)!important}}
+@media(max-width:820px),(orientation:portrait){.ouverture{grid-template-columns:minmax(0,1fr);min-height:0;padding:calc(67px + 1.4rem) 1.1rem 1.8rem}.ouverture h1{font-size:clamp(2.7rem,12.4vw,5rem)!important}.boutons .bt{flex:1 1 100%}.deuxcol{grid-template-columns:minmax(0,1fr)}.deuxcol dl div{grid-template-columns:1fr}.etapes{grid-template-columns:1fr;gap:1.4rem}.cadre em{right:.7rem;bottom:.7rem;padding:.5rem 1rem;font-size:.98rem}.choix div{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-1.1rem;padding:3px 1.1rem}.choix button{flex:none}}
+</style><script>{{inclure:theme.js}}</script></head><body>
+<a class="saut" href="#contact">Aller au formulaire</a>
+{{bouton:#contact|Demander mon site <b>{{p:site}} €</b>}}
+{{inclure:entete.html}}
+<main>
+<section class="ouverture" id="ouverture"><div><h1 class="affiche">Votre métier, en action, sur votre site</h1><p class="dit">Les autres sites disent « plombier ». Le vôtre montre la fuite qui s'arrête.</p>
+<p class="prix"><b>{{p:site}} €</b> à la création, puis <b>{{p:site-mois}} €</b> par mois, sans engagement</p>
+<div class="boutons"><a class="bt" href="#contact">Demander mon site</a><a class="bt vide" href="EXEMPLES-SITES.html">Voir les dix exemples</a></div></div>
+[[sites_cadre]]
+<div class="choix"><h2 id="t-metier">Choisissez votre métier</h2><div role="group" aria-labelledby="t-metier">[[sites_boutons]]</div><p>Ce sont nos vrais exemples. Les entreprises sont inventées, les gestes sont vrais.</p></div></section>
+<section class="suite deuxcol"><h2>Ce qui est compris</h2><dl>
+<div><dt>Une page complète à votre métier</dt><dd>Vos services, votre zone, vos photos de chantier et vos couleurs, sur ordinateur comme sur téléphone.</dd></div>
+<div><dt>L'animation de votre métier</dt><dd>La serrure qui s'ouvre, la tuile qui se pose, la fuite qui s'arrête. Votre client comprend ce que vous faites en faisant défiler.</dd></div>
+<div><dt>Le nom de domaine et l'hébergement</dt><dd>Compris dans l'abonnement. Le nom de domaine est à vous et le reste si vous partez.</dd></div>
+<div><dt>Une petite modification par mois</dt><dd>Un numéro, un horaire, une photo, un texte : vous l'écrivez, nous le faisons.</dd></div>
+<div><dt>Une carte NFC à votre nom</dt><dd>Imprimée dans nos ateliers. Votre client l'approche de son téléphone, touche la notification et arrive sur votre site.</dd></div></dl></section>
+<section class="suite passe"><h2>Comment ça se passe</h2><ol class="etapes"><li><h3>Vous choisissez un exemple</h3><p>Dix métiers sont déjà prêts. Si le vôtre n'y est pas, demandez.</p></li><li><h3>Vous nous envoyez vos informations</h3><p>Services, zone, photos et logo si vous en avez un. Un email suffit.</p></li><li><h3>Vous relisez</h3><p>Nous corrigeons avec vous avant la mise en ligne.</p></li></ol><p class="qui">Steven crée des sites depuis 2016. C'est lui qui vous répond.</p></section>
+<section class="suite deuxcol"><h2>Vos questions</h2><div class="questions">
+<details class="q" open><summary>Puis-je arrêter quand je veux ?</summary><p>Oui. L'abonnement est sans engagement. Votre nom de domaine reste à vous.</p></details>
+<details class="q"><summary>Faut-il s'y connaître ?</summary><p>Non. Vous envoyez vos informations par email, nous nous occupons du reste.</p></details>
+<details class="q"><summary>J'ai déjà un site, que devient-il ?</summary><p>Il reste en ligne jusqu'à ce que le nouveau soit prêt. Si vous avez déjà un nom de domaine, nous pouvons le garder.</p></details>
+<details class="q"><summary>Serai-je premier sur Google ?</summary><p>Personne ne peut le promettre, et méfiez-vous de ceux qui le font. Votre site aura des textes clairs, un affichage mobile propre et les informations que Google attend.</p></details>
+<details class="q"><summary>L'animation ne va-t-elle pas ralentir le site ?</summary><p>Une version simple s'affiche tout de suite. L'animation en 3D la remplace quand elle est prête, et un bouton permet de la passer.</p></details></div></section>
+<section class="contact" id="contact" data-base="site" tabindex="-1"><div class="dire"><h2 class="affiche">Dites-nous votre métier et votre ville</h2><p class="offre">{{p:site}} € puis {{p:site-mois}} € par mois, sans engagement.</p><p class="petit">TVA non applicable, art. 293 B du CGI.</p>
+<p class="direct">Vous préférez votre messagerie ? <a href="mailto:steven@shw3d.pro?subject=Un%20site%20pour%20mon%20entreprise&amp;body=Bonjour%2C%0A%0AMon%20m%C3%A9tier%20%3A%0AMa%20ville%20%3A%0AMon%20site%20actuel%2C%20si%20j'en%20ai%20un%20%3A%0A">steven@shw3d.pro</a></p></div>
+{{inclure:formulaire.html}}</section>
+</main>
+{{inclure:pied.html}}
+<div class="achat-mobile"><a class="bt" href="#contact">Demander mon site <b>{{p:site}} €</b></a></div>
+<script>{{inclure:contact.js}}</script>
+<script>
+(function(){var D=document,o=D.getElementById("ouverture"),c=D.getElementById("cadre"),e=c.querySelector(".ecran"),b=[].slice.call(o.querySelectorAll(".choix button")),q=matchMedia("(prefers-reduced-motion:reduce)"),tour=0;
+function montrer(x,seul){var n=++tour,v=x.dataset.v.split(" ");b.forEach(function(y){y.setAttribute("aria-pressed",y===x)});o.style.setProperty("--c",x.dataset.c);c.href="/exemples-sites/"+x.dataset.m;D.getElementById("adr").textContent="Exemple : "+x.textContent;
+if(q.matches)v=[v[2]];var i=0;(function vue(){if(n!==tour)return;var g=new Image();g.alt="";g.src=v[i];var pose=function(){if(n!==tour)return;e.appendChild(g);void g.offsetWidth;g.className="la";setTimeout(function(){while(e.firstChild!==g&&e.firstChild)e.removeChild(e.firstChild)},480);if(++i<v.length)setTimeout(vue,1450)};(g.decode?g.decode():Promise.resolve()).then(pose,pose)})()}
+b.forEach(function(x){x.onclick=function(){montrer(x)}});if(!q.matches)setTimeout(function(){if(!tour)montrer(b[0])},900);
+var m=D.querySelector(".achat-mobile"),vus=new Set(),io=new IntersectionObserver(function(l){l.forEach(function(x){vus[x.isIntersecting?"add":"delete"](x.target)});m.classList.toggle("cache",vus.size>0)},{rootMargin:"-70px 0px 0px"});io.observe(D.getElementById("contact"));io.observe(D.querySelector(".boutons .bt"))})();
+</script>
+</body></html>

@@ -1,7 +1,7 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { verifySession, SESSION_COOKIE } from "@/lib/session";
 import { jetonAgentValide } from "@/lib/acces-agent";
-import { cleEssai, COOKIE_ESSAI, frein, pagePour } from "@/lib/vitrine/routes";
+import { cleEssai, codeProduit, COOKIE_ESSAI, frein, pagePour } from "@/lib/vitrine/routes";
 
 /** Interrupteur de la nouvelle vitrine. Le dernier état connu sert tout de suite et se relit derrière, au plus toutes les 10 s,
  *  une seule lecture à la fois ; seul le tout premier visiteur attend. Aucune réponse depuis le démarrage : ancien site. */
@@ -27,6 +27,7 @@ async function vitrine(request: NextRequest, event: NextFetchEvent): Promise<Nex
   if (!essai && !(await actives((p) => event.waitUntil(p))).includes(page)) return NextResponse.next();
   const h = new Headers(request.headers); h.set("x-vitrine", "1"); if (essai) h.set("x-vitrine-essai", "1"); else h.delete("x-vitrine-essai");
   const url = request.nextUrl.clone(); url.pathname = `/vitrine/${page}`;
+  if (page === "produit") h.set("x-vitrine-produit", codeProduit(request.nextUrl.pathname) ?? "");
   return NextResponse.rewrite(url, { request: { headers: h } });
 }
 
@@ -56,5 +57,5 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/", "/b/:slug", "/services", "/solution", "/ville", "/pourquoi-shw3d", "/cartes-nfc", "/configurateur"],
+  matcher: ["/dashboard/:path*", "/", "/b/:slug", "/services", "/solution", "/ville", "/pourquoi-shw3d", "/cartes-nfc", "/configurateur", "/produits/:code", "/creation-site", "/exemples-sites"],
 };

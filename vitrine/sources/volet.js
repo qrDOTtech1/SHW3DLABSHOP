@@ -7,7 +7,7 @@
   if (lire()) { v.classList.add("arrive"); setTimeout(function () { v.className = "volet"; }, 520); }
   addEventListener("pageshow", function (e) { if (e.persisted) v.className = "volet"; });
   document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("a[href]"); if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || a.target === "_blank") return;
-    var h = a.getAttribute("href"); if (!/^(?:[A-Z-]+\.html|\/(?:(?:solution|services|pourquoi-shw3d|configurateur|cartes-nfc|ville|b\/[\w-]+)(?=$|[?#])|$))/.test(h) || a.pathname === location.pathname) return;
+    var h = a.getAttribute("href"); if (!/^(?:[A-Z-]+\.html|\/(?:(?:solution|services|pourquoi-shw3d|configurateur|cartes-nfc|ville|creation-site|exemples-sites|produits\/[\w-]+|b\/[\w-]+)(?=$|[?#])|$))/.test(h) || a.pathname === location.pathname) return;
     e.preventDefault(); try { sessionStorage.setItem(cle, "1"); } catch (x) { /* stockage refuse */ } v.className = "volet part"; setTimeout(function () { location.href = a.href; }, 300); });
   var o = new IntersectionObserver(function (l) { l.forEach(function (x) { if (x.isIntersecting) { x.target.classList.remove("attend"); o.unobserve(x.target); } }); }, { rootMargin: "0px 0px -8% 0px" });
   document.querySelectorAll(".cascade").forEach(function (x) { if (x.getBoundingClientRect().top > innerHeight) { x.classList.add("attend"); o.observe(x); } });
