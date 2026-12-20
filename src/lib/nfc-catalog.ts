@@ -242,11 +242,14 @@ export function layoutFor(cfg: NfcConfig) {
     const l = textes.map((_, i) => Math.min(normales[i], etroites[i])), f = (v: number, cap: number): Fit => ({ cap: Math.min(8, (cap * W) / Math.max(v, 0.1)), min: cap, ok: v <= W, mm: v, place: W });
     return { textW: W, nom: f(nom, capNom), l2: f(l[0], capLigne), l3: f(l[1], capLigne) };
   }
+  // chaque option en plus serre la hauteur : à deux, le nom n'a plus le droit de compter sur la réduction de 10 % ; à trois, il doit être plus court
+  const options = [cfg.braille, cfg.grattoir, cfg.lumiere !== "aucune", Boolean(cfg.logoId)].filter(Boolean).length;
+  const jeuNom = !carte || options < 2 ? JEU_NOM : options === 2 ? 1 : 0.93;
   const P = placeTexte(cfg), repli = cfg.objet !== "porte_cle";       // le moteur passe les deux lignes en police étroite
   const loge = (l: number[]) => Math.max(...l) <= P.lignes || Boolean(P.ligne2 && l[0] <= P.ligne2 && l[1] <= P.ligne3!);
   const lignes = repli && !loge(normales) ? etroites : normales, deux = loge(lignes);
   const f = (v: number, cap: number, W: number, jeu = JEU): Fit => ({ cap: Math.min(8, (cap * W) / Math.max(v, 0.1)), min: cap, ok: v <= W * jeu, mm: v, place: W * jeu });
-  return { textW: P.nom, nom: f(nom, capNom, P.nom, JEU_NOM), l2: { ...f(lignes[0], capLigne, P.ligne2 && lignes[1] <= P.ligne3! ? P.ligne2 : P.lignes), ...(deux ? { ok: true } : {}) },
+  return { textW: P.nom, nom: f(nom, capNom, P.nom, jeuNom), l2: { ...f(lignes[0], capLigne, P.ligne2 && lignes[1] <= P.ligne3! ? P.ligne2 : P.lignes), ...(deux ? { ok: true } : {}) },
     l3: { ...f(lignes[1], capLigne, P.lignes), ...(deux ? { ok: true } : {}) } };
 }
 
@@ -255,6 +258,17 @@ export function lettresEnTrop(cfg: NfcConfig, champ: Champ): number {
   const k = champ === "nom" ? "nom" : champ === "ligne2" ? "l2" : "l3", t = cfg[champ].trim();
   for (let n = 0; n < t.length; n++) if (layoutFor({ ...cfg, [champ]: t.slice(0, t.length - n).trim() })[k].ok) return n;
   return t.length;
+}
+
+/** Porte-clé Bi Tag : largeur (mm) d'une ligne de phrase, mesurée sur le moteur (la phrase se coupe en deux lignes équilibrées). */
+const PHRASE_CLE: Record<string, number> = { capsule: 73, ovale: 87, rectangle: 73, etiquette: 64, bouclier: 46, goutte: 46, hexagone: 46, cercle: 46, medaille: 46 };
+/** Ligne la plus large d'une phrase sous le symbole, coupée comme le moteur (_icone_net). */
+export function largeurPhrase(phrase: string): number {
+  const m = phrase.trim().split(/\s+/), mm = (t: string) => largeurTexte(t, "verdana_gras", 4.5) ?? Infinity;
+  if (m.length < 2) return mm(m[0]);
+  let k = 1;
+  for (let i = 2; i < m.length; i++) if (Math.abs(m.slice(0, i).join(" ").length - m.slice(i).join(" ").length) < Math.abs(m.slice(0, k).join(" ").length - m.slice(k).join(" ").length)) k = i;
+  return Math.max(mm(m.slice(0, k).join(" ")), mm(m.slice(k).join(" ")));
 }
 
 /** Problèmes bloquants de lisibilité (le moteur refuserait ou imprimerait illisible). */
@@ -293,6 +307,10 @@ export function legibilite(cfg: NfcConfig): string[] {
   if (cfg.biTag && cfg.grattoir && cfg.braille && cfg.logoId) out.push("Sur la Bi Tag avec un logo, choisissez le braille ou le bord gratte-givre : les deux ensemble ne tiennent pas.");
   if (cfg.grattoir && cfg.pastille === "rond30" && ((cfg.outil === "peigne" && cfg.format !== "carre") || (cfg.outil === "regle" && (cfg.format === "us" || cfg.format === "cb")) || (cfg.outil === "denudeur" && cfg.format === "carre"))) out.push("Puce trop grande avec le bord gratte-givre : choisissez une puce de 25 mm.");
   if (cfg.outil === "jauge" && cfg.braille && cfg.format === "us") out.push("Le braille ne tient pas sur ce format : choisissez le format Europe, ou retirez le braille.");
+  if (cfg.biTag && cfg.objet === "porte_cle" && !cfg.sansNfc) {
+    const W = PHRASE_CLE[cfg.forme] ?? 41;
+    for (const [face, t] of [["recto", cfg.appelRecto], ["verso", cfg.appelVerso]]) if (t.trim() && largeurPhrase(t) > W) out.push(`La phrase du ${face} est trop longue pour cette forme : raccourcissez-la.`);
+  }
   if (cfg.outil === "denudeur" && cfg.lumiere !== "aucune" && !cfg.sansNfc) out.push("La puce lumineuse ne tient pas sur la carte dénudeur : choisissez-la sans lumière.");
   if (cfg.biTag && !/^https?:\/\/\S{3,}$/.test(cfg.lienVerso)) out.push("Indiquez le lien de la face verso (par exemple votre page d'avis Google).");
   return out;
