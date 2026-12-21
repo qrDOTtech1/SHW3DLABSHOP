@@ -5,7 +5,7 @@ meta_description: Trois méthodes pour collecter des avis Google au salon, et un
 tags: [avis google, coiffeur, barbier, SEO local]
 image_hero: "pexels:hair salon counter smartphone"
 image_credit: "auto:pexels"
-publie: false
+publie: true
 ---
 
 # Comment avoir plus d'avis Google quand on est professionnel de la coiffure

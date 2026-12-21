@@ -5,7 +5,7 @@ meta_description: La différence entre NFC et QR code sur une carte de visite, l
 tags: [nfc, qr code, carte de visite]
 image_hero: "pexels:nfc tap phone business card"
 image_credit: "auto:pexels"
-publie: false
+publie: true
 ---
 
 # Carte de visite NFC ou QR code — lequel choisir ? (franchement)
